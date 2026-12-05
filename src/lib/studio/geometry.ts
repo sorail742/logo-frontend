@@ -76,6 +76,8 @@ export interface Guide {
   position: number;
   from: number;
   to: number;
+  /** Écart mesuré (px de page) pour un guide d'espacement entre deux éléments. */
+  gap?: number;
 }
 
 interface SnapTargets {
@@ -128,6 +130,93 @@ export function snapBox(box: Box, targets: SnapTargets, threshold: number) {
     guides.push({ axis: "y", position: sy.target, from: span.x, to: span.x + span.width });
   }
   return { dx, dy, guides };
+}
+
+// ─── Règles, grille et guides d'espacement ───
+
+/** Valeur arrondie au multiple de la grille le plus proche. */
+export function snapValueToGrid(value: number, size: number): number {
+  return Math.round(value / size) * size;
+}
+
+const RULER_STEPS = [5, 10, 20, 25, 50, 100, 200, 500];
+
+/**
+ * Pas des graduations des règles (px de page) : le plus petit pas dont l'écart à
+ * l'écran reste lisible (au moins ~50 px entre deux graduations).
+ */
+export function rulerStep(zoom: number): number {
+  for (const step of RULER_STEPS) if (step * zoom >= 50) return step;
+  return RULER_STEPS.at(-1)!;
+}
+
+export interface SpacingGuides {
+  guides: Guide[];
+  /** Écarts égaux repérés (px de page), un par axe concerné. */
+  gaps: number[];
+}
+
+/**
+ * Guides d'espacement (style Figma/Canva) : quand la boîte déplacée se trouve entre
+ * deux voisins avec le même écart de chaque côté (à `threshold` près) sur un axe,
+ * renvoie les deux segments d'écart et leur distance commune. Les segments sont des
+ * guides ordinaires (axe "y" = trait horizontal pour un écart horizontal, et inversement).
+ */
+export function spacingGuides(moving: Box, others: Box[], threshold: number): SpacingGuides {
+  const guides: Guide[] = [];
+  const gaps: number[] = [];
+
+  const overlap = (a: number, b: number, c: number, d: number) => Math.min(b, d) - Math.max(a, c);
+  const bestPair = (lefts: { gap: number; edge: number }[], rights: { gap: number; edge: number }[]) => {
+    let best: { left: { gap: number; edge: number }; right: { gap: number; edge: number }; diff: number } | null = null;
+    for (const left of lefts) {
+      if (left.gap <= 0) continue;
+      for (const right of rights) {
+        if (right.gap <= 0) continue;
+        const diff = Math.abs(left.gap - right.gap);
+        if (diff <= threshold && (!best || diff < best.diff)) best = { left, right, diff };
+      }
+    }
+    return best;
+  };
+
+  // Écarts horizontaux : voisins à gauche et à droite, qui se recouvrent verticalement.
+  const lefts = others
+    .filter((o) => o.x + o.width <= moving.x && overlap(o.y, o.y + o.height, moving.y, moving.y + moving.height) > 0)
+    .map((o) => ({ gap: moving.x - (o.x + o.width), edge: o.x + o.width }));
+  const rights = others
+    .filter((o) => o.x >= moving.x + moving.width && overlap(o.y, o.y + o.height, moving.y, moving.y + moving.height) > 0)
+    .map((o) => ({ gap: o.x - (moving.x + moving.width), edge: o.x }));
+  const pairX = bestPair(lefts, rights);
+  if (pairX) {
+    const midY = moving.y + moving.height / 2;
+    const gap = Math.round((pairX.left.gap + pairX.right.gap) / 2);
+    guides.push(
+      { axis: "y", position: midY, from: pairX.left.edge, to: moving.x, gap },
+      { axis: "y", position: midY, from: moving.x + moving.width, to: pairX.right.edge, gap },
+    );
+    gaps.push(gap);
+  }
+
+  // Écarts verticaux : voisins au-dessus et en dessous, qui se recouvrent horizontalement.
+  const tops = others
+    .filter((o) => o.y + o.height <= moving.y && overlap(o.x, o.x + o.width, moving.x, moving.x + moving.width) > 0)
+    .map((o) => ({ gap: moving.y - (o.y + o.height), edge: o.y + o.height }));
+  const bottoms = others
+    .filter((o) => o.y >= moving.y + moving.height && overlap(o.x, o.x + o.width, moving.x, moving.x + moving.width) > 0)
+    .map((o) => ({ gap: o.y - (moving.y + moving.height), edge: o.y }));
+  const pairY = bestPair(tops, bottoms);
+  if (pairY) {
+    const midX = moving.x + moving.width / 2;
+    const gap = Math.round((pairY.left.gap + pairY.right.gap) / 2);
+    guides.push(
+      { axis: "x", position: midX, from: pairY.left.edge, to: moving.y, gap },
+      { axis: "x", position: midX, from: moving.y + moving.height, to: pairY.right.edge, gap },
+    );
+    gaps.push(gap);
+  }
+
+  return { guides, gaps };
 }
 
 // ─── Redimensionnement ───
@@ -201,4 +290,25 @@ export function rotationAngle(centerPoint: Point, pointer: Point, snap: boolean)
     for (const right of [0, 90, 180, 270, 360]) if (Math.abs(angle - right) < 3) angle = right;
   }
   return angle % 360 > 180 ? (angle % 360) - 360 : angle % 360;
+}
+
+/**
+ * Zoom et déplacement pour cadrer une boîte dans la zone de travail, centrée,
+ * avec une marge (`padding`) tout autour. Les bornes par défaut reprennent
+ * MIN_ZOOM / MAX_ZOOM du store. Renvoie null pour une boîte ou une zone vide.
+ */
+export function zoomToFitBox(
+  box: Box,
+  viewport: { width: number; height: number },
+  padding = 48,
+  minZoom = 0.05,
+  maxZoom = 8,
+): { zoom: number; panX: number; panY: number } | null {
+  if (!box || !viewport || box.width <= 0 || box.height <= 0 || viewport.width <= 0 || viewport.height <= 0) return null;
+  const availableWidth = viewport.width - padding * 2;
+  const availableHeight = viewport.height - padding * 2;
+  if (availableWidth <= 0 || availableHeight <= 0) return null;
+  const zoom = Math.max(minZoom, Math.min(availableWidth / box.width, availableHeight / box.height, maxZoom));
+  const c = center(box);
+  return { zoom, panX: viewport.width / 2 - c.x * zoom, panY: viewport.height / 2 - c.y * zoom };
 }

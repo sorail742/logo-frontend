@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { cloneElement, clonePage, createPage, mapElements, mapPage } from "@/lib/studio/doc";
-import type { Guide } from "@/lib/studio/geometry";
+import { aabb, union, zoomToFitBox, type Guide } from "@/lib/studio/geometry";
 import type { DesignDoc, DesignElement, DesignPage } from "@/lib/studio/types";
 
 // État de l'éditeur du Studio : document, page et sélection courantes, historique
@@ -20,6 +20,18 @@ export interface StudioMeta {
   name: string;
   format: string;
 }
+
+/** Repère personnalisé posé depuis une règle : coordonnée de page, en mémoire seulement. */
+export interface CustomGuide {
+  id: string;
+  axis: "x" | "y";
+  /** Position sur l'axe (x pour un repère vertical, y pour un repère horizontal). */
+  position: number;
+}
+
+/** Pas de grille autorisés (px de page). */
+export const GRID_SIZES = [10, 20, 25, 50, 100] as const;
+export type GridSize = (typeof GRID_SIZES)[number];
 
 interface StudioState {
   meta: StudioMeta | null;
@@ -42,6 +54,16 @@ interface StudioState {
   cropId: string | null;
   /** Repères d'impression (fond perdu, zone de sécurité). */
   printGuides: boolean;
+  /** Règles graduées autour du canevas. */
+  showRulers: boolean;
+  /** Grille affichée sur la page. */
+  showGrid: boolean;
+  /** Aimantation des déplacements et redimensionnements sur la grille. */
+  snapToGrid: boolean;
+  /** Pas de la grille, en px de page. */
+  gridSize: GridSize;
+  /** Repères personnalisés (page courante, en mémoire seulement). */
+  customGuides: CustomGuide[];
   /** Vue ajustée automatiquement à la page tant que l'utilisateur ne zoome ni ne la déplace. */
   autoFit: boolean;
   /** Mode commentaire : un clic sur la page pose une épingle. */
@@ -82,8 +104,18 @@ interface StudioState {
   fit(): void;
   /** Zoom autour d'un point de l'écran (centre de la zone par défaut). */
   zoomAt(zoom: number, anchor?: { x: number; y: number }): void;
+  /** Cadre la sélection dans la zone de travail ; false sans sélection. */
+  zoomToSelection(): boolean;
   setCrop(id: string | null): void;
   togglePrintGuides(): void;
+  toggleRulers(): void;
+  toggleGrid(): void;
+  toggleSnapToGrid(): void;
+  setGridSize(size: GridSize): void;
+  addGuide(guide: CustomGuide): void;
+  moveGuide(id: string, position: number): void;
+  removeGuide(id: string): void;
+  clearGuides(): void;
   setCommentMode(on: boolean): void;
   openThread(id: string | null): void;
   setDraftPin(pin: { x: number; y: number } | null): void;
@@ -139,6 +171,11 @@ export const useStudio = create<StudioState>((set, get) => {
     viewport: { width: 0, height: 0 },
     cropId: null,
     printGuides: true,
+    showRulers: true,
+    showGrid: false,
+    snapToGrid: false,
+    gridSize: 20,
+    customGuides: [],
     autoFit: true,
     commentMode: false,
     activeThread: null,
@@ -147,7 +184,7 @@ export const useStudio = create<StudioState>((set, get) => {
     load: (meta, doc) => {
       gestureBase = null;
       lastMerge = null;
-      set({ meta, doc, pageIndex: 0, selection: [], editingId: null, cropId: null, past: [], future: [], revision: 0, guides: [], commentMode: false, activeThread: null, draftPin: null });
+      set({ meta, doc, pageIndex: 0, selection: [], editingId: null, cropId: null, past: [], future: [], revision: 0, guides: [], commentMode: false, activeThread: null, draftPin: null, showRulers: true, showGrid: false, snapToGrid: false, gridSize: 20, customGuides: [] });
       get().fit();
     },
     rename: (name) => set((s) => (s.meta ? { meta: { ...s.meta, name }, revision: s.revision + 1 } : s)),
@@ -311,8 +348,31 @@ export const useStudio = create<StudioState>((set, get) => {
       const point = anchor ?? { x: viewport.width / 2, y: viewport.height / 2 };
       set({ zoom: next, panX: point.x - ((point.x - panX) * next) / zoom, panY: point.y - ((point.y - panY) * next) / zoom, autoFit: false });
     },
+    zoomToSelection: () => {
+      const { doc, pageIndex, selection, viewport } = get();
+      if (!doc || !selection.length || !viewport.width || !viewport.height) return false;
+      const page = doc.pages[pageIndex];
+      if (!page) return false;
+      const ids = new Set(selection);
+      const elements = page.elements.filter((el) => ids.has(el.id));
+      if (!elements.length) return false;
+      const box = union(elements.map(aabb));
+      if (!box) return false;
+      const fitted = zoomToFitBox(box, viewport, 48, MIN_ZOOM, MAX_ZOOM);
+      if (!fitted) return false;
+      set({ zoom: fitted.zoom, panX: fitted.panX, panY: fitted.panY, autoFit: false });
+      return true;
+    },
     setCrop: (id) => set({ cropId: id, editingId: null, selection: id ? [id] : get().selection }),
     togglePrintGuides: () => set((s) => ({ printGuides: !s.printGuides })),
+    toggleRulers: () => set((s) => ({ showRulers: !s.showRulers })),
+    toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),
+    toggleSnapToGrid: () => set((s) => ({ snapToGrid: !s.snapToGrid })),
+    setGridSize: (size) => set({ gridSize: size }),
+    addGuide: (guide) => set((s) => ({ customGuides: [...s.customGuides, guide] })),
+    moveGuide: (id, position) => set((s) => ({ customGuides: s.customGuides.map((g) => (g.id === id ? { ...g, position } : g)) })),
+    removeGuide: (id) => set((s) => ({ customGuides: s.customGuides.filter((g) => g.id !== id) })),
+    clearGuides: () => set({ customGuides: [] }),
     setCommentMode: (on) => set({ commentMode: on, draftPin: null, ...(on && { selection: [], editingId: null, cropId: null }) }),
     openThread: (id) => set({ activeThread: id, draftPin: null }),
     setDraftPin: (pin) => set({ draftPin: pin, activeThread: null }),

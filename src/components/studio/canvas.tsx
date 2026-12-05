@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Lock, LockOpen, Trash2 } from "lucide-react";
+import { Copy, Focus, Lock, LockOpen, Maximize, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cssFontFamily } from "@/lib/render/fonts";
 import { cloneElement, mapPage, scaleElement } from "@/lib/studio/doc";
@@ -16,15 +16,19 @@ import {
   resizeBox,
   rotatePoint,
   rotationAngle,
+  rulerStep,
   snapBox,
   snapTargets,
+  snapValueToGrid,
+  spacingGuides,
   union,
   type Box,
   type Guide,
   type Handle,
   type Point,
 } from "@/lib/studio/geometry";
-import { elementTransform, imagePlacement, renderBackground, renderElement } from "@/lib/studio/render";
+import { photoPlacement } from "@/lib/render/photo";
+import { elementTransform, renderBackground, renderElement } from "@/lib/studio/render";
 import { isFrame } from "@/lib/studio/smart";
 import { naturalWidth, relayout } from "@/lib/studio/text";
 import type { DesignElement, DesignPage, ImageElement, TextElement } from "@/lib/studio/types";
@@ -83,14 +87,16 @@ type Gesture =
   | { type: "marquee"; start: Point; current: Point; base: string[] }
   | { type: "pan"; screen: Point; panX: number; panY: number }
   | { type: "crop"; start: Point; original: ImageElement }
+  /** Déplacement d'un repère personnalisé (ligne orange) le long de son axe. */
+  | { type: "guide"; id: string; axis: "x" | "y" }
   /** Deux doigts : écartement et milieu au départ (repère de l'écran), vue de départ. */
   | { type: "pinch"; distance: number; mid: Point; zoom: number; panX: number; panY: number };
 
-const ElementLayer = memo(function ElementLayer({ el }: { el: DesignElement }) {
+const ElementLayer = memo(function ElementLayer({ el }: Readonly<{ el: DesignElement }>) {
   return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el) }} />;
 });
 
-const BackgroundLayer = memo(function BackgroundLayer({ page, width, height }: { page: DesignPage; width: number; height: number }) {
+const BackgroundLayer = memo(function BackgroundLayer({ page, width, height }: Readonly<{ page: DesignPage; width: number; height: number }>) {
   return <g dangerouslySetInnerHTML={{ __html: renderBackground(page, { width, height }) }} />;
 });
 
@@ -168,6 +174,10 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const panY = useStudio((s) => s.panY);
   const guides = useStudio((s) => s.guides);
   const printGuides = useStudio((s) => s.printGuides);
+  const showRulers = useStudio((s) => s.showRulers);
+  const showGrid = useStudio((s) => s.showGrid);
+  const gridSize = useStudio((s) => s.gridSize);
+  const customGuides = useStudio((s) => s.customGuides);
   const viewport = useStudio((s) => s.viewport);
   const commentMode = useStudio((s) => s.commentMode);
 
@@ -183,6 +193,8 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const [active, setActive] = useState<Gesture["type"] | null>(null);
   const busy = active !== null;
   const [dropFrame, setDropFrame] = useState<string | null>(null);
+  /** Position du pointeur dans la zone de travail (px écran), pour le marqueur des règles. */
+  const [mouse, setMouse] = useState<Point | null>(null);
 
   const page = doc?.pages[pageIndex] ?? null;
 
@@ -327,6 +339,18 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     }
     if (event.button !== 0) return;
 
+    // Déplacement d'un repère personnalisé : il est saisi par sa ligne.
+    const guideEl = (event.target as Element).closest("[data-guide]");
+    if (guideEl) {
+      const id = guideEl.getAttribute("data-guide")!;
+      const guide = state.customGuides.find((g) => g.id === id);
+      if (guide) {
+        gesture.current = { type: "guide", id, axis: guide.axis };
+        setActive("guide");
+        return;
+      }
+    }
+
     // Mode commentaire : un clic sur la page pose une épingle.
     if (state.commentMode) {
       // Pas de changement de focus au clic : la zone de saisie de l'épingle le garde.
@@ -397,6 +421,8 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     if (touches.current.has(event.pointerId)) touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const g = gesture.current;
     const p = toPage(event.clientX, event.clientY);
+    const rect = svgRef.current!.getBoundingClientRect();
+    setMouse({ x: event.clientX - rect.left, y: event.clientY - rect.top });
     if (!g) {
       const hit = hitTest(state.doc!.pages[state.pageIndex]!.elements, p, 4 / state.zoom);
       if ((hit?.id ?? null) !== hoverId) setHoverId(hit?.id ?? null);
@@ -423,6 +449,10 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
         if (move) setActive("move");
         return;
       }
+      case "guide": {
+        state.moveGuide(g.id, Math.round(g.axis === "x" ? p.x : p.y));
+        return;
+      }
       case "move": {
         let dx = p.x - g.start.x;
         let dy = p.y - g.start.y;
@@ -437,12 +467,21 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           dy += snapped.dy;
           shown = snapped.guides;
         }
+        // Grille : seulement si aucune aimantation n'a accroché, pour ne pas la contrarier.
+        if (state.snapToGrid && shown.length === 0) {
+          dx = snapValueToGrid(g.startBox.x + dx, state.gridSize) - g.startBox.x;
+          dy = snapValueToGrid(g.startBox.y + dy, state.gridSize) - g.startBox.y;
+        }
+        // Guides d'espacement : écarts égaux avec les voisins de chaque côté.
+        const movedBox = { ...g.startBox, x: g.startBox.x + dx, y: g.startBox.y + dy };
+        const spacing = spacingGuides(movedBox, g.targets.boxes.slice(1), threshold);
+        if (spacing.guides.length) shown = [...shown, ...spacing.guides];
         state.change((d) => mapPage(d, state.pageIndex, (pg) => ({ ...pg, elements: pg.elements.map((el) => {
           const original = g.originals.get(el.id);
           return original ? { ...el, x: original.x + dx, y: original.y + dy } : el;
         }) })), "none");
         state.setGuides(shown);
-        setInfo(`X ${Math.round(g.startBox.x + dx)} · Y ${Math.round(g.startBox.y + dy)}`);
+        setInfo(`X ${Math.round(g.startBox.x + dx)} · Y ${Math.round(g.startBox.y + dy)}${spacing.gaps.length ? ` · ${spacing.gaps[0]} px` : ""}`);
         return;
       }
       case "resize": {
@@ -462,6 +501,22 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           const snapped = snapResize(box, g.handle, g.targets, threshold, keepRatio);
           box = snapped.box;
           shown = snapped.guides;
+        }
+        // Grille : le bord tiré s'aligne sur la grille (sans proportions imposées).
+        if (state.snapToGrid && shown.length === 0 && !keepRatio) {
+          const [hx, hy] = handleVector(g.handle);
+          if (hx) {
+            const edge = hx > 0 ? box.x + box.width : box.x;
+            const target = snapValueToGrid(edge, state.gridSize);
+            if (hx > 0) box = { ...box, width: Math.max(4, target - box.x) };
+            else box = { ...box, width: Math.max(4, box.x + box.width - target), x: target };
+          }
+          if (hy) {
+            const edge = hy > 0 ? box.y + box.height : box.y;
+            const target = snapValueToGrid(edge, state.gridSize);
+            if (hy > 0) box = { ...box, height: Math.max(4, target - box.y) };
+            else box = { ...box, height: Math.max(4, box.y + box.height - target), y: target };
+          }
         }
         if (single) {
           state.change((d) => mapPage(d, state.pageIndex, (pg) => ({ ...pg, elements: pg.elements.map((el) => (el.id === single.id ? applyBox(single, box, g.handle) : el)) })), "none");
@@ -532,7 +587,8 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
       }
       case "crop": {
         const el = g.original;
-        const place = imagePlacement(el);
+        // Cadrage dans la zone recadrée (l'image entière quand elle n'est pas recadrée).
+        const place = photoPlacement(el).region;
         const local = rotatePoint({ x: p.x - g.start.x, y: p.y - g.start.y }, { x: 0, y: 0 }, -el.rotation);
         const overflowX = place.width - el.width;
         const overflowY = place.height - el.height;
@@ -566,6 +622,12 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
 
   const onDoubleClick = (event: ReactMouseEvent<SVGSVGElement>) => {
     const state = useStudio.getState();
+    // Double-clic sur un repère personnalisé : il est supprimé.
+    const guideEl = (event.target as Element).closest("[data-guide]");
+    if (guideEl) {
+      state.removeGuide(guideEl.getAttribute("data-guide")!);
+      return;
+    }
     if (state.commentMode) return;
     const p = toPage(event.clientX, event.clientY);
     const hit = hitTest(state.doc!.pages[state.pageIndex]!.elements, p, 4 / state.zoom);
@@ -582,14 +644,14 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const hit = hitTest(page.elements, p, 0);
     return { p, frame: hit && isFrame(hit) ? hit.id : null };
   };
-  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+  const onDragOver = (event: DragEvent<SVGSVGElement>) => {
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     const { frame } = dropTarget(event);
     if (frame !== dropFrame) setDropFrame(frame);
   };
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+  const onDrop = (event: DragEvent<SVGSVGElement>) => {
     const files = [...event.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
     setDropFrame(null);
     if (!files.length) return;
@@ -669,15 +731,37 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
 
   const state = useStudio.getState();
 
+  // Glisser depuis une règle : crée un repère personnalisé, déplacé tant que le
+  // pointeur est maintenu (même au-dessus du canevas), puis relâché.
+  const createGuideFromRuler = (axis: "x" | "y", event: ReactPointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const id = crypto.randomUUID();
+    const p = toPage(event.clientX, event.clientY);
+    useStudio.getState().addGuide({ id, axis, position: Math.round(axis === "x" ? p.x : p.y) });
+    const move = (ev: PointerEvent) => {
+      const pt = toPage(ev.clientX, ev.clientY);
+      useStudio.getState().moveGuide(id, Math.round(axis === "x" ? pt.x : pt.y));
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
   return (
-    <div
-      ref={containerRef}
-      className="relative min-h-0 flex-1 overflow-hidden bg-muted"
-      onDragOver={onDragOver}
-      onDragLeave={() => setDropFrame(null)}
-      onDrop={onDrop}
-      onPointerLeave={() => setHoverId(null)}
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted">
+      {showRulers && (
+        <div className="flex h-6 shrink-0">
+          <div className="h-6 w-6 shrink-0 border-r border-b bg-background" title={t("rulers")} />
+          <TopRuler width={viewport.width} panX={panX} zoom={zoom} mouseX={mouse?.x ?? null} onDragStart={(e) => createGuideFromRuler("y", e)} label={t("dragGuide")} />
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1">
+        {showRulers && <LeftRuler height={viewport.height} panY={panY} zoom={zoom} mouseY={mouse?.y ?? null} onDragStart={(e) => createGuideFromRuler("x", e)} label={t("dragGuide")} />}
+        <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden bg-muted">
       <svg
         ref={svgRef}
         className={cn("absolute inset-0 size-full touch-none select-none", active === "pan" && "cursor-grabbing", commentMode && "cursor-crosshair")}
@@ -686,6 +770,13 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
+        onPointerLeave={() => {
+          setHoverId(null);
+          setMouse(null);
+        }}
+        onDragOver={onDragOver}
+        onDragLeave={() => setDropFrame(null)}
+        onDrop={onDrop}
         role="application"
         aria-label={t("label")}
       >
@@ -693,6 +784,11 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           <filter id="studio-page-shadow" x="-10%" y="-10%" width="120%" height="120%">
             <feDropShadow dx="0" dy="6" stdDeviation="12" floodColor="#0f172a" floodOpacity="0.16" />
           </filter>
+          {showGrid && (
+            <pattern id="studio-grid" width={gridSize} height={gridSize} patternUnits="userSpaceOnUse">
+              <path d={`M ${gridSize} 0 H 0 V ${gridSize}`} fill="none" className="stroke-foreground/15" strokeWidth={1 / zoom} />
+            </pattern>
+          )}
           {viewport.width > 0 && (
             <clipPath id="studio-outside">
               <path d={outside(0)} clipRule="evenodd" />
@@ -702,6 +798,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
         <rect {...pageScreen} fill="#ffffff" />
         <g transform={`translate(${panX} ${panY}) scale(${zoom})`}>
           <BackgroundLayer page={page} width={doc.width} height={doc.height} />
+          {showGrid && <rect x={0} y={0} width={doc.width} height={doc.height} fill="url(#studio-grid)" className="pointer-events-none" />}
           {page.elements.map((el) => (el.id === editingId ? null : <ElementLayer key={el.id} el={el} />))}
         </g>
         {/* Hors page : estompé (fond perdu plus légèrement pour l'impression). */}
@@ -736,11 +833,25 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           {selectionBox && <rect {...{ x: toScreen(selectionBox).x, y: toScreen(selectionBox).y, width: selectionBox.width * zoom, height: selectionBox.height * zoom }} className="pointer-events-none fill-none stroke-primary" strokeDasharray="4 3" />}
           {showHandles && !allLocked && !editing && !crop && single && renderHandles(single, single.rotation, handlesFor(single, single.width * zoom, single.height * zoom))}
           {showHandles && !allLocked && !editing && selectionBox && renderHandles(selectionBox, 0, CORNERS)}
-          {guides.map((g, i) =>
+          {guideLines(guides).map(({ key, g }) =>
             g.axis === "x" ? (
-              <line key={i} x1={panX + g.position * zoom} x2={panX + g.position * zoom} y1={panY + g.from * zoom} y2={panY + g.to * zoom} className="pointer-events-none stroke-fuchsia-500" strokeWidth={1} />
+              <line key={key} x1={panX + g.position * zoom} x2={panX + g.position * zoom} y1={panY + g.from * zoom} y2={panY + g.to * zoom} className="pointer-events-none stroke-fuchsia-500" strokeWidth={1} />
             ) : (
-              <line key={i} y1={panY + g.position * zoom} y2={panY + g.position * zoom} x1={panX + g.from * zoom} x2={panX + g.to * zoom} className="pointer-events-none stroke-fuchsia-500" strokeWidth={1} />
+              <line key={key} y1={panY + g.position * zoom} y2={panY + g.position * zoom} x1={panX + g.from * zoom} x2={panX + g.to * zoom} className="pointer-events-none stroke-fuchsia-500" strokeWidth={1} />
+            ),
+          )}
+          {/* Repères personnalisés : lignes orange sur tout le canevas, saisissables. */}
+          {customGuides.map((g) =>
+            g.axis === "x" ? (
+              <g key={g.id}>
+                <line data-guide={g.id} x1={panX + g.position * zoom} x2={panX + g.position * zoom} y1={0} y2={viewport.height} stroke="transparent" strokeWidth={10} style={{ cursor: "ew-resize" }} />
+                <line data-guide={g.id} x1={panX + g.position * zoom} x2={panX + g.position * zoom} y1={0} y2={viewport.height} className="pointer-events-none stroke-orange-500" strokeWidth={1} />
+              </g>
+            ) : (
+              <g key={g.id}>
+                <line data-guide={g.id} y1={panY + g.position * zoom} y2={panY + g.position * zoom} x1={0} x2={viewport.width} stroke="transparent" strokeWidth={10} style={{ cursor: "ns-resize" }} />
+                <line data-guide={g.id} y1={panY + g.position * zoom} y2={panY + g.position * zoom} x1={0} x2={viewport.width} className="pointer-events-none stroke-orange-500" strokeWidth={1} />
+              </g>
             ),
           )}
           {marquee && <rect x={toScreen(marquee).x} y={toScreen(marquee).y} width={marquee.width * zoom} height={marquee.height * zoom} className="pointer-events-none fill-primary/10 stroke-primary" strokeWidth={1} />}
@@ -786,17 +897,100 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           {t("cropHint")}
         </div>
       )}
+
+      {/* Barre de zoom : zoom, pourcentage (clic = ajuster la page), zoom sur la sélection. */}
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border bg-popover p-1 shadow-lg" role="toolbar" aria-label={t("zoomBar")}>
+        <Button variant="ghost" size="icon-sm" onClick={() => state.zoomAt(zoom / 1.25)} aria-label={t("zoomOut")} title={t("zoomOut")}>
+          <ZoomOut />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => state.fit()} aria-label={t("zoomFit")} title={t("zoomFit")} className="min-w-14 tabular-nums">
+          {Math.round(zoom * 100)} %
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => state.zoomAt(zoom * 1.25)} aria-label={t("zoomIn")} title={t("zoomIn")}>
+          <ZoomIn />
+        </Button>
+        <div className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+        <Button variant="ghost" size="icon-sm" onClick={() => state.fit()} aria-label={t("zoomFit")} title={t("zoomFit")}>
+          <Maximize />
+        </Button>
+        <Button variant="ghost" size="icon-sm" onClick={() => state.zoomToSelection()} disabled={!selection.length} aria-label={t("zoomSelection")} title={`${t("zoomSelection")} (Ctrl+Maj+0)`}>
+          <Focus />
+        </Button>
+      </div>
+        </div>
+      </div>
     </div>
   );
 }
 
+/** Graduations d'une règle : pas lisible à l'écran, avec petites graduations intermédiaires. */
+function rulerTicks(length: number, pan: number, zoom: number) {
+  const step = rulerStep(zoom);
+  const start = Math.floor((-pan / zoom) / step) * step;
+  const end = (length - pan) / zoom;
+  const minor = step / 5;
+  const ticks: { value: number; screen: number; minor: boolean }[] = [];
+  for (let v = start; v <= end; v += step) {
+    ticks.push({ value: v, screen: pan + v * zoom, minor: false });
+    if (minor * zoom >= 6) {
+      for (let k = 1; k < 5; k++) {
+        const mv = v + minor * k;
+        if (mv <= end) ticks.push({ value: mv, screen: pan + mv * zoom, minor: true });
+      }
+    }
+  }
+  return ticks;
+}
+
+const RULER_SIZE = 24;
+
+/** Règle horizontale : glisser vers le bas crée un repère horizontal. */
+function TopRuler({ width, panX, zoom, mouseX, onDragStart, label }: Readonly<{ width: number; panX: number; zoom: number; mouseX: number | null; onDragStart: (event: ReactPointerEvent) => void; label: string }>) {
+  return (
+    <svg width={width} height={RULER_SIZE} className="h-6 flex-1 cursor-ns-resize touch-none overflow-hidden border-b bg-background select-none" onPointerDown={onDragStart} aria-label={label}>
+      {rulerTicks(width, panX, zoom).map((tick) => (
+        <g key={tick.value}>
+          <line x1={tick.screen} y1={0} x2={tick.screen} y2={tick.minor ? 6 : 12} className="stroke-foreground/30" strokeWidth={1} />
+          {!tick.minor && (
+            <text x={tick.screen + 3} y={11} fontSize={9} className="fill-muted-foreground">
+              {tick.value}
+            </text>
+          )}
+        </g>
+      ))}
+      {mouseX !== null && <line x1={mouseX} y1={0} x2={mouseX} y2={RULER_SIZE} className="stroke-primary" strokeWidth={1} />}
+    </svg>
+  );
+}
+
+/** Règle verticale : glisser vers la droite crée un repère vertical. */
+function LeftRuler({ height, panY, zoom, mouseY, onDragStart, label }: Readonly<{ height: number; panY: number; zoom: number; mouseY: number | null; onDragStart: (event: ReactPointerEvent) => void; label: string }>) {
+  return (
+    <svg width={RULER_SIZE} height={height} className="w-6 shrink-0 cursor-ew-resize touch-none overflow-hidden border-r bg-background select-none" onPointerDown={onDragStart} aria-label={label}>
+      {rulerTicks(height, panY, zoom).map((tick) => (
+        <g key={tick.value}>
+          <line x1={0} y1={tick.screen} x2={tick.minor ? 6 : 12} y2={tick.screen} className="stroke-foreground/30" strokeWidth={1} />
+          {!tick.minor && (
+            <text x={21} y={tick.screen + 3} fontSize={9} className="fill-muted-foreground" transform={`rotate(-90 21 ${tick.screen + 3})`}>
+              {tick.value}
+            </text>
+          )}
+        </g>
+      ))}
+      {mouseY !== null && <line x1={0} y1={mouseY} x2={RULER_SIZE} y2={mouseY} className="stroke-primary" strokeWidth={1} />}
+    </svg>
+  );
+}
+
 /** Photo entière en transparence pendant le recadrage. */
-function CropGhost({ el }: { el: ImageElement }) {
-  const place = imagePlacement(el);
+function CropGhost({ el }: Readonly<{ el: ImageElement }>) {
+  const { image, region, transform } = photoPlacement(el);
   return (
     <g transform={elementTransform(el)} opacity={0.4}>
-      <image href={el.src} x={place.x} y={place.y} width={place.width} height={place.height} preserveAspectRatio="none" />
-      <rect x={place.x} y={place.y} width={place.width} height={place.height} className="fill-none stroke-primary" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+      <g transform={transform ?? undefined}>
+        <image href={el.src} x={image.x} y={image.y} width={image.width} height={image.height} preserveAspectRatio="none" />
+        <rect x={region.x} y={region.y} width={region.width} height={region.height} className="fill-none stroke-primary" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+      </g>
     </g>
   );
 }
@@ -816,7 +1010,14 @@ function autoWidth(el: TextElement, text: string, pageWidth: number): TextElemen
 }
 
 /** Édition du texte en place : zone de saisie aux mêmes police, corps et interlignage. */
-function TextEditor({ el, zoom, panX, panY }: { el: TextElement; zoom: number; panX: number; panY: number }) {
+/** Repères affichés une seule fois, avec une clé stable (axe, position, étendue). */
+function guideLines(guides: Guide[]) {
+  const unique = new Map(guides.map((g) => [`${g.axis}:${g.position}:${g.from}:${g.to}`, g]));
+  return [...unique].map(([key, g]) => ({ key, g }));
+}
+
+function TextEditor({ el, zoom, panX, panY }: Readonly<{ el: TextElement; zoom: number; panX: number; panY: number }>) {
+  const t = useTranslations("studio.canvas");
   const ref = useRef<HTMLTextAreaElement>(null);
   const id = el.id;
 
@@ -837,6 +1038,7 @@ function TextEditor({ el, zoom, panX, panY }: { el: TextElement; zoom: number; p
     <textarea
       ref={ref}
       value={el.text}
+      aria-label={t("editText")}
       spellCheck
       onChange={(event) => {
         const text = event.target.value;
