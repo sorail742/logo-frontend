@@ -91,8 +91,52 @@ export function cloneElement<T extends DesignElement>(el: T, offset = 0): T {
   return { ...structuredClone(el), id: newId(), x: el.x + offset, y: el.y + offset };
 }
 
+/**
+ * Étend des identifiants à leurs groupes entiers : chaque élément groupé entraîne
+ * tous les membres de son groupe sur la page. L'ordre de retour est celui de
+ * l'empilement. Les identifiants inconnus (hors page) sont ignorés.
+ */
+export function expandToGroups(elements: DesignElement[], ids: readonly string[]): string[] {
+  const byId = new Map(elements.map((el) => [el.id, el]));
+  const wanted = new Set<string>();
+  for (const id of ids) {
+    wanted.add(id);
+    const groupId = byId.get(id)?.groupId;
+    if (groupId) for (const el of elements) if (el.groupId === groupId) wanted.add(el.id);
+  }
+  return elements.filter((el) => wanted.has(el.id)).map((el) => el.id);
+}
+
+/**
+ * Duplique une liste d'éléments en préservant les groupes : un groupe entièrement
+ * présent dans la liste (tous ses membres de `all` sont dans `elements`) reçoit un
+ * nouvel identifiant partagé ; un groupe partiel perd son appartenance (ses copies
+ * deviennent indépendantes) pour ne jamais fusionner deux groupes distincts.
+ */
+export function cloneWithGroups(elements: DesignElement[], all: DesignElement[], offset = 0): DesignElement[] {
+  const present = new Set(elements.map((el) => el.id));
+  const wholeGroup = new Map<string, boolean>();
+  for (const el of all) {
+    if (!el.groupId) continue;
+    if (!present.has(el.id)) wholeGroup.set(el.groupId, false);
+    else if (!wholeGroup.has(el.groupId)) wholeGroup.set(el.groupId, true);
+  }
+  const remapped = new Map<string, string>();
+  return elements.map((el) => {
+    const copy = cloneElement(el, offset);
+    if (!el.groupId) return copy;
+    if (!wholeGroup.get(el.groupId)) {
+      delete copy.groupId;
+      return copy;
+    }
+    if (!remapped.has(el.groupId)) remapped.set(el.groupId, newId());
+    copy.groupId = remapped.get(el.groupId);
+    return copy;
+  });
+}
+
 export function clonePage(page: DesignPage): DesignPage {
-  return { ...structuredClone(page), id: newId(), elements: page.elements.map((el) => cloneElement(el)) };
+  return { ...structuredClone(page), id: newId(), elements: cloneWithGroups(page.elements, page.elements) };
 }
 
 /** Remplace la page `index` par le résultat de `fn` (document immuable). */

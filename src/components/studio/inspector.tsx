@@ -21,6 +21,7 @@ import {
   Crop,
   FlipHorizontal2,
   FlipVertical2,
+  Group,
   ImageUp,
   Lock,
   LockOpen,
@@ -29,6 +30,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   SwatchBook,
+  Ungroup,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +44,7 @@ import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
 import { BLEND_MODES, type BlendMode, type DesignElement, type ImageElement, type ShapeElement, type SvgElement, type TextElement } from "@/lib/studio/types";
 import { randomInt } from "@/lib/random";
-import { GRID_SIZES, selectedElements, useStudio } from "@/stores/studio";
+import { GRID_SIZES, selectedElements, useStudio, type HistoryLabel } from "@/stores/studio";
 import { useStudioContext } from "./context";
 import { NumberField, Section, SliderField, ToggleButtons } from "./fields";
 import { FontPicker } from "./font-picker";
@@ -54,7 +56,7 @@ import { PhotoEditor, type PhotoTab } from "./photo/photo-editor";
 /** Filtres proposés d'un clic dans l'inspecteur (la galerie complète est dans l'atelier photo). */
 const QUICK_PRESETS = ["original", "vivid", "warm", "mono", "vintage", "dramatic"];
 
-type Updater = (fn: (el: DesignElement) => DesignElement, mergeKey?: string) => void;
+type Updater = (fn: (el: DesignElement) => DesignElement, mergeKey?: string, label?: HistoryLabel) => void;
 
 export function Inspector() {
   const t = useTranslations("studio.inspector");
@@ -69,7 +71,7 @@ export function Inspector() {
   if (!doc) return null;
   const state = useStudio.getState();
 
-  const update: Updater = (fn, mergeKey) => state.updateElements(selection, fn, mergeKey ? { merge: mergeKey } : "push");
+  const update: Updater = (fn, mergeKey, label = "change") => state.updateElements(selection, fn, mergeKey ? { merge: mergeKey } : "push", label);
   const colorProps = { brandColors, documentColors: docColors };
 
   if (!selected.length) return <PageInspector colorProps={colorProps} />;
@@ -77,17 +79,25 @@ export function Inspector() {
   const single = selected.length === 1 ? selected[0]! : null;
   const box = union(selected.map(aabb))!;
   const locked = selected.every((el) => el.locked);
+  const selectedGroupIds = [...new Set(selected.map((el) => el.groupId).filter((g): g is string => Boolean(g)))];
+  const isSingleGroup = selected.length > 1 && selectedGroupIds.length === 1 && selected.every((el) => el.groupId === selectedGroupIds[0]);
+  const canGroup = selected.length >= 2 && !isSingleGroup;
+  const canUngroup = selectedGroupIds.length > 0;
 
   // Alignement : sur la page pour un élément, sur la sélection pour plusieurs.
   const align = (kind: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom") => {
     const ref = single ? { x: 0, y: 0, width: doc.width, height: doc.height } : box;
-    update((el) => {
-      if (el.locked) return el;
-      const b = aabb(el);
-      const dx = kind === "left" ? ref.x - b.x : kind === "right" ? ref.x + ref.width - b.x - b.width : kind === "hcenter" ? ref.x + (ref.width - b.width) / 2 - b.x : 0;
-      const dy = kind === "top" ? ref.y - b.y : kind === "bottom" ? ref.y + ref.height - b.y - b.height : kind === "vcenter" ? ref.y + (ref.height - b.height) / 2 - b.y : 0;
-      return { ...el, x: el.x + dx, y: el.y + dy };
-    });
+    update(
+      (el) => {
+        if (el.locked) return el;
+        const b = aabb(el);
+        const dx = kind === "left" ? ref.x - b.x : kind === "right" ? ref.x + ref.width - b.x - b.width : kind === "hcenter" ? ref.x + (ref.width - b.width) / 2 - b.x : 0;
+        const dy = kind === "top" ? ref.y - b.y : kind === "bottom" ? ref.y + ref.height - b.y - b.height : kind === "vcenter" ? ref.y + (ref.height - b.height) / 2 - b.y : 0;
+        return { ...el, x: el.x + dx, y: el.y + dy };
+      },
+      undefined,
+      "align",
+    );
   };
   const distribute = (axis: "x" | "y") => {
     const items = selected.filter((el) => !el.locked).map((el) => ({ el, b: aabb(el) }));
@@ -103,10 +113,14 @@ export function Inspector() {
       targets.set(item.el.id, cursor - (axis === "x" ? item.b.x : item.b.y));
       cursor += size(item.b) + gap;
     }
-    update((el) => {
-      const delta = targets.get(el.id) ?? 0;
-      return axis === "x" ? { ...el, x: el.x + delta } : { ...el, y: el.y + delta };
-    });
+    update(
+      (el) => {
+        const delta = targets.get(el.id) ?? 0;
+        return axis === "x" ? { ...el, x: el.x + delta } : { ...el, y: el.y + delta };
+      },
+      undefined,
+      "align",
+    );
   };
 
   const moveGroup = (axis: "x" | "y", value: number) => {
@@ -222,6 +236,26 @@ export function Inspector() {
           </Button>
         </fieldset>
       </Section>
+
+      {(canGroup || canUngroup) && (
+        <Section title={t("group")}>
+          {isSingleGroup && <p className="text-xs text-muted-foreground">{t("groupSelected", { count: selected.length })}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            {canGroup && (
+              <Button variant="outline" size="sm" onClick={() => state.groupSelected()} title={`${t("groupButton")} (Ctrl+G)`}>
+                <Group />
+                {t("groupButton")}
+              </Button>
+            )}
+            {canUngroup && (
+              <Button variant="outline" size="sm" onClick={() => state.ungroupSelected()} title={`${t("ungroupButton")} (Ctrl+Maj+G)`}>
+                <Ungroup />
+                {t("ungroupButton")}
+              </Button>
+            )}
+          </div>
+        </Section>
+      )}
 
       <Section title={t("effects")}>
         <SliderField label={t("opacity")} value={Math.round((single?.opacity ?? selected[0]!.opacity) * 100)} min={0} max={100} format={(v) => `${v} %`} onChange={(v) => update((el) => ({ ...el, opacity: v / 100 }), "opacity")} />

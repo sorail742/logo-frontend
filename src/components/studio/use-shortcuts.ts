@@ -35,6 +35,12 @@ export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void;
       if (mod && key === "y") return run(() => state.redo());
       if (mod && key === "a") return run(() => state.select(page.elements.filter((el) => !el.locked && !el.hidden).map((el) => el.id)));
       if (mod && key === "d") return run(() => state.duplicateSelected());
+      if (mod && key === "g" && state.selection.length) {
+        handled();
+        if (event.shiftKey) state.ungroupSelected();
+        else state.groupSelected();
+        return;
+      }
       if (mod && key === "c" && state.selection.length) return run(() => state.copy());
       if (mod && key === "x" && state.selection.length) return run(() => {
         state.copy();
@@ -92,6 +98,7 @@ export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void;
         state.change(
           (d) => mapPage(d, state.pageIndex, (p) => ({ ...p, elements: p.elements.map((el) => (ids.has(el.id) && !el.locked ? { ...el, x: el.x + dx, y: el.y + dy } : el)) })),
           { merge: "nudge" },
+          "move",
         );
       }
     };
