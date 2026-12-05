@@ -587,14 +587,35 @@
     "youtube-thumbnail": {
       "name": "Miniature YouTube"
     },
+    "x-banner": {
+      "name": "Bannière X"
+    },
+    "linkedin-post": {
+      "name": "Publication LinkedIn"
+    },
+    "facebook-post": {
+      "name": "Publication Facebook"
+    },
+    "pinterest-pin": {
+      "name": "Épingle Pinterest"
+    },
     "flyer-a5": {
       "name": "Flyer A5"
     },
     "flyer-a4": {
       "name": "Flyer A4"
     },
+    "flyer-a6": {
+      "name": "Flyer A6"
+    },
     "poster-a3": {
       "name": "Affiche A3"
+    },
+    "poster-a2": {
+      "name": "Affiche A2"
+    },
+    "postcard": {
+      "name": "Carte postale"
     },
     "business-card": {
       "name": "Carte de visite"
@@ -616,6 +637,12 @@
     },
     "logo-canvas": {
       "name": "Planche de logo"
+    },
+    "app-icon": {
+      "name": "Icône d'application"
+    },
+    "avatar": {
+      "name": "Avatar / Photo de profil"
     }
   },
   "variations": {
