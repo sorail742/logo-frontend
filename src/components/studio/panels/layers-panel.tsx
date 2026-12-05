@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, EyeOff, GripVertical, Image as ImageIcon, Lock, LockOpen, Shapes, Sparkles, Stamp, Type } from "lucide-react";
+import { Eye, EyeOff, Focus, GripVertical, Image as ImageIcon, Lock, LockOpen, Shapes, Sparkles, Stamp, Type } from "lucide-react";
 import { mapPage } from "@/lib/studio/doc";
 import type { DesignElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -111,6 +111,18 @@ export function LayersPanel() {
                 {label(el)}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                state.select([el.id]);
+                state.zoomToSelection();
+              }}
+              className="rounded p-0.5 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+              aria-label={t("zoomToSelection")}
+              title={t("zoomToSelection")}
+            >
+              <Focus className="size-3.5" />
+            </button>
             <button type="button" onClick={() => state.updateElements([el.id], (x) => ({ ...x, locked: !x.locked }))} className={cn("rounded p-0.5 text-muted-foreground hover:text-foreground", !el.locked && "opacity-0 group-hover:opacity-100")} aria-label={el.locked ? t("unlock") : t("lock")} title={el.locked ? t("unlock") : t("lock")}>
               {el.locked ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}
             </button>

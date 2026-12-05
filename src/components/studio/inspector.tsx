@@ -42,7 +42,7 @@ import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
 import { BLEND_MODES, type BlendMode, type DesignElement, type ImageElement, type ShapeElement, type SvgElement, type TextElement } from "@/lib/studio/types";
 import { randomInt } from "@/lib/random";
-import { selectedElements, useStudio } from "@/stores/studio";
+import { GRID_SIZES, selectedElements, useStudio } from "@/stores/studio";
 import { useStudioContext } from "./context";
 import { NumberField, Section, SliderField, ToggleButtons } from "./fields";
 import { FontPicker } from "./font-picker";
@@ -553,6 +553,11 @@ function PageInspector({ colorProps }: Readonly<{ colorProps: ColorProps }>) {
   const doc = useStudio((s) => s.doc)!;
   const pageIndex = useStudio((s) => s.pageIndex);
   const printGuides = useStudio((s) => s.printGuides);
+  const showRulers = useStudio((s) => s.showRulers);
+  const showGrid = useStudio((s) => s.showGrid);
+  const snapToGrid = useStudio((s) => s.snapToGrid);
+  const gridSize = useStudio((s) => s.gridSize);
+  const customGuides = useStudio((s) => s.customGuides);
   const page = doc.pages[pageIndex]!;
   const state = useStudio.getState();
   const setPage = (patch: Partial<typeof page>, key?: string) =>
@@ -596,6 +601,33 @@ function PageInspector({ colorProps }: Readonly<{ colorProps: ColorProps }>) {
           <p className="text-xs leading-relaxed text-muted-foreground">{t("printHelp", { bleed: doc.print.bleedMm })}</p>
         </Section>
       )}
+      <Section title={t("rulersGrid")}>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">{t("rulers")}</span>
+          <Switch checked={showRulers} onCheckedChange={() => state.toggleRulers()} aria-label={t("rulers")} />
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">{t("grid")}</span>
+          <Switch checked={showGrid} onCheckedChange={() => state.toggleGrid()} aria-label={t("grid")} />
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">{t("snapToGrid")}</span>
+          <Switch checked={snapToGrid} onCheckedChange={() => state.toggleSnapToGrid()} aria-label={t("snapToGrid")} />
+        </div>
+        <Row label={t("gridSize")}>
+          <NativeSelect value={String(gridSize)} onChange={(e) => state.setGridSize(Number(e.target.value) as (typeof GRID_SIZES)[number])} aria-label={t("gridSize")}>
+            {GRID_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size} px
+              </option>
+            ))}
+          </NativeSelect>
+        </Row>
+        <Button variant="outline" size="sm" onClick={() => state.clearGuides()} disabled={customGuides.length === 0}>
+          {t("clearGuides", { count: customGuides.length })}
+        </Button>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("guidesHelp")}</p>
+      </Section>
       <Section title={t("tips")}>
         <ul className="grid gap-1.5 text-xs leading-relaxed text-muted-foreground">
           {(["tipDrag", "tipAlt", "tipShift", "tipSpace", "tipDouble"] as const).map((key) => (
