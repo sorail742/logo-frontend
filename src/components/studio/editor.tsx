@@ -432,6 +432,7 @@ const SHORTCUTS = [
   "pan",
   "zoom",
   "fit",
+  "zoomSelection",
   "export",
   "present",
   "comment",

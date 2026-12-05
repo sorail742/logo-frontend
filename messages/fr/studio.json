@@ -6,7 +6,14 @@
     "unlock": "Déverrouiller",
     "delete": "Supprimer",
     "cropHint": "Glissez pour cadrer la photo · Entrée ou Échap pour terminer",
-    "editText": "Texte en cours de modification"
+    "editText": "Texte en cours de modification",
+    "rulers": "Règles",
+    "dragGuide": "Glissez depuis une règle pour créer un repère · double-cliquez sur un repère pour le supprimer",
+    "zoomBar": "Zoom",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "zoomFit": "Ajuster la page à l'écran",
+    "zoomSelection": "Zoom sur la sélection"
   },
   "paint": {
     "saturation": "Saturation et luminosité",
@@ -196,6 +203,13 @@
     "print": "Impression",
     "printGuides": "Repères d'impression",
     "printHelp": "Le trait rouge marque le fond perdu ({bleed} mm, coupé à l'impression) : prolongez-y vos fonds et photos. Le trait bleu marque la zone de sécurité : gardez-y textes et logos.",
+    "rulersGrid": "Règles et grille",
+    "rulers": "Règles",
+    "grid": "Grille",
+    "snapToGrid": "Magnétisme de la grille",
+    "gridSize": "Pas de la grille",
+    "clearGuides": "Effacer les repères ({count})",
+    "guidesHelp": "Glissez depuis une règle pour poser un repère, déplacez-le par sa ligne, double-cliquez dessus pour le supprimer.",
     "tips": "Astuces",
     "tipDrag": "Glissez une photo depuis votre ordinateur, ou collez-la (Ctrl V).",
     "tipAlt": "Alt + glisser crée une copie de l'élément.",
@@ -411,7 +425,8 @@
     "lock": "Verrouiller",
     "unlock": "Déverrouiller",
     "show": "Afficher",
-    "hide": "Masquer"
+    "hide": "Masquer",
+    "zoomToSelection": "Zoom sur ce calque"
   },
   "check": {
     "great": "Prêt à publier",
@@ -661,6 +676,7 @@
       "pan": "Espace + glisser",
       "zoom": "Ctrl + molette",
       "fit": "Ctrl 0 / 1",
+      "zoomSelection": "Ctrl Maj 0",
       "export": "Ctrl E",
       "present": "Ctrl Entrée",
       "pages": "Pg préc. / Pg suiv.",
@@ -685,6 +701,7 @@
       "pan": "Déplacer la vue",
       "zoom": "Zoomer",
       "fit": "Ajuster à l'écran / taille réelle",
+      "zoomSelection": "Zoom sur la sélection",
       "export": "Exporter",
       "present": "Présenter en plein écran",
       "pages": "Page précédente / suivante",

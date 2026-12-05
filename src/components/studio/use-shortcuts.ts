@@ -45,6 +45,7 @@ export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void;
       if (mod && key === "enter") return run(() => handlers.onPresent());
       if (mod && (key === "=" || key === "+")) return run(() => state.zoomAt(state.zoom * 1.25));
       if (mod && key === "-") return run(() => state.zoomAt(state.zoom / 1.25));
+      if (mod && event.shiftKey && key === "0" && state.selection.length) return run(() => state.zoomToSelection());
       if (mod && key === "0") return run(() => state.fit());
       if (mod && key === "1") return run(() => state.zoomAt(1));
       if (mod && key === "l" && state.selection.length) {

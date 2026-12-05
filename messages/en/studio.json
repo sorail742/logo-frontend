@@ -6,7 +6,14 @@
     "unlock": "Unlock",
     "delete": "Delete",
     "cropHint": "Drag to frame the photo · Enter or Esc to finish",
-    "editText": "Text being edited"
+    "editText": "Text being edited",
+    "rulers": "Rulers",
+    "dragGuide": "Drag from a ruler to create a guide · double-click a guide to delete it",
+    "zoomBar": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomFit": "Fit page to screen",
+    "zoomSelection": "Zoom to selection"
   },
   "paint": {
     "saturation": "Saturation and brightness",
@@ -196,6 +203,13 @@
     "print": "Print",
     "printGuides": "Print guides",
     "printHelp": "The red line marks the bleed ({bleed} mm, trimmed off when printed): extend backgrounds and photos into it. The blue line marks the safe area: keep text and logos inside it.",
+    "rulersGrid": "Rulers & grid",
+    "rulers": "Rulers",
+    "grid": "Grid",
+    "snapToGrid": "Snap to grid",
+    "gridSize": "Grid step",
+    "clearGuides": "Clear guides ({count})",
+    "guidesHelp": "Drag from a ruler to place a guide, drag it by its line to move it, double-click it to delete it.",
     "tips": "Tips",
     "tipDrag": "Drag a photo from your computer, or paste it (Ctrl V).",
     "tipAlt": "Alt + drag creates a copy of the element.",
@@ -411,7 +425,8 @@
     "lock": "Lock",
     "unlock": "Unlock",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "zoomToSelection": "Zoom to this layer"
   },
   "check": {
     "great": "Ready to publish",
@@ -661,6 +676,7 @@
       "pan": "Space + drag",
       "zoom": "Ctrl + wheel",
       "fit": "Ctrl 0 / 1",
+      "zoomSelection": "Ctrl Shift 0",
       "export": "Ctrl E",
       "present": "Ctrl Enter",
       "pages": "Page Up / Down",
@@ -685,6 +701,7 @@
       "pan": "Pan the view",
       "zoom": "Zoom",
       "fit": "Fit to screen / actual size",
+      "zoomSelection": "Zoom to selection",
       "export": "Export",
       "present": "Present full screen",
       "pages": "Previous / next page",
