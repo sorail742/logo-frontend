@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { ImageUp, Images, Layers, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
+import { History, ImageUp, Images, Layers, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CommentsListPanel, useDesignThreads } from "./comments";
@@ -10,6 +10,7 @@ import { BrandPanel } from "./panels/brand-panel";
 import { CheckPanel, useQuality } from "./panels/check-panel";
 import { ElementsPanel } from "./panels/elements-panel";
 import { GeneratePanel } from "./panels/generate-panel";
+import { HistoryPanel } from "./panels/history-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { PhotosPanel } from "./panels/photos-panel";
 import { QrPanel } from "./panels/qr-panel";
@@ -19,7 +20,7 @@ import { UploadsPanel } from "./panels/uploads-panel";
 
 // Barre latérale : rail d'onglets et panneau correspondant (repliable).
 
-export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "layers" | "check" | "comments";
+export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "layers" | "history" | "check" | "comments";
 
 const TABS: { id: PanelId; icon: ComponentType<{ className?: string }>; Panel: ComponentType }[] = [
   { id: "templates", icon: LayoutTemplate, Panel: TemplatesPanel },
@@ -31,6 +32,7 @@ const TABS: { id: PanelId; icon: ComponentType<{ className?: string }>; Panel: C
   { id: "qr", icon: QrCode, Panel: QrPanel },
   { id: "uploads", icon: ImageUp, Panel: UploadsPanel },
   { id: "layers", icon: Layers, Panel: LayersPanel },
+  { id: "history", icon: History, Panel: HistoryPanel },
   { id: "check", icon: ShieldCheck, Panel: CheckPanel },
   { id: "comments", icon: MessageSquare, Panel: CommentsListPanel },
 ];

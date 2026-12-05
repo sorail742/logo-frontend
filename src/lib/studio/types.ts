@@ -73,6 +73,15 @@ interface ElementBase {
   hidden?: boolean;
   shadow?: Shadow | null;
   blend?: BlendMode;
+  /**
+   * Groupe d'appartenance (identifiant partagé par les membres). Les éléments sans
+   * groupe se comportent comme avant. Attention : le schéma zod du backend
+   * (logo-backend, src/render/design-doc.ts) ne connaît pas encore ce champ et
+   * l'élimine à l'enregistrement — un groupe survit en mode simulé et dans la
+   * session, mais pas à un aller-retour par l'API réelle tant que le backend ne
+   * l'a pas ajouté à son schéma.
+   */
+  groupId?: string;
 }
 
 export interface TextElement extends ElementBase {

@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Focus, Lock, LockOpen, Maximize, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { Copy, Focus, Group, Lock, LockOpen, Maximize, Trash2, Ungroup, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cssFontFamily } from "@/lib/render/fonts";
 import { cloneElement, mapPage, scaleElement } from "@/lib/studio/doc";
@@ -292,13 +292,14 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const current = state.doc!.pages[state.pageIndex]!;
     let ids = state.selection.filter((id) => !current.elements.find((el) => el.id === id)?.locked);
     if (!ids.length) return null;
-    state.begin();
+    state.begin("move");
     if (alt) {
       // Alt + glisser : déplace une copie.
       const copies = current.elements.filter((el) => ids.includes(el.id)).map((el) => cloneElement(el));
       state.change((d) => mapPage(d, state.pageIndex, (p) => ({ ...p, elements: [...p.elements, ...copies] })), "none");
       ids = copies.map((el) => el.id);
-      state.select(ids);
+      // Sélection brute : ne pas ré-étendre aux groupes des originaux.
+      state.select(ids, { expandGroups: false });
     }
     const fresh = useStudio.getState().doc!.pages[state.pageIndex]!;
     const set = new Set(ids);
@@ -367,7 +368,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const chosen = current.elements.filter((el) => state.selection.includes(el.id) && !el.locked);
 
     if (handle && chosen.length) {
-      state.begin();
+      state.begin(handle === "rotate" ? "rotate" : "resize");
       const originals: Originals = new Map(chosen.map((el) => [el.id, el]));
       const others = current.elements.filter((el) => !originals.has(el.id));
       if (handle === "rotate") {
@@ -385,7 +386,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     if (state.cropId) {
       const target = current.elements.find((el) => el.id === state.cropId);
       if (target?.type === "image" && hitTest([target], p, 0)) {
-        state.begin();
+        state.begin("crop");
         gesture.current = { type: "crop", start: p, original: target };
         setActive("crop");
         return;
@@ -685,6 +686,10 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const single = selectedEls.length === 1 ? selectedEls[0]! : null;
   const showHandles = !busy || active === "resize" || active === "rotate";
   const allLocked = selectedEls.length > 0 && selectedEls.every((el) => el.locked);
+  const selectedGroupIds = [...new Set(selectedEls.map((el) => el.groupId).filter((g): g is string => Boolean(g)))];
+  const isSingleGroup = selectedEls.length > 1 && selectedGroupIds.length === 1 && selectedEls.every((el) => el.groupId === selectedGroupIds[0]);
+  const canGroup = selectedEls.length >= 2 && !isSingleGroup;
+  const canUngroup = selectedGroupIds.length > 0;
 
   const renderHandles = (box: Box, rotation: number, handles: Handle[]) => {
     const c = center(box);
@@ -885,6 +890,16 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           <Button variant="ghost" size="icon-sm" onClick={() => state.removeSelected()} disabled={allLocked} aria-label={t("delete")} title={`${t("delete")} (⌫)`}>
             <Trash2 />
           </Button>
+          {canGroup && (
+            <Button variant="ghost" size="icon-sm" onClick={() => state.groupSelected()} aria-label={t("group")} title={`${t("group")} (Ctrl+G)`}>
+              <Group />
+            </Button>
+          )}
+          {canUngroup && (
+            <Button variant="ghost" size="icon-sm" onClick={() => state.ungroupSelected()} aria-label={t("ungroup")} title={`${t("ungroup")} (Ctrl+Maj+G)`}>
+              <Ungroup />
+            </Button>
+          )}
         </div>
       )}
 
@@ -1043,7 +1058,7 @@ function TextEditor({ el, zoom, panX, panY }: Readonly<{ el: TextElement; zoom: 
       onChange={(event) => {
         const text = event.target.value;
         const doc = useStudio.getState().doc!;
-        useStudio.getState().updateElements([id], (e) => (e.type === "text" ? relayout(autoWidth(e, text, doc.width)) : e), { merge: `text-${id}` });
+        useStudio.getState().updateElements([id], (e) => (e.type === "text" ? relayout(autoWidth(e, text, doc.width)) : e), { merge: `text-${id}` }, "text");
       }}
       onBlur={finish}
       onKeyDown={(event) => {
