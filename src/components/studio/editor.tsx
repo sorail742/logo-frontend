@@ -418,6 +418,8 @@ const SHORTCUTS = [
   "redo",
   "clipboard",
   "duplicate",
+  "group",
+  "ungroup",
   "selectAll",
   "delete",
   "nudge",
