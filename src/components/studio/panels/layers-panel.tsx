@@ -103,7 +103,7 @@ export function LayersPanel() {
                   if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                   if (e.key === "Escape") setRenaming(null);
                 }}
-                className="h-6 min-w-0 flex-1 rounded border bg-background px-1.5 outline-none"
+                className="h-6 min-w-0 flex-1 rounded border bg-background px-1.5 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 aria-label={t("rename")}
               />
             ) : (

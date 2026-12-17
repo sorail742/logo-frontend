@@ -81,7 +81,7 @@ export function NumberField({ label, value, onChange, min = -Infinity, max = Inf
             onChange(clamp(round(value + delta, precision)));
           }
         }}
-        className="h-full w-full min-w-0 bg-transparent pr-1 text-right tabular-nums outline-none"
+        className="h-full w-full min-w-0 rounded-md bg-transparent pr-1 text-right tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
       {suffix && <span className="pr-2 text-[11px] text-muted-foreground">{suffix}</span>}
     </label>

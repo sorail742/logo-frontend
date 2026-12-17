@@ -51,7 +51,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Navigation principale" className="ml-4 hidden items-center gap-1 md:flex">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
               {link.label}
             </Link>
           ))}
@@ -60,7 +60,7 @@ export function SiteHeader() {
           <LocaleSwitcher />
           {account}
         </div>
-        <Button variant="ghost" size="icon" className="ml-auto md:hidden" onClick={() => setOpen(true)} aria-label="Menu">
+        <Button variant="ghost" size="icon" className="ml-auto size-11 md:hidden" onClick={() => setOpen(true)} aria-label="Menu">
           <Menu />
         </Button>
       </div>
@@ -73,7 +73,7 @@ export function SiteHeader() {
           </SheetHeader>
           <nav className="grid gap-1 px-4" aria-label="Navigation mobile">
             {links.map((link) => (
-              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="rounded-md px-3 py-2 hover:bg-muted">
+              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded-md px-3 hover:bg-muted">
                 {link.label}
               </Link>
             ))}
