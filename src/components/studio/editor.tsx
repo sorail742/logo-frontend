@@ -264,7 +264,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
             onBlur={commitName}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             disabled={!canEdit}
-            className="h-8 w-40 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-input focus:border-ring sm:w-64"
+            className="h-8 w-40 min-w-0 rounded-md border border-transparent bg-transparent px-2 text-sm font-semibold outline-none hover:border-input focus:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-64"
             aria-label={t("editor.name")}
           />
           <SaveIndicator state={canEdit ? saveState : "saved"} readOnly={!canEdit} />

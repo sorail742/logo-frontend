@@ -83,7 +83,7 @@ export function StudioShowcase() {
   }, [ready, brands]);
 
   return (
-    <div className="relative" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
+    <div className="relative" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)}>
       <div className="relative aspect-[1.05] w-full" aria-hidden="true">
         {PIECES.map((piece, index) => (
           <div key={piece.format} className={cn("absolute overflow-hidden rounded-xl bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)] ring-1 ring-black/5 transition-transform duration-500 hover:z-40 hover:scale-[1.03]", piece.className)}>
@@ -121,7 +121,7 @@ export function StudioShowcase() {
             type="button"
             onClick={() => setActive(index)}
             aria-pressed={index === active}
-            className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition", index === active ? "border-foreground/20 bg-background shadow-sm" : "border-transparent text-muted-foreground hover:text-foreground")}
+            className={cn("flex min-h-11 items-center gap-2 rounded-full border px-4 text-xs font-medium transition focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none", index === active ? "border-foreground/20 bg-background shadow-sm" : "border-transparent text-muted-foreground hover:text-foreground")}
           >
             <span className="flex -space-x-1" aria-hidden="true">
               {[brand.spec.colors.primary, brand.spec.colors.secondary].map((c) => (
