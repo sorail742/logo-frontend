@@ -31,9 +31,16 @@ export const FORMATS: DesignFormat[] = [
   { id: "facebook-cover", group: "social", width: 1640, height: 624 },
   { id: "linkedin-banner", group: "social", width: 1584, height: 396 },
   { id: "youtube-thumbnail", group: "social", width: 1280, height: 720 },
+  { id: "x-banner", group: "social", width: 1500, height: 500 },
+  { id: "linkedin-post", group: "social", width: 1200, height: 627 },
+  { id: "facebook-post", group: "social", width: 1200, height: 630 },
+  { id: "pinterest-pin", group: "social", width: 1000, height: 1500 },
   printFormat("flyer-a5", 148, 210),
   printFormat("flyer-a4", 210, 297),
+  printFormat("flyer-a6", 105, 148),
   printFormat("poster-a3", 297, 420),
+  printFormat("poster-a2", 420, 594),
+  printFormat("postcard", 152, 102),
   printFormat("business-card", 85, 55, 8),
   printFormat("invitation", 148, 105),
   printFormat("certificate", 297, 210),
@@ -41,6 +48,8 @@ export const FORMATS: DesignFormat[] = [
   { id: "slide", group: "screen", width: 1920, height: 1080 },
   { id: "email-banner", group: "screen", width: 1200, height: 400 },
   { id: "logo-canvas", group: "brand", width: 1200, height: 800 },
+  { id: "app-icon", group: "brand", width: 1024, height: 1024 },
+  { id: "avatar", group: "brand", width: 800, height: 800 },
 ];
 
 export const FORMAT_GROUPS: FormatGroup[] = ["social", "print", "screen", "brand"];

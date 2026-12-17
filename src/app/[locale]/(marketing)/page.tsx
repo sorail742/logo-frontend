@@ -45,7 +45,7 @@ const SAMPLE_NAMES = [
 const PALETTE = ["#0f6b5c", "#e9a400", "#14281d", "#f6fbf4"];
 
 function Kicker({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-xs font-semibold tracking-[0.18em] text-primary uppercase", className)}>{children}</p>;
+  return <p className={cn("inline-flex items-center gap-2.5 text-sm font-semibold text-primary before:h-0.5 before:w-7 before:rounded-full before:bg-brand-accent before:content-['']", className)}>{children}</p>;
 }
 
 export default async function HomePage({ params }: PageProps<"/[locale]">) {
@@ -61,11 +61,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   const studioFeatures: { key: string; icon: LucideIcon; tone: string }[] = [
     { key: "templates", icon: LayoutTemplate, tone: "from-emerald-400/20 text-emerald-300" },
-    { key: "resize", icon: Wand2, tone: "from-violet-400/20 text-violet-300" },
-    { key: "check", icon: ShieldCheck, tone: "from-sky-400/20 text-sky-300" },
+    { key: "resize", icon: Wand2, tone: "from-amber-400/20 text-amber-300" },
+    { key: "check", icon: ShieldCheck, tone: "from-emerald-400/20 text-emerald-300" },
     { key: "print", icon: Printer, tone: "from-amber-400/20 text-amber-300" },
-    { key: "variations", icon: Sparkles, tone: "from-pink-400/20 text-pink-300" },
-    { key: "library", icon: Library, tone: "from-teal-400/20 text-teal-300" },
+    { key: "variations", icon: Sparkles, tone: "from-amber-400/20 text-amber-300" },
+    { key: "library", icon: Library, tone: "from-emerald-400/20 text-emerald-300" },
   ];
   const personas: { key: "association" | "app" | "startup" | "agency" | "student"; icon: LucideIcon }[] = [
     { key: "association", icon: HandHeart },
@@ -92,7 +92,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             </p>
             <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               {t("hero.title")}{" "}
-              <span className="bg-gradient-to-r from-primary via-emerald-500 to-amber-500 bg-clip-text text-transparent">{t("hero.titleAccent")}</span>
+              <span className="text-primary underline decoration-brand-accent decoration-4 underline-offset-8">{t("hero.titleAccent")}</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">{t("hero.subtitle")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -139,10 +139,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("problem.title")}</h2>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {(["cost", "skills", "tools", "taken"] as const).map((key, i) => (
+            {(["cost", "skills", "tools", "taken"] as const).map((key) => (
               <li key={key} className="rounded-2xl border bg-card p-5 shadow-xs">
-                <span className="text-sm font-semibold text-primary tabular-nums">0{i + 1}</span>
-                <p className="mt-2 text-sm leading-relaxed">{t(`problem.items.${key}`)}</p>
+                <span aria-hidden="true" className="block h-1 w-8 rounded-full bg-brand-accent" />
+                <p className="mt-3 text-sm leading-relaxed">{t(`problem.items.${key}`)}</p>
               </li>
             ))}
           </ul>
@@ -242,7 +242,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-4 font-semibold">{t(`studio.features.${key}.title`)}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-400">{t(`studio.features.${key}.body`)}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-300">{t(`studio.features.${key}.body`)}</p>
                 </div>
               ))}
             </div>
@@ -323,9 +323,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {personas.map(({ key, icon: Icon }) => (
               <li key={key} className="rounded-2xl border bg-card p-5 shadow-xs">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
+                <Icon className="size-6 text-primary" aria-hidden="true" />
                 <p className="mt-4 text-sm leading-relaxed">{t(`personas.${key}`)}</p>
               </li>
             ))}
