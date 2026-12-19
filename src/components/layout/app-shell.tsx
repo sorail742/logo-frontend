@@ -11,8 +11,6 @@ import {
   Coins,
   CreditCard,
   FolderKanban,
-  Home,
-  Sparkles,
   LogOut,
   Menu,
   Plus,
@@ -147,6 +145,17 @@ function WorkspaceSwitcher() {
   );
 }
 
+function CreditsBadge() {
+  const t = useTranslations("app.shell");
+  const { data } = useCredits();
+  return (
+    <Link href="/app/facturation" className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm hover:bg-muted" title={t("buyCredits")}>
+      <Coins className="size-4 text-brand-accent" aria-hidden="true" />
+      {data ? t("credits", { count: data.balance }) : "…"}
+    </Link>
+  );
+}
+
 /** Solde de crédits en pied de barre latérale, avec accès à la recharge. */
 function SidebarCredits({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
   const t = useTranslations("app.shell");
@@ -245,54 +254,6 @@ export function useRequireAuth() {
   return status;
 }
 
-function IconRail() {
-  const t = useTranslations("app.nav");
-  const pathname = usePathname();
-  const items = [
-    { href: "/app/projets/nouveau", label: t("newProject"), icon: Plus, primary: true },
-    { href: "/app", label: t("projects"), icon: Home },
-    { href: "/app/espace", label: t("workspace"), icon: Users },
-    { href: "/app/facturation", label: t("billing"), icon: CreditCard },
-    { href: "/app/notifications", label: t("notifications"), icon: Bell },
-    { href: "/app/profil", label: t("profile"), icon: UserRound },
-  ];
-  return (
-    <nav className="flex h-full w-[72px] shrink-0 flex-col items-center gap-1 border-r bg-sidebar py-4" aria-label="Marka">
-      {items.map(({ href, label, icon: Icon, primary }) => {
-        const active = href === "/app" ? pathname === "/app" || pathname.startsWith("/app/projets") : pathname.startsWith(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className="group flex w-16 flex-col items-center gap-1 rounded-2xl py-1.5 text-[11px] leading-tight focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-          >
-            <span
-              className={cn(
-                "flex size-10 items-center justify-center rounded-full transition group-hover:scale-105 motion-reduce:transition-none",
-                primary
-                  ? "bg-gradient-to-br from-primary to-emerald-700 text-white shadow-md"
-                  : active
-                    ? "bg-primary/15 text-primary"
-                    : "text-muted-foreground group-hover:bg-muted group-hover:text-foreground",
-              )}
-            >
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
-            <span className={cn("max-w-full truncate", active && !primary ? "font-medium text-primary" : "text-muted-foreground")}>{label}</span>
-          </Link>
-        );
-      })}
-      <span className="mt-auto flex w-16 flex-col items-center gap-1 py-1.5 text-[11px] text-muted-foreground" aria-hidden="true">
-        <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md">
-          <Sparkles className="size-5" />
-        </span>
-        IA
-      </span>
-    </nav>
-  );
-}
-
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const t = useTranslations("app");
   const status = useRequireAuth();
@@ -320,13 +281,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
       </Button>
       <NavLinks onNavigate={onNavigate} />
       <SidebarCredits onNavigate={onNavigate} />
-      <div className="flex items-center gap-1.5 px-1">
-        <LocaleSwitcher />
-        <span className="ml-auto flex items-center gap-1.5">
-          <NotificationsBell />
-          <UserMenu />
-        </span>
-      </div>
     </div>
   );
 
@@ -340,24 +294,23 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
         </output>
       )}
       <div className="flex flex-1">
-        <aside className="no-print sticky top-0 hidden h-svh shrink-0 lg:flex">
-          <IconRail />
-          <div className="w-64 border-r bg-sidebar/60">{sidebar()}</div>
-        </aside>
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          <Button
-            variant="outline"
-            size="icon"
-            className="no-print fixed top-4 left-4 z-30 size-11 rounded-full bg-background shadow-md lg:hidden"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Menu"
-          >
-            <Menu />
-          </Button>
+        <aside className="no-print sticky top-0 hidden h-svh w-64 shrink-0 border-r bg-sidebar lg:block">{sidebar()}</aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur">
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Menu">
+              <Menu />
+            </Button>
+            <div className="ml-auto flex items-center gap-1.5">
+              <CreditsBadge />
+              <LocaleSwitcher />
+              <NotificationsBell />
+              <UserMenu />
+            </div>
+          </header>
           {workspace?.role === "VIEWER" && (
             <p className="border-b bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100">{t("shell.readOnly")}</p>
           )}
-          <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pt-16 sm:px-6 lg:pt-6">
+          <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
             {children}
           </main>
         </div>
