@@ -15,6 +15,7 @@ import {
   Menu,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UserRound,
   Users,
@@ -65,6 +66,7 @@ function NavLinks({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
   const { can } = useWorkspace();
   const links = [
     { href: "/app", label: t("projects"), icon: FolderKanban, match: (p: string) => p === "/app" || p.startsWith("/app/projets") },
+    { href: "/app/ia", label: t("ai"), icon: Sparkles },
     ...(can("trash.view") ? [{ href: "/app/corbeille", label: t("trash"), icon: Trash2 }] : []),
     { href: "/app/espace", label: t("workspace"), icon: Users },
     { href: "/app/facturation", label: t("billing"), icon: CreditCard },
