@@ -10,7 +10,8 @@
     "logout": "Se déconnecter",
     "newProject": "Nouveau projet",
     "workspaces": "Espaces de travail",
-    "createWorkspace": "Créer un espace d'organisation"
+    "createWorkspace": "Créer un espace d'organisation",
+    "ai": "IA Marka"
   },
   "shell": {
     "credits": "{count, plural, one {# crédit} other {# crédits}}",
@@ -275,5 +276,25 @@
     "FREE_QUOTA": "Quota gratuit du jour atteint.",
     "forbidden": "Votre rôle ne permet pas cette action.",
     "projectNotFound": "Projet introuvable."
+  },
+  "aiChat": {
+    "hello": "Salut {name}, moi c’est l’IA Marka",
+    "body": "Décrivez votre idée : je crée le design dans votre dernier projet, puis vous modifiez tout dans le Studio.",
+    "start": "Commencez avec un modèle",
+    "placeholder": "Décrivez votre idée ou sélectionnez un design ci-dessus",
+    "send": "Créer",
+    "creating": "Création…",
+    "noProject": "Créez d’abord un projet, l’IA y posera vos designs.",
+    "newProject": "Nouveau projet",
+    "templates": {
+      "slide": "Présentation",
+      "post": "Post Instagram",
+      "story": "Story",
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "poster": "Affiche",
+      "card": "Carte de visite",
+      "cover": "Couverture Facebook"
+    }
   }
 }

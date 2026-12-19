@@ -10,7 +10,8 @@
     "logout": "Log out",
     "newProject": "New project",
     "workspaces": "Workspaces",
-    "createWorkspace": "Create an organisation workspace"
+    "createWorkspace": "Create an organisation workspace",
+    "ai": "Marka AI"
   },
   "shell": {
     "credits": "{count, plural, one {# credit} other {# credits}}",
@@ -275,5 +276,25 @@
     "FREE_QUOTA": "Daily free quota reached.",
     "forbidden": "Your role does not allow this action.",
     "projectNotFound": "Project not found."
+  },
+  "aiChat": {
+    "hello": "Hi {name}, I’m Marka AI",
+    "body": "Describe your idea: I create the design in your latest project, then you edit everything in the Studio.",
+    "start": "Start with a template",
+    "placeholder": "Describe your idea or pick a design above",
+    "send": "Create",
+    "creating": "Creating…",
+    "noProject": "Create a project first, AI will place your designs there.",
+    "newProject": "New project",
+    "templates": {
+      "slide": "Presentation",
+      "post": "Instagram post",
+      "story": "Story",
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "poster": "Poster",
+      "card": "Business card",
+      "cover": "Facebook cover"
+    }
   }
 }
