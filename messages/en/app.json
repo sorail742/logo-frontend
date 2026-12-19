@@ -304,6 +304,11 @@
       "Story for a fashion shop",
       "Modern logo for a tech startup",
       "Elegant golden wedding invitation"
-    ]
+    ],
+    "generating": "Generating your proposals…",
+    "results": "Your proposals",
+    "openStudio": "Edit in the Studio",
+    "again": "Another proposal",
+    "failed": "Generation failed, please retry."
   }
 }
