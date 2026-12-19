@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { SvgView } from "@/components/brand/svg-view";
 import { CreditCost } from "@/components/common/credit-cost";
 import { Field } from "@/components/common/field";
+import { AiProviderBadge } from "@/components/common/ai-provider-badge";
 import { JobProgress } from "@/components/common/job-progress";
 import { NativeSelect } from "@/components/common/native-select";
 import { useApiErrorToast } from "@/hooks/use-api-error";
@@ -98,6 +99,7 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
             </div>
             <div className="sm:col-span-2 lg:col-span-5">
               <JobProgress event={job.event} running={job.running} />
+            <AiProviderBadge provider={job.event?.provider} />
               <p className="text-xs text-muted-foreground">{t("similarWarning")}</p>
             </div>
           </CardContent>

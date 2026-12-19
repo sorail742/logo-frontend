@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ButtonLink } from "@/components/common/button-link";
 import { CreditCost } from "@/components/common/credit-cost";
 import { EmptyState } from "@/components/common/empty-state";
+import { AiProviderBadge } from "@/components/common/ai-provider-badge";
 import { JobProgress } from "@/components/common/job-progress";
 import { PageHeader } from "@/components/common/page-header";
 import { ImportLogoDialog } from "@/components/logos/import-logo-dialog";
@@ -190,6 +191,7 @@ function LogosContent() {
               </Button>
             </div>
             <JobProgress event={job.event} running={job.running} />
+            <AiProviderBadge provider={job.event?.provider} />
           </CardContent>
         </Card>
       )}
