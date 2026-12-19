@@ -248,7 +248,19 @@ export function StudioDesignsPage() {
   const tf = useTranslations("studio.formats");
   const { pid, can } = useProject();
   const canEdit = can("content.edit");
+  const router = useRouter();
+  const onError = useApiErrorToast();
   const [dialog, setDialog] = useState<{ format?: string } | null>(null);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const createWithAi = useMutation({
+    mutationFn: async () => {
+      const format = getFormat("post-square")!;
+      const design = await api.studio.create(pid, { name: t("aiName"), format: format.id, doc: createDoc(format) });
+      return design;
+    },
+    onSuccess: (design) => router.push(`/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(aiPrompt.trim())}`),
+    onError,
+  });
   const { data: designs, isLoading } = useQuery({ queryKey: qk.studio(pid), queryFn: () => api.studio.list(pid) });
 
   const features = [
@@ -272,6 +284,36 @@ export function StudioDesignsPage() {
           )
         }
       />
+
+      {canEdit && (
+        <section className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-emerald-700 to-emerald-900 p-5 text-white shadow-md sm:p-6" aria-label={t("aiTitle")}>
+          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+            <Sparkles className="size-5" aria-hidden="true" />
+            {t("aiTitle")}
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/85">{t("aiBody")}</p>
+          <form
+            className="mt-4 flex flex-col gap-2 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (aiPrompt.trim().length >= 3) createWithAi.mutate();
+            }}
+          >
+            <Input
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder={t("aiPlaceholder")}
+              maxLength={300}
+              aria-label={t("aiTitle")}
+              className="min-h-11 flex-1 border-white/30 bg-white text-foreground placeholder:text-muted-foreground"
+            />
+            <Button type="submit" size="lg" variant="secondary" disabled={createWithAi.isPending || aiPrompt.trim().length < 3}>
+              {createWithAi.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              {t("aiButton")}
+            </Button>
+          </form>
+        </section>
+      )}
 
       {canEdit && (
         <section className="mb-8 grid gap-3" aria-label={t("quick")}>

@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { History, ImageUp, Images, Layers, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
+import { ImageUp, Images, Layers, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CommentsListPanel, useDesignThreads } from "./comments";
@@ -10,7 +10,6 @@ import { BrandPanel } from "./panels/brand-panel";
 import { CheckPanel, useQuality } from "./panels/check-panel";
 import { ElementsPanel } from "./panels/elements-panel";
 import { GeneratePanel } from "./panels/generate-panel";
-import { HistoryPanel } from "./panels/history-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { PhotosPanel } from "./panels/photos-panel";
 import { QrPanel } from "./panels/qr-panel";
@@ -20,19 +19,18 @@ import { UploadsPanel } from "./panels/uploads-panel";
 
 // Barre latérale : rail d'onglets et panneau correspondant (repliable).
 
-export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "layers" | "history" | "check" | "comments";
+export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "layers" | "check" | "comments";
 
 const TABS: { id: PanelId; icon: ComponentType<{ className?: string }>; Panel: ComponentType }[] = [
   { id: "templates", icon: LayoutTemplate, Panel: TemplatesPanel },
-  { id: "elements", icon: Shapes, Panel: ElementsPanel },
   { id: "generate", icon: WandSparkles, Panel: GeneratePanel },
+  { id: "elements", icon: Shapes, Panel: ElementsPanel },
   { id: "photos", icon: Images, Panel: PhotosPanel },
   { id: "text", icon: Type, Panel: TextPanel },
   { id: "brand", icon: Palette, Panel: BrandPanel },
   { id: "qr", icon: QrCode, Panel: QrPanel },
   { id: "uploads", icon: ImageUp, Panel: UploadsPanel },
   { id: "layers", icon: Layers, Panel: LayersPanel },
-  { id: "history", icon: History, Panel: HistoryPanel },
   { id: "check", icon: ShieldCheck, Panel: CheckPanel },
   { id: "comments", icon: MessageSquare, Panel: CommentsListPanel },
 ];
@@ -74,7 +72,13 @@ export function SidePanel({ panel, onPanel, only }: { panel: PanelId | null; onP
               aria-pressed={selected}
               className={cn(
                 "relative mx-1.5 flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[10px] font-medium transition",
-                selected ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                tab.id === "generate"
+                  ? selected
+                    ? "bg-gradient-to-br from-primary to-emerald-700 font-semibold text-white shadow-sm"
+                    : "bg-gradient-to-br from-primary/15 to-amber-400/25 font-semibold text-primary hover:from-primary/25 hover:to-amber-400/40"
+                  : selected
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               <Icon className="size-5" />

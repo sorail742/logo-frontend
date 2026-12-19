@@ -51,7 +51,9 @@ export function GeneratePanel() {
   const t = useTranslations("studio.generate");
   const onError = useApiErrorToast();
   const { projectId, brand } = useStudioContext();
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(() =>
+    typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("prompt") ?? "").slice(0, 300) : "",
+  );
   const [style, setStyle] = useState<Style>("auto");
   const [aspect, setAspect] = useState<Aspect>("square");
   const [useBrand, setUseBrand] = useState(true);
@@ -93,6 +95,13 @@ export function GeneratePanel() {
 
   return (
     <div className="grid gap-4">
+      <div className="rounded-2xl bg-gradient-to-br from-primary to-emerald-800 p-4 text-white shadow-sm">
+        <p className="flex items-center gap-2 font-semibold">
+          <Sparkles className="size-4" aria-hidden="true" />
+          {t("title")}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-white/85">{t("body")}</p>
+      </div>
       <div className="grid gap-1.5">
         <label htmlFor="generate-prompt" className="text-xs font-semibold">
           {t("describe")}
@@ -172,7 +181,7 @@ export function GeneratePanel() {
               <div key={image.url} className="group relative overflow-hidden rounded-lg border bg-muted transition hover:border-primary" style={{ aspectRatio: `${image.width} / ${image.height}` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- image générée (URL signée) */}
                 <img src={image.url} alt={t("result", { index: index + 1 })} className="size-full object-cover" />
-                <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 pt-6 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
+                <div className="absolute inset-x-0 bottom-0 flex gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 pt-6">
                   <Button size="xs" variant="secondary" className="flex-1" onClick={() => add(index)} disabled={adding !== null}>
                     {adding === index ? t("adding") : t("add")}
                   </Button>
