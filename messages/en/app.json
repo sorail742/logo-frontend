@@ -55,7 +55,19 @@
       }
     },
     "openStudio": "Open the Studio",
-    "steps": "{done}/{total} steps"
+    "steps": "{done}/{total} steps",
+    "createToday": "What will you create today?",
+    "continueCreating": "Keep creating",
+    "formats": {
+      "logo": "Logo",
+      "name": "Name",
+      "flyer": "Flyer",
+      "card": "Business card",
+      "slide": "Presentation",
+      "story": "Story",
+      "site": "Website",
+      "ai": "Marka AI"
+    }
   },
   "trash": {
     "title": "Trash",

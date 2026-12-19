@@ -3,7 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { FolderPlus, Mail, Plus, Search, Sparkles, Type, type LucideIcon } from "lucide-react";
+import { FolderPlus, Globe, LayoutTemplate, Mail, Plus, Presentation, Search, Shapes, Smartphone, Sparkles, Type, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,31 +65,62 @@ export default function DashboardPage() {
     { key: "signature", href: "/outils/signature-email", icon: Mail, tone: "bg-sky-200 text-sky-950" },
   ];
 
+  const base = latest ? `/app/projets/${latest.id}` : "/app/projets/nouveau";
+  const formats: { key: string; href: string; icon: LucideIcon; tone: string }[] = [
+    { key: "ai", href: latest ? `${base}/studio` : base, icon: Sparkles, tone: "from-primary to-emerald-700" },
+    { key: "logo", href: latest ? `${base}/logos` : base, icon: Shapes, tone: "from-amber-500 to-orange-600" },
+    { key: "name", href: latest ? `${base}/noms` : base, icon: Type, tone: "from-emerald-500 to-teal-600" },
+    { key: "flyer", href: latest ? `${base}/studio` : base, icon: LayoutTemplate, tone: "from-sky-500 to-cyan-600" },
+    { key: "card", href: latest ? `${base}/studio` : base, icon: Wallet, tone: "from-violet-500 to-fuchsia-600" },
+    { key: "slide", href: latest ? `${base}/studio` : base, icon: Presentation, tone: "from-rose-500 to-pink-600" },
+    { key: "story", href: latest ? `${base}/studio` : base, icon: Smartphone, tone: "from-indigo-500 to-blue-600" },
+    { key: "site", href: latest ? `${base}/site` : base, icon: Globe, tone: "from-teal-500 to-emerald-600" },
+  ];
+
   return (
     <>
-      <section className="relative isolate mb-10 overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-emerald-700 to-teal-900 p-6 text-primary-foreground shadow-lg sm:p-8">
-        <div className="absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-amber-300/25 blur-3xl" aria-hidden="true" />
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.1)_1px,transparent_0)] [background-size:20px_20px]" aria-hidden="true" />
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("app.dashboard.hello", { name: user?.fullName.split(" ")[0] ?? "" })}</h1>
-        <p className="mt-1 opacity-85">{t("app.dashboard.helloBody")}</p>
+      <section className="relative isolate mb-10 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-100 via-teal-50 to-amber-100 p-6 shadow-sm ring-1 ring-primary/10 dark:from-emerald-950 dark:via-teal-950 dark:to-amber-950 sm:p-8">
+        <div className="absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-amber-300/30 blur-3xl" aria-hidden="true" />
+        <p className="text-center text-sm font-medium text-primary">{t("app.dashboard.hello", { name: user?.fullName.split(" ")[0] ?? "" })}</p>
+        <h1 className="mt-1 text-center text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t("app.dashboard.createToday")}</h1>
+        <div className="relative mx-auto mt-6 max-w-2xl">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("app.dashboard.search")}
+            aria-label={t("app.dashboard.search")}
+            className="min-h-12 rounded-full border-primary/20 bg-background pl-11 shadow-md"
+          />
+        </div>
+        <nav className="mt-7 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden" aria-label={t("app.dashboard.createToday")}>
+          {formats.map(({ key, href, icon: Icon, tone }) => (
+            <Link key={key} href={href} className="group flex w-20 shrink-0 flex-col items-center gap-2 rounded-2xl p-2 text-center transition hover:bg-white/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none dark:hover:bg-white/10">
+              <span className={cn("flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition group-hover:-translate-y-0.5 group-hover:scale-105 motion-reduce:transition-none", tone)}>
+                <Icon className="size-6" aria-hidden="true" />
+              </span>
+              <span className="text-xs leading-tight font-medium">{t(`app.dashboard.formats.${key}`)}</span>
+            </Link>
+          ))}
+        </nav>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quick
             .filter((item) => !item.disabled)
             .map(({ key, href, icon: Icon, tone }) => (
-              <Link key={key} href={href} className="group flex items-center gap-3 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20">
+              <Link key={key} href={href} className="group flex min-h-11 items-center gap-3 rounded-2xl bg-background/80 p-3 ring-1 ring-primary/10 backdrop-blur transition hover:bg-background hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
                 <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl shadow-sm transition group-hover:scale-105", tone)}>
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{t(`app.dashboard.quick.${key}.title`)}</span>
-                  <span className="block truncate text-xs opacity-80">{t(`app.dashboard.quick.${key}.body`)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t(`app.dashboard.quick.${key}.body`)}</span>
                 </span>
               </Link>
             ))}
         </div>
       </section>
       <PageHeader
-        title={t("app.dashboard.title")}
+        title={t("app.dashboard.continueCreating")}
         description={t("app.dashboard.description")}
         actions={
           can("project.create") && (
@@ -100,11 +131,7 @@ export default function DashboardPage() {
           )
         }
       />
-      <div className="mb-5 grid gap-2 sm:grid-cols-[1fr_200px_200px]">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("app.dashboard.search")} aria-label={t("app.dashboard.search")} className="pl-8" />
-        </div>
+      <div className="mb-5 grid gap-2 sm:grid-cols-[200px_200px] sm:justify-end">
         <NativeSelect value={entityType} onChange={(e) => setEntityType(e.target.value as EntityType | "")} aria-label={t("app.dashboard.allTypes")}>
           <option value="">{t("app.dashboard.allTypes")}</option>
           {ENTITY_TYPES.map((type) => (
