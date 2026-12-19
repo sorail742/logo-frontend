@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Info, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -77,6 +77,25 @@ export function GeneratePanel() {
       setBusy(false);
     }
   };
+
+  const autoPlaced = useRef(false);
+  useEffect(() => {
+    if (autoPlaced.current) return;
+    const image = new URLSearchParams(window.location.search).get("image");
+    if (!image || !/^https:\/\//.test(image)) return;
+    autoPlaced.current = true;
+    void (async () => {
+      try {
+        const response = await fetch(image);
+        if (!response.ok) throw new Error(t("failed"));
+        placeImages([await prepareImage(await response.blob())]);
+        toast.success(t("added"));
+      } catch (error) {
+        onError(error);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pose unique à l'ouverture
+  }, []);
 
   const add = async (index: number, background = false) => {
     setAdding(index);

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
+  Loader2,
   Image as ImageIcon,
   LayoutTemplate,
   Plus,
@@ -19,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { ButtonLink } from "@/components/common/button-link";
 import { useApiErrorToast } from "@/hooks/use-api-error";
+import { waitForJob } from "@/hooks/use-job";
+import { AiProviderBadge } from "@/components/common/ai-provider-badge";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
@@ -47,6 +50,8 @@ export default function AiChatPage() {
   const user = useSessionStore((s) => s.user);
   const [prompt, setPrompt] = useState("");
   const [formatId, setFormatId] = useState("post-square");
+  const [results, setResults] = useState<{ url: string; width: number; height: number }[]>([]);
+  const [provider, setProvider] = useState<string | null>(null);
 
   const { data: projects } = useQuery({
     queryKey: qk.projects(workspace?.id ?? "none", {}),
@@ -63,14 +68,37 @@ export default function AiChatPage() {
   const create = useMutation({
     mutationFn: async () => {
       const format = getFormat(formatId) ?? getFormat("post-square")!;
-      return api.studio.create(latest!.id, {
+      const aspect = format.width > format.height ? "landscape" : format.height > format.width ? "portrait" : "square";
+      const { jobId } = await api.studio.generateImages(
+        latest!.id,
+        { prompt: prompt.trim(), style: "auto", aspect },
+        crypto.randomUUID(),
+      );
+      const job = await waitForJob(jobId, 120_000);
+      if (job.status !== "SUCCEEDED" || !job.result?.images?.length) throw new Error(job.error ?? t("failed"));
+      return job;
+    },
+    onSuccess: (job) => {
+      setResults(job.result!.images!);
+      setProvider(job.provider ?? (job.result!.demo ? "mock" : "cloudflare-flux"));
+    },
+    onError,
+  });
+
+  const openInStudio = useMutation({
+    mutationFn: async (imageUrl: string) => {
+      const format = getFormat(formatId) ?? getFormat("post-square")!;
+      const design = await api.studio.create(latest!.id, {
         name: prompt.trim().slice(0, 80) || t("send"),
         format: format.id,
         doc: createDoc(format),
       });
+      return { design, imageUrl };
     },
-    onSuccess: (design) =>
-      router.push(`/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(prompt.trim())}`),
+    onSuccess: ({ design, imageUrl }) =>
+      router.push(
+        `/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(prompt.trim())}&image=${encodeURIComponent(imageUrl)}`,
+      ),
     onError,
   });
 
@@ -165,11 +193,41 @@ export default function AiChatPage() {
         <div className="flex items-center justify-between">
           <span className="px-2 text-xs text-muted-foreground">{prompt.length}/300</span>
           <Button type="submit" size="lg" disabled={prompt.trim().length < 3 || !latest || create.isPending}>
-            {create.isPending ? t("creating") : t("send")}
+            {create.isPending ? t("generating") : t("send")}
             <ArrowRight />
           </Button>
         </div>
       </form>
+
+      {create.isPending && (
+        <p className="marka-rise mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+          <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
+          {t("generating")}
+        </p>
+      )}
+
+      {results.length > 0 && (
+        <section className="marka-rise mt-8">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <h2 className="text-base font-semibold">{t("results")}</h2>
+            <AiProviderBadge provider={provider} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {results.map((r, i) => (
+              <figure key={r.url} className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm" style={{ animationDelay: `${i * 90}ms` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
+                <img src={r.url} alt={prompt} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none" />
+                <figcaption className="p-2">
+                  <Button className="w-full" size="sm" disabled={openInStudio.isPending} onClick={() => openInStudio.mutate(r.url)}>
+                    {t("openStudio")}
+                    <ArrowRight />
+                  </Button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       {recent && recent.length > 0 && (
         <section className="marka-rise mt-8 [animation-delay:500ms]">

@@ -304,6 +304,11 @@
       "Story pour une boutique de mode",
       "Logo moderne pour une startup tech",
       "Invitation de mariage élégante dorée"
-    ]
+    ],
+    "generating": "Je génère vos propositions…",
+    "results": "Vos propositions",
+    "openStudio": "Modifier dans le Studio",
+    "again": "Autre proposition",
+    "failed": "La génération a échoué, réessayez."
   }
 }
