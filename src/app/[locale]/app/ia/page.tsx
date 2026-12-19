@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { ButtonLink } from "@/components/common/button-link";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -53,6 +54,11 @@ export default function AiChatPage() {
     enabled: Boolean(workspace),
   });
   const latest = projects?.[0];
+  const { data: recent } = useQuery({
+    queryKey: qk.studio(latest?.id ?? "none"),
+    queryFn: () => api.studio.list(latest!.id),
+    enabled: Boolean(latest),
+  });
 
   const create = useMutation({
     mutationFn: async () => {
@@ -73,12 +79,17 @@ export default function AiChatPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col">
-      <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-        <span className="flex size-14 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-emerald-700 text-white shadow-lg shadow-primary/25">
+    <div className="relative mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="marka-aurora absolute -top-24 left-1/4 size-96 rounded-full bg-emerald-300/30 blur-3xl dark:bg-emerald-500/15" />
+        <div className="marka-aurora absolute top-1/3 -right-16 size-80 rounded-full bg-amber-300/30 blur-3xl [animation-delay:-6s] dark:bg-amber-500/15" />
+        <div className="marka-aurora absolute -bottom-24 left-0 size-72 rounded-full bg-teal-300/25 blur-3xl [animation-delay:-10s] dark:bg-teal-500/10" />
+      </div>
+      <div className="marka-rise flex flex-1 flex-col items-center justify-center py-10 text-center">
+        <span className="marka-float flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-xl shadow-primary/30">
           <Sparkles className="size-7" aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+        <h1 className="marka-shine mt-5 bg-gradient-to-r from-emerald-800 via-primary to-amber-600 bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl dark:from-emerald-300 dark:via-emerald-400 dark:to-amber-400">
           {t("hello", { name: user?.fullName.split(" ")[0] ?? "" })}
         </h1>
         <p className="mt-3 max-w-xl text-muted-foreground">{t("body")}</p>
@@ -94,18 +105,19 @@ export default function AiChatPage() {
 
       <p className="mb-3 text-sm text-muted-foreground">{t("start")}</p>
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TEMPLATES.map(({ key, format, icon: Icon, tone }) => (
+        {TEMPLATES.map(({ key, format, icon: Icon, tone }, i) => (
           <button
             key={key}
             type="button"
             onClick={() => setFormatId(format)}
             aria-pressed={formatId === format}
+            style={{ animationDelay: `${i * 70}ms` }}
             className={cn(
-              "flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl p-2 text-center transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+              "marka-rise group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl p-2 text-center transition duration-300 hover:-translate-y-1.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
               formatId === format ? "bg-primary/10 ring-1 ring-primary/40" : "hover:bg-muted",
             )}
           >
-            <span className={cn("flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md", tone)}>
+            <span className={cn("flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition duration-300 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none", tone)}>
               <Icon className="size-6" aria-hidden="true" />
             </span>
             <span className="text-xs leading-tight font-medium">{t(`templates.${key}`)}</span>
@@ -113,8 +125,21 @@ export default function AiChatPage() {
         ))}
       </div>
 
+      <div className="marka-rise mb-4 flex flex-wrap gap-2 [animation-delay:300ms]" aria-label={t("ideasTitle")}>
+        {(t.raw("ideas") as string[]).map((idea) => (
+          <button
+            key={idea}
+            type="button"
+            onClick={() => setPrompt(idea)}
+            className="min-h-11 rounded-full border bg-card/80 px-4 py-2 text-sm shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
+          >
+            {idea}
+          </button>
+        ))}
+      </div>
+
       <form
-        className="rounded-3xl border bg-card p-3 shadow-md ring-1 ring-primary/10"
+        className="marka-rise rounded-3xl border bg-card/90 p-3 shadow-lg ring-1 ring-primary/10 backdrop-blur transition duration-300 focus-within:shadow-xl focus-within:ring-2 focus-within:ring-primary/50 [animation-delay:400ms]"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -145,6 +170,26 @@ export default function AiChatPage() {
           </Button>
         </div>
       </form>
+
+      {recent && recent.length > 0 && (
+        <section className="marka-rise mt-8 [animation-delay:500ms]">
+          <h2 className="mb-3 text-base font-semibold">{t("recent")}</h2>
+          <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {recent.slice(0, 8).map((d) => (
+              <Link
+                key={d.id}
+                href={`/studio/${d.id}`}
+                className="group w-36 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
+              >
+                <span className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-emerald-100 to-amber-100 dark:from-emerald-950 dark:to-amber-950">
+                  <LayoutTemplate className="size-8 text-primary transition duration-300 group-hover:scale-110" aria-hidden="true" />
+                </span>
+                <span className="block truncate px-3 py-2 text-sm font-medium">{d.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
