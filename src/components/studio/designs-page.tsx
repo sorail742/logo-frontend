@@ -26,6 +26,16 @@ import { cn } from "@/lib/utils";
 
 const QUICK = ["post-square", "story", "flyer-a5", "business-card", "slide", "facebook-cover"];
 
+/** Dégradé propre à chaque format rapide : la tuile montre un mini-canevas, pas un contour gris. */
+const QUICK_GRADIENTS: Record<string, string> = {
+  "post-square": "from-emerald-500 to-teal-600",
+  story: "from-amber-500 to-orange-600",
+  "flyer-a5": "from-sky-500 to-cyan-600",
+  "business-card": "from-violet-500 to-fuchsia-600",
+  slide: "from-rose-500 to-pink-600",
+  "facebook-cover": "from-indigo-500 to-blue-600",
+};
+
 function FormatShape({ format, className }: Readonly<{ format: DesignFormat; className?: string }>) {
   const ratio = format.width / format.height;
   const w = ratio >= 1 ? 40 : 40 * ratio;
@@ -33,6 +43,24 @@ function FormatShape({ format, className }: Readonly<{ format: DesignFormat; cla
   return (
     <span className={cn("flex size-11 items-center justify-center", className)} aria-hidden="true">
       <span className="rounded-[3px] border-2 border-current" style={{ width: w, height: Math.max(8, h) }} />
+    </span>
+  );
+}
+
+/** Mini-canevas coloré aux proportions du format, avec lignes de contenu factices. */
+function FormatPreview({ format, gradient }: Readonly<{ format: DesignFormat; gradient: string }>) {
+  const ratio = format.width / format.height;
+  const w = ratio >= 1 ? 56 : Math.max(22, 56 * ratio);
+  const h = ratio >= 1 ? Math.max(18, 56 / ratio) : 56;
+  return (
+    <span className="flex h-16 items-center justify-center" aria-hidden="true">
+      <span
+        className={cn("flex flex-col justify-end gap-1 rounded-md bg-gradient-to-br p-1.5 shadow-md transition group-hover:scale-105 motion-reduce:transition-none", gradient)}
+        style={{ width: w, height: h }}
+      >
+        <span className="h-1 w-3/4 rounded-full bg-white/85" />
+        <span className="h-1 w-1/2 rounded-full bg-white/55" />
+      </span>
     </span>
   );
 }
@@ -155,7 +183,9 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
             // eslint-disable-next-line @next/next/no-img-element -- aperçu en data URL
             <img src={design.thumbnail} alt="" className="max-h-full max-w-full rounded-sm shadow-md" />
           ) : (
-            <LayoutTemplate className="size-8 text-muted-foreground" aria-hidden="true" />
+<span className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-emerald-700 text-white shadow-md">
+              <LayoutTemplate className="size-8" aria-hidden="true" />
+            </span>
           )}
         </div>
         <div className="grid gap-0.5 border-t px-3 py-2.5">
@@ -245,13 +275,13 @@ export function StudioDesignsPage() {
 
       {canEdit && (
         <section className="mb-8 grid gap-3" aria-label={t("quick")}>
-          <h2 className="text-sm font-semibold">{t("quick")}</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight"><span className="h-5 w-1 rounded-full bg-gradient-to-b from-primary to-amber-500" aria-hidden="true" />{t("quick")}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {QUICK.map((id) => {
               const f = getFormat(id)!;
               return (
-                <button key={id} type="button" onClick={() => setDialog({ format: id })} className="flex flex-col items-center gap-1 rounded-xl border bg-card p-3 text-center text-muted-foreground transition hover:-translate-y-0.5 hover:border-primary hover:text-primary hover:shadow-sm">
-                  <FormatShape format={f} />
+                <button key={id} type="button" onClick={() => setDialog({ format: id })} className="group flex min-h-11 flex-col items-center gap-1 rounded-2xl border bg-card p-3 text-center text-muted-foreground shadow-xs transition hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none">
+                  <FormatPreview format={f} gradient={QUICK_GRADIENTS[id] ?? "from-primary to-emerald-700"} />
                   <span className="text-xs font-medium text-foreground">{tf(`${id}.name`)}</span>
                   <span className="text-[10px]">{f.print ? `${f.print.widthMm} × ${f.print.heightMm} mm` : `${f.width} × ${f.height}`}</span>
                 </button>
@@ -262,7 +292,7 @@ export function StudioDesignsPage() {
       )}
 
       <section className="grid gap-3" aria-label={t("mine")}>
-        <h2 className="text-sm font-semibold">{t("mine")}</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight"><span className="h-5 w-1 rounded-full bg-gradient-to-b from-primary to-amber-500" aria-hidden="true" />{t("mine")}</h2>
         {isLoading ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="aspect-[4/3.6] rounded-xl" />)}</div>
         ) : !designs?.length ? (
