@@ -1617,6 +1617,35 @@ export const mockClient: ApiClient = {
       if (!image) throw problem(404, "Image introuvable");
       return (await fetch(image.url)).blob();
     },
+    async deleteImage(pid, assetId) {
+      const data = db();
+      let found = false;
+      for (const job of data.jobs.filter((j) => j.projectId === pid)) {
+        const images = job.result?.images ?? [];
+        if (images.some((img) => img.assetId === assetId)) {
+          found = true;
+          if (job.result) job.result.images = images.filter((img) => img.assetId !== assetId);
+        }
+      }
+      if (!found) throw problem(404, "Image introuvable");
+      save();
+      return { id: assetId, deleted: true as const };
+    },
+    async setFavorite(pid, assetId, favorite) {
+      const data = db();
+      let found = false;
+      for (const job of data.jobs.filter((j) => j.projectId === pid)) {
+        for (const img of job.result?.images ?? []) {
+          if (img.assetId === assetId) {
+            found = true;
+            img.favorite = favorite;
+          }
+        }
+      }
+      if (!found) throw problem(404, "Image introuvable");
+      save();
+      return { id: assetId, favorite };
+    },
     async cancel(jid) {
       const job = db().jobs.find((j) => j.id === jid);
       if (!job) throw problem(404, "Tâche introuvable");

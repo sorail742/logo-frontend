@@ -312,6 +312,8 @@
     "openStudio": "Modifier dans le Studio",
     "again": "Autre proposition",
     "failed": "La génération a échoué, réessayez.",
+    "quotaReached": "Quota gratuit du jour atteint et solde à 0 crédit : rechargez votre espace ou revenez demain.",
+    "topUp": "Recharger mon espace",
     "waking": "Le serveur se réveille, encore un instant…",
     "cancel": "Annuler",
     "canceled": "Génération annulée, vos crédits ont été remboursés.",
@@ -320,6 +322,14 @@
       "historyMore": "Voir plus d’images",
     "reuse": "Reprendre cette idée",
     "download": "Télécharger l’image",
+    "deleteImage": "Supprimer l’image",
+    "deleteImageConfirm": "Confirmer la suppression",
+    "imageDeleted": "Image supprimée",
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris",
+    "favoritesOnly": "Favoris seulement",
+    "noFavorites": "Aucun favori pour l’instant : touchez l’étoile d’une image pour la retrouver ici.",
+    "showAll": "Tout afficher",
     "freeLeft": "{count, plural, =0 {Plus de génération gratuite aujourd’hui} one {# génération gratuite aujourd’hui} other {# générations gratuites aujourd’hui}}",
     "balance": "{count, plural, one {# crédit} other {# crédits}}",
     "you": "Vous",
@@ -335,6 +345,8 @@
       "bogolan": "Bogolan",
       "confetti": "Confettis"
     },
-    "imagesNotConnected": "La génération d’images n’est pas connectée côté serveur : ce sont des propositions de démonstration. Vérifiez AI_PROVIDER et les clés Cloudflare sur Render."
+    "imagesNotConnected": "La génération d’images n’est pas connectée côté serveur : ce sont des propositions de démonstration. Vérifiez AI_PROVIDER et les clés Cloudflare sur Render.",
+    "loadErrorTitle": "Le main IA n’a pas pu se charger",
+    "loadErrorBody": "Vérifiez votre connexion, puis réessayez. Vos générations précédentes sont conservées."
   }
 }

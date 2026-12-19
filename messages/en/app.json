@@ -312,6 +312,8 @@
     "openStudio": "Edit in the Studio",
     "again": "Another proposal",
     "failed": "Generation failed, please retry.",
+    "quotaReached": "Today's free quota is used up and your balance is 0 credits: top up your workspace or come back tomorrow.",
+    "topUp": "Top up my workspace",
     "waking": "The server is waking up, one more moment…",
     "cancel": "Cancel",
     "canceled": "Generation canceled, your credits were refunded.",
@@ -320,6 +322,14 @@
       "historyMore": "Show more images",
     "reuse": "Reuse this idea",
     "download": "Download image",
+    "deleteImage": "Delete image",
+    "deleteImageConfirm": "Confirm deletion",
+    "imageDeleted": "Image deleted",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "favoritesOnly": "Favorites only",
+    "noFavorites": "No favorites yet: tap the star on an image to find it here.",
+    "showAll": "Show all",
     "freeLeft": "{count, plural, =0 {No free generation left today} one {# free generation today} other {# free generations today}}",
     "balance": "{count, plural, one {# credit} other {# credits}}",
     "you": "You",
@@ -335,6 +345,8 @@
       "bogolan": "Bogolan",
       "confetti": "Confetti"
     },
-    "imagesNotConnected": "Image generation is not connected on the server: these are demonstration proposals. Check AI_PROVIDER and the Cloudflare keys on Render."
+    "imagesNotConnected": "Image generation is not connected on the server: these are demonstration proposals. Check AI_PROVIDER and the Cloudflare keys on Render.",
+    "loadErrorTitle": "The AI main could not load",
+    "loadErrorBody": "Check your connection, then try again. Your previous generations are kept."
   }
 }

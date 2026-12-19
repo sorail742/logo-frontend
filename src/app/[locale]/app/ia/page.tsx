@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
+  Check,
   Coins,
   Download,
   Loader2,
@@ -17,6 +18,8 @@ import {
   Shapes,
   Smartphone,
   Sparkles,
+  Star,
+  Trash2,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -49,7 +52,7 @@ const TEMPLATES: { key: string; format: string; icon: LucideIcon; tone: string }
   { key: "cover", format: "facebook-cover", icon: ImageIcon, tone: "from-blue-600 to-sky-500" },
 ];
 
-type TurnImage = { assetId?: string; url: string; downloadUrl?: string; width: number; height: number };
+type TurnImage = { assetId?: string; url: string; downloadUrl?: string; width: number; height: number; favorite?: boolean };
 
 type ImageStyle = "auto" | ArtworkStyle;
 
@@ -72,6 +75,8 @@ type Turn = {
   formatId: string;
   style: ImageStyle;
   status: "pending" | "done" | "canceled" | "error";
+  /** Cause lisible de l'échec : quota/crédits épuisés ≠ échec technique. */
+  errorKind?: "credits" | "generic";
   jobId: string | null;
   images: TurnImage[];
   provider: string | null;
@@ -99,6 +104,9 @@ export default function AiChatPage() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [historyShown, setHistoryShown] = useState(8);
   const [wakingTurnId, setWakingTurnId] = useState<string | null>(null);
+  // Suppression en deux temps : premier clic arme, second confirme.
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const { data: projects } = useQuery({
@@ -175,8 +183,11 @@ export default function AiChatPage() {
         });
         void queryClient.invalidateQueries({ queryKey: ["projects", latest.id, "recent-images"] });
       } catch (error) {
-        patchTurn(turn.id, { status: "error", jobId: null });
-        onError(error);
+        // Quota gratuit épuisé + solde à 0 : le fil l'explique clairement,
+        // sans toast en double ni bouton « Autre proposition » trompeur.
+        const credits = error instanceof ApiError && (error.code === "INSUFFICIENT_CREDITS" || error.status === 402);
+        patchTurn(turn.id, { status: "error", jobId: null, errorKind: credits ? "credits" : "generic" });
+        if (!credits) onError(error);
       } finally {
         clearTimeout(wakingTimer);
         setWakingTurnId((current) => (current === turn.id ? null : current));
@@ -192,6 +203,47 @@ export default function AiChatPage() {
       if (error instanceof ApiError && error.status === 409) toast.error(t("cancelTooLate"));
       else onError(error);
     },
+  });
+
+  // Le bouton armé se désarme tout seul : pas de suppression par inadvertance.
+  useEffect(() => {
+    if (!confirmingDeleteId) return;
+    const timer = setTimeout(() => setConfirmingDeleteId(null), 4_000);
+    return () => clearTimeout(timer);
+  }, [confirmingDeleteId]);
+
+  const deleteImage = useMutation({
+    mutationFn: (assetId: string) => api.jobs.deleteImage(latest!.id, assetId),
+    onSuccess: (_data, assetId) => {
+      setConfirmingDeleteId(null);
+      setTurns((prev) =>
+        prev.map((turn) => ({ ...turn, images: turn.images.filter((img) => img.assetId !== assetId) })),
+      );
+      if (latest) {
+        void queryClient.invalidateQueries({ queryKey: ["projects", latest.id, "recent-images"] });
+      }
+      toast.success(t("imageDeleted"));
+    },
+    onError,
+  });
+
+  const setFavorite = useMutation({
+    mutationFn: ({ assetId, favorite }: { assetId: string; favorite: boolean }) =>
+      api.jobs.setFavorite(latest!.id, assetId, favorite),
+    onSuccess: (data) => {
+      setTurns((prev) =>
+        prev.map((turn) => ({
+          ...turn,
+          images: turn.images.map((img) =>
+            img.assetId === data.id ? { ...img, favorite: data.favorite } : img,
+          ),
+        })),
+      );
+      if (latest) {
+        void queryClient.invalidateQueries({ queryKey: ["projects", latest.id, "recent-images"] });
+      }
+    },
+    onError,
   });
 
   const openInStudio = useMutation({
@@ -245,10 +297,67 @@ export default function AiChatPage() {
     return template ? t(`templates.${template.key}`) : id;
   };
 
+  const deleteButton = (image: TurnImage) => {
+    if (!image.assetId) return null;
+    const armed = confirmingDeleteId === image.assetId;
+    const label = armed ? t("deleteImageConfirm") : t("deleteImage");
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        disabled={deleteImage.isPending}
+        onClick={() => {
+          if (armed) deleteImage.mutate(image.assetId!);
+          else setConfirmingDeleteId(image.assetId!);
+        }}
+        className={cn(
+          "flex size-11 shrink-0 items-center justify-center rounded-full border shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none disabled:opacity-60",
+          armed
+            ? "border-red-500 bg-red-600 text-white hover:bg-red-700"
+            : "border-red-500/40 bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-900/50",
+        )}
+      >
+        {deleteImage.isPending && armed ? (
+          <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        ) : armed ? (
+          <Check className="size-5" aria-hidden="true" />
+        ) : (
+          <Trash2 className="size-5" aria-hidden="true" />
+        )}
+      </button>
+    );
+  };
+
+  // Étoile en surimpression : les meilleures propositions se retrouvent
+  // dans l'historique, même après rechargement.
+  const favoriteButton = (image: TurnImage) => {
+    if (!image.assetId) return null;
+    const label = image.favorite ? t("unfavorite") : t("favorite");
+    return (
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={Boolean(image.favorite)}
+        title={label}
+        disabled={setFavorite.isPending}
+        onClick={() => setFavorite.mutate({ assetId: image.assetId!, favorite: !image.favorite })}
+        className={cn(
+          "absolute top-2 right-2 z-10 flex size-11 items-center justify-center rounded-full border shadow-md backdrop-blur transition duration-300 hover:scale-110 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none disabled:opacity-60",
+          image.favorite
+            ? "border-amber-400 bg-amber-400 text-white"
+            : "border-white/60 bg-white/85 text-amber-600 hover:bg-amber-50 dark:bg-black/50 dark:text-amber-300",
+        )}
+      >
+        <Star className={cn("size-5", image.favorite && "fill-current")} aria-hidden="true" />
+      </button>
+    );
+  };
+
   const imageCard = (image: TurnImage, idea: string, turnFormatId: string, index: number) => (
     <figure
       key={image.url}
-      className="marka-rise group min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm"
+      className="marka-rise group relative min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm"
       style={{ animationDelay: `${index * 90}ms` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
@@ -257,6 +366,7 @@ export default function AiChatPage() {
         alt={idea}
         className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
       />
+      {favoriteButton(image)}
       <figcaption className="flex min-w-0 gap-2 p-2">
         <Button
           className="min-h-11 min-w-0 flex-1 shrink px-2"
@@ -276,6 +386,7 @@ export default function AiChatPage() {
         >
           <Download className="size-5" aria-hidden="true" />
         </a>
+        {deleteButton(image)}
       </figcaption>
     </figure>
   );
@@ -350,15 +461,32 @@ export default function AiChatPage() {
 
           {history && history.some((lot) => lot.images.length > 0) && (
             <section className="marka-rise mb-8 [animation-delay:450ms]">
-              <h2 className="mb-3 text-base font-semibold">{t("history")}</h2>
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <h2 className="text-base font-semibold">{t("history")}</h2>
+                <button
+                  type="button"
+                  aria-pressed={favoritesOnly}
+                  onClick={() => setFavoritesOnly((value) => !value)}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    favoritesOnly
+                      ? "border-amber-400 bg-amber-400 text-white"
+                      : "border-amber-500/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200",
+                  )}
+                >
+                  <Star className={cn("size-4", favoritesOnly && "fill-current")} aria-hidden="true" />
+                  {t("favoritesOnly")}
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
                 {history
                   .flatMap((lot) => lot.images.map((image) => ({ lot, image })))
+                  .filter(({ image }) => !favoritesOnly || image.favorite)
                   .slice(0, historyShown)
                   .map(({ lot, image }, i) => (
                     <figure
                       key={`${lot.id}-${image.url}`}
-                      className="marka-rise group min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md motion-reduce:transition-none"
+                      className="marka-rise group relative min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md motion-reduce:transition-none"
                       style={{ animationDelay: `${i * 70}ms` }}
                     >
                       <button
@@ -378,6 +506,7 @@ export default function AiChatPage() {
                           className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
                         />
                       </button>
+                      {favoriteButton(image)}
                       <figcaption className="space-y-2 p-2">
                         <p className="line-clamp-2 min-h-10 text-xs text-muted-foreground">{lot.prompt}</p>
                         {lot.style && lot.style !== "auto" && STYLES.some((s) => s.id === lot.style) && (
@@ -414,11 +543,27 @@ export default function AiChatPage() {
                           >
                             <Download className="size-5" aria-hidden="true" />
                           </a>
+                          {deleteButton(image)}
                         </div>
                       </figcaption>
                     </figure>
                   ))}
               </div>
+              {favoritesOnly &&
+                history.flatMap((lot) => lot.images).every((image) => !image.favorite) && (
+                  <div className="marka-rise mt-2 rounded-2xl border border-amber-500/40 bg-gradient-to-br from-amber-50 to-emerald-50 p-5 text-center dark:from-amber-950/40 dark:to-emerald-950/40">
+                    <Star className="mx-auto size-7 text-amber-500" aria-hidden="true" />
+                    <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noFavorites")}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="mt-3 min-h-11 rounded-full"
+                      onClick={() => setFavoritesOnly(false)}
+                    >
+                      {t("showAll")}
+                    </Button>
+                  </div>
+                )}
               {historyShown < 24 &&
                 (history.flatMap((lot) => lot.images).length > historyShown ||
                   history.length >= historyShown) && (
@@ -525,17 +670,30 @@ export default function AiChatPage() {
 
                   {turn.status === "error" && (
                     <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
-                      <span>{t("failed")}</span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="ml-auto min-h-11 rounded-full"
-                        onClick={() => void startTurn(turn.idea, turn.formatId, turn.style)}
-                      >
-                        <RefreshCw aria-hidden="true" />
-                        {t("again")}
-                      </Button>
+                      <span>{turn.errorKind === "credits" ? t("quotaReached") : t("failed")}</span>
+                      {turn.errorKind === "credits" ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto min-h-11 rounded-full"
+                          onClick={() => router.push("/app/facturation")}
+                        >
+                          <Coins aria-hidden="true" />
+                          {t("topUp")}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto min-h-11 rounded-full"
+                          onClick={() => void startTurn(turn.idea, turn.formatId, turn.style)}
+                        >
+                          <RefreshCw aria-hidden="true" />
+                          {t("again")}
+                        </Button>
+                      )}
                     </div>
                   )}
 
