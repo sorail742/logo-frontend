@@ -11,6 +11,7 @@ import type {
   CommentAnchor,
   EntityType,
   GenerationJob,
+  RecentImageJob,
   Invitation,
   Invoice,
   JobEvent,
@@ -351,8 +352,21 @@ export interface ApiClient {
     exportZip(webid: string): Promise<{ url: string }>;
   };
 
+  ai: {
+    /** Diagnostic de configuration IA : booléens seulement, aucun secret. */
+    status(): Promise<{
+      provider: "groq" | "mock";
+      groq: { configured: boolean };
+      cloudflare: { configured: boolean };
+    }>;
+  };
+
   jobs: {
     get(jid: string): Promise<GenerationJob>;
+    /** Annule une génération encore en file (remboursement automatique). */
+    cancel(jid: string): Promise<{ id: string; status: string }>;
+    /** Images générées récemment dans ce projet (historique du main IA). */
+    recentImages(pid: string): Promise<RecentImageJob[]>;
     /** Abonnement au flux SSE de la tâche ; renvoie une fonction de désabonnement. */
     subscribe(jid: string, onEvent: (event: JobEvent) => void): () => void;
   };
@@ -376,7 +390,13 @@ export interface ApiClient {
 
   billing: {
     plans(): Promise<Plan[]>;
-    credits(wid: string): Promise<{ balance: number; planCode: PlanCode; renewsAt: string | null }>;
+    credits(wid: string): Promise<{
+      balance: number;
+      planCode: PlanCode;
+      renewsAt: string | null;
+      /** Générations gratuites du jour par type, comptées comme le débit côté serveur. */
+      freeToday: Partial<Record<"NAMES" | "LOGOS" | "STUDIO_IMAGES", { quota: number; used: number; remaining: number }>>;
+    }>;
     ledger(wid: string): Promise<LedgerEntry[]>;
     checkout(wid: string, input: CheckoutInput, idempotencyKey: string): Promise<CheckoutResult>;
     payment(paymentId: string): Promise<Payment>;

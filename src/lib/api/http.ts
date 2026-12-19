@@ -370,11 +370,17 @@ export const httpClient: ApiClient = {
     exportZip: (webid) => post(`/websites/${webid}/export`),
   },
 
+  ai: {
+    status: () => get("/ai/status"),
+  },
+
   jobs: {
     get: async (jid) => {
       const job = await get<Omit<GenerationJob, "progress">>(`/jobs/${jid}`);
       return { ...job, progress: progressOf(job.status) };
     },
+    cancel: (jid) => post(`/jobs/${jid}/cancel`),
+    recentImages: (pid) => get(`/projects/${pid}/jobs/recent-images`),
     subscribe: (jid, onEvent) => subscribeSse(`/jobs/${jid}/events`, onEvent),
   },
 

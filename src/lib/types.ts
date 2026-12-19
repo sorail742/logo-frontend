@@ -313,13 +313,22 @@ export interface GenerationJob {
     restricted?: boolean;
     expired?: boolean;
     /** Images du Studio (URL signées, ou data URL en mode simulé). */
-    images?: { url: string; width: number; height: number }[];
+    images?: { url: string; downloadUrl?: string; width: number; height: number }[];
     provider?: string;
     /** Fournisseur de démonstration : visuels génératifs. */
     demo?: boolean;
   } | null;
   createdAt: string;
   finishedAt: string | null;
+}
+
+/** Lot d'images IA déjà généré, retrouvé dans l'historique du projet. */
+export interface RecentImageJob {
+  id: string;
+  prompt: string;
+  provider?: string | null;
+  createdAt: string;
+  images: { url: string; downloadUrl?: string; width: number; height: number }[];
 }
 
 export interface JobEvent {

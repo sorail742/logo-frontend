@@ -16,6 +16,14 @@ export function useApiErrorToast() {
       });
       return;
     }
+    if (error instanceof ApiError && error.status === 429) {
+      toast.error(t(error.code === "FREE_QUOTA" ? "errors.FREE_QUOTA" : "errors.rateLimited"));
+      return;
+    }
+    if (error instanceof ApiError && error.code === "NETWORK") {
+      toast.error(t("errors.network"));
+      return;
+    }
     if (error instanceof ApiError && error.status === 403) {
       toast.error(t("errors.forbidden"));
       return;

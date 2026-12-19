@@ -274,8 +274,10 @@
   "errors": {
     "INSUFFICIENT_CREDITS": "Not enough credits. Top up your workspace to continue.",
     "FREE_QUOTA": "Daily free quota reached.",
+    "rateLimited": "Too many generations at once. Wait a minute, then try again.",
     "forbidden": "Your role does not allow this action.",
-    "projectNotFound": "Project not found."
+    "projectNotFound": "Project not found.",
+    "network": "Server unreachable or too slow to respond. Please retry in a moment."
   },
   "aiChat": {
     "hello": "Hi {name}, I’m Marka AI",
@@ -309,6 +311,18 @@
     "results": "Your proposals",
     "openStudio": "Edit in the Studio",
     "again": "Another proposal",
-    "failed": "Generation failed, please retry."
+    "failed": "Generation failed, please retry.",
+    "waking": "The server is waking up, one more moment…",
+    "cancel": "Cancel",
+    "canceled": "Generation canceled, your credits were refunded.",
+    "cancelTooLate": "Generation is already running and can no longer be canceled.",
+    "history": "Your generated images",
+    "reuse": "Reuse this idea",
+    "download": "Download image",
+    "freeLeft": "{count, plural, =0 {No free generation left today} one {# free generation today} other {# free generations today}}",
+    "balance": "{count, plural, one {# credit} other {# credits}}",
+    "you": "You",
+    "formatLabel": "Design format",
+    "imagesNotConnected": "Image generation is not connected on the server: these are demonstration proposals. Check AI_PROVIDER and the Cloudflare keys on Render."
   }
 }
