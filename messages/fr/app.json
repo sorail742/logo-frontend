@@ -55,7 +55,19 @@
       }
     },
     "openStudio": "Ouvrir le Studio",
-    "steps": "{done}/{total} étapes"
+    "steps": "{done}/{total} étapes",
+    "createToday": "Qu'allez-vous créer aujourd'hui ?",
+    "continueCreating": "Continuez à créer",
+    "formats": {
+      "logo": "Logo",
+      "name": "Nom",
+      "flyer": "Flyer",
+      "card": "Carte de visite",
+      "slide": "Présentation",
+      "story": "Story",
+      "site": "Site web",
+      "ai": "IA Marka"
+    }
   },
   "trash": {
     "title": "Corbeille",
