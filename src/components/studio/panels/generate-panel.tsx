@@ -17,6 +17,7 @@ import { ARTWORK_STYLES, renderArtwork } from "@/lib/render/artwork";
 import { prepareImage } from "@/lib/studio/images";
 import { cn } from "@/lib/utils";
 import { useStudioContext } from "../context";
+import { useStudio } from "@/stores/studio";
 import { placeAsBackground, placeImages } from "../placement";
 
 // Images générées pour la création : fonds, motifs et illustrations aux couleurs de la marque.
@@ -24,7 +25,7 @@ import { placeAsBackground, placeImages } from "../placement";
 
 type Style = StudioImagesInput["style"];
 type Aspect = StudioImagesInput["aspect"];
-type Result = { url: string; width: number; height: number };
+type Result = { assetId?: string; url: string; width: number; height: number };
 
 const STYLES: Style[] = ["auto", ...ARTWORK_STYLES];
 const ASPECTS: Aspect[] = ["square", "portrait", "landscape"];
@@ -78,30 +79,58 @@ export function GeneratePanel() {
     }
   };
 
+  // Pose automatique de l'image choisie dans le main IA. Les octets passent
+  // par l'API authentifiée (assetId) : fetcher l'URL signée du stockage
+  // depuis le navigateur est bloqué par CORS et laissait une feuille
+  // blanche. On attend que le document soit chargé, et tout échec est dit
+  // en clair avec un bouton Réessayer — jamais de feuille blanche muette.
+  const [autoPlaceFailed, setAutoPlaceFailed] = useState(false);
   const autoPlaced = useRef(false);
+  const placeFromMain = async () => {
+    const params = new URLSearchParams(window.location.search);
+    const assetId = params.get("imageAsset");
+    const image = params.get("image");
+    if (!assetId && !(image && /^https:\/\//.test(image))) return;
+    setAutoPlaceFailed(false);
+    try {
+      // Le document peut ne pas être encore chargé : attendre (borné).
+      for (let i = 0; i < 50 && !useStudio.getState().doc; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (!useStudio.getState().doc) throw new Error(t("placeFailed"));
+      let blob: Blob;
+      if (assetId) {
+        blob = await api.jobs.imageContent(projectId, assetId);
+      } else {
+        const response = await fetch(image!);
+        if (!response.ok) throw new Error(t("placeFailed"));
+        blob = await response.blob();
+      }
+      placeImages([await prepareImage(blob)]);
+      if (!useStudio.getState().selection.length) throw new Error(t("placeFailed"));
+      toast.success(t("added"));
+    } catch (error) {
+      setAutoPlaceFailed(true);
+      onError(error);
+    }
+  };
   useEffect(() => {
     if (autoPlaced.current) return;
-    const image = new URLSearchParams(window.location.search).get("image");
-    if (!image || !/^https:\/\//.test(image)) return;
     autoPlaced.current = true;
-    void (async () => {
-      try {
-        const response = await fetch(image);
-        if (!response.ok) throw new Error(t("failed"));
-        placeImages([await prepareImage(await response.blob())]);
-        toast.success(t("added"));
-      } catch (error) {
-        onError(error);
-      }
-    })();
+    void placeFromMain();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- pose unique à l'ouverture
   }, []);
 
   const add = async (index: number, background = false) => {
     setAdding(index);
     try {
-      const response = await fetch(results[index]!.url);
-      const prepared = await prepareImage(await response.blob());
+      const result = results[index]!;
+      // Même règle que la pose automatique : octets via l'API authentifiée
+      // quand on a l'assetId, URL signée seulement en repli.
+      const blob = result.assetId
+        ? await api.jobs.imageContent(projectId, result.assetId)
+        : await (await fetch(result.url)).blob();
+      const prepared = await prepareImage(blob);
       if (background) placeAsBackground(prepared);
       else placeImages([prepared]);
       toast.success(background ? t("addedBackground") : t("added"));
@@ -121,6 +150,17 @@ export function GeneratePanel() {
         </p>
         <p className="mt-1 text-xs leading-relaxed text-white/85">{t("body")}</p>
       </div>
+      {autoPlaceFailed && (
+        <div
+          role="alert"
+          className="grid gap-2 rounded-2xl border border-amber-300/60 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p>{t("placeFailed")}</p>
+          <Button type="button" variant="outline" className="min-h-11 rounded-full" onClick={() => void placeFromMain()}>
+            {t("placeRetry")}
+          </Button>
+        </div>
+      )}
       <div className="grid gap-1.5">
         <label htmlFor="generate-prompt" className="text-xs font-semibold">
           {t("describe")}

@@ -313,7 +313,7 @@ export interface GenerationJob {
     restricted?: boolean;
     expired?: boolean;
     /** Images du Studio (URL signées, ou data URL en mode simulé). */
-    images?: { url: string; downloadUrl?: string; width: number; height: number }[];
+    images?: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number }[];
     provider?: string;
     /** Fournisseur de démonstration : visuels génératifs. */
     demo?: boolean;
@@ -326,9 +326,11 @@ export interface GenerationJob {
 export interface RecentImageJob {
   id: string;
   prompt: string;
+  /** Style choisi à la génération ("auto" si inconnu). */
+  style?: string;
   provider?: string | null;
   createdAt: string;
-  images: { url: string; downloadUrl?: string; width: number; height: number }[];
+  images: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number }[];
 }
 
 export interface JobEvent {

@@ -380,7 +380,9 @@ export const httpClient: ApiClient = {
       return { ...job, progress: progressOf(job.status) };
     },
     cancel: (jid) => post(`/jobs/${jid}/cancel`),
-    recentImages: (pid) => get(`/projects/${pid}/jobs/recent-images`),
+    recentImages: (pid, limit) => get(`/projects/${pid}/jobs/recent-images${limit ? `?limit=${limit}` : ""}`),
+    imageContent: (pid, assetId) =>
+      request<Blob>(`/projects/${pid}/jobs/images/${assetId}/content`, { blob: true }),
     subscribe: (jid, onEvent) => subscribeSse(`/jobs/${jid}/events`, onEvent),
   },
 

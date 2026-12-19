@@ -16,7 +16,7 @@ export const qk = {
   brandKits: (pid: string) => ["projects", pid, "brand-kits"] as const,
   comments: (pid: string) => ["projects", pid, "comments"] as const,
   studio: (pid: string) => ["projects", pid, "studio"] as const,
-  recentImages: (pid: string) => ["projects", pid, "recent-images"] as const,
+  recentImages: (pid: string, limit?: number) => ["projects", pid, "recent-images", limit ?? 8] as const,
   aiStatus: ["ai", "status"] as const,
   studioDesign: (sdid: string) => ["studio-designs", sdid] as const,
   logoVariants: (lid: string) => ["logos", lid, "variants"] as const,

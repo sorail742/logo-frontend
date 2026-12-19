@@ -317,12 +317,24 @@
     "canceled": "Génération annulée, vos crédits ont été remboursés.",
     "cancelTooLate": "La génération est déjà en cours, elle ne peut plus être annulée.",
     "history": "Vos images générées",
+      "historyMore": "Voir plus d’images",
     "reuse": "Reprendre cette idée",
     "download": "Télécharger l’image",
     "freeLeft": "{count, plural, =0 {Plus de génération gratuite aujourd’hui} one {# génération gratuite aujourd’hui} other {# générations gratuites aujourd’hui}}",
     "balance": "{count, plural, one {# crédit} other {# crédits}}",
     "you": "Vous",
     "formatLabel": "Format du design",
+    "styleLabel": "Style de l’image",
+    "styles": {
+      "auto": "Automatique",
+      "abstract": "Abstrait",
+      "gradient": "Dégradé",
+      "geometric": "Géométrique",
+      "waves": "Vagues",
+      "wax": "Wax",
+      "bogolan": "Bogolan",
+      "confetti": "Confettis"
+    },
     "imagesNotConnected": "La génération d’images n’est pas connectée côté serveur : ce sont des propositions de démonstration. Vérifiez AI_PROVIDER et les clés Cloudflare sur Render."
   }
 }

@@ -366,7 +366,9 @@ export interface ApiClient {
     /** Annule une génération encore en file (remboursement automatique). */
     cancel(jid: string): Promise<{ id: string; status: string }>;
     /** Images générées récemment dans ce projet (historique du main IA). */
-    recentImages(pid: string): Promise<RecentImageJob[]>;
+    recentImages(pid: string, limit?: number): Promise<RecentImageJob[]>;
+    /** Octets d'une image générée via l'API authentifiée (jamais de fetch d'URL signée : CORS). */
+    imageContent(pid: string, assetId: string): Promise<Blob>;
     /** Abonnement au flux SSE de la tâche ; renvoie une fonction de désabonnement. */
     subscribe(jid: string, onEvent: (event: JobEvent) => void): () => void;
   };
