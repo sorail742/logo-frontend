@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
+  Coins,
+  Download,
   Loader2,
   Image as ImageIcon,
   LayoutTemplate,
   Plus,
   Presentation,
+  RefreshCw,
+  X,
   Shapes,
   Smartphone,
   Sparkles,
@@ -20,9 +24,11 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { ButtonLink } from "@/components/common/button-link";
 import { useApiErrorToast } from "@/hooks/use-api-error";
+import { ApiError } from "@/lib/api";
+import { toast } from "sonner";
 import { waitForJob } from "@/hooks/use-job";
 import { AiProviderBadge } from "@/components/common/ai-provider-badge";
-import { useWorkspace } from "@/hooks/use-workspace";
+import { useCredits, useWorkspace } from "@/hooks/use-workspace";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
@@ -42,16 +48,40 @@ const TEMPLATES: { key: string; format: string; icon: LucideIcon; tone: string }
   { key: "cover", format: "facebook-cover", icon: ImageIcon, tone: "from-blue-600 to-sky-500" },
 ];
 
+type TurnImage = { url: string; downloadUrl?: string; width: number; height: number };
+
+/** Un échange du fil : l'idée de l'utilisateur, puis la réponse de l'IA Marka. */
+type Turn = {
+  id: string;
+  idea: string;
+  formatId: string;
+  status: "pending" | "done" | "canceled" | "error";
+  jobId: string | null;
+  images: TurnImage[];
+  provider: string | null;
+};
+
+const SKELETON_TONES = [
+  "from-emerald-200 to-teal-100 dark:from-emerald-900 dark:to-teal-950",
+  "from-amber-200 to-orange-100 dark:from-amber-900 dark:to-orange-950",
+  "from-teal-200 to-emerald-100 dark:from-teal-900 dark:to-emerald-950",
+  "from-orange-200 to-amber-100 dark:from-orange-900 dark:to-amber-950",
+];
+
 export default function AiChatPage() {
   const t = useTranslations("app.aiChat");
   const { workspace } = useWorkspace();
+  const { data: credits } = useCredits();
+  const freeLeft = credits?.freeToday?.STUDIO_IMAGES?.remaining;
   const router = useRouter();
   const onError = useApiErrorToast();
+  const queryClient = useQueryClient();
   const user = useSessionStore((s) => s.user);
   const [prompt, setPrompt] = useState("");
   const [formatId, setFormatId] = useState("post-square");
-  const [results, setResults] = useState<{ url: string; width: number; height: number }[]>([]);
-  const [provider, setProvider] = useState<string | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [wakingTurnId, setWakingTurnId] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
 
   const { data: projects } = useQuery({
     queryKey: qk.projects(workspace?.id ?? "none", {}),
@@ -59,52 +89,171 @@ export default function AiChatPage() {
     enabled: Boolean(workspace),
   });
   const latest = projects?.[0];
+  const { data: history } = useQuery({
+    queryKey: qk.recentImages(latest?.id ?? "none"),
+    queryFn: () => api.jobs.recentImages(latest!.id),
+    enabled: Boolean(latest),
+  });
   const { data: recent } = useQuery({
     queryKey: qk.studio(latest?.id ?? "none"),
     queryFn: () => api.studio.list(latest!.id),
     enabled: Boolean(latest),
   });
+  // Diagnostic discret : si les images ne sont pas branchées côté serveur,
+  // le fil l'explique au lieu du badge ambigu. Un échec ne bloque rien.
+  const { data: aiStatus } = useQuery({
+    queryKey: qk.aiStatus,
+    queryFn: () => api.ai.status(),
+    enabled: Boolean(workspace),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const format = getFormat(formatId) ?? getFormat("post-square")!;
-      const aspect = format.width > format.height ? "landscape" : format.height > format.width ? "portrait" : "square";
-      const { jobId } = await api.studio.generateImages(
-        latest!.id,
-        { prompt: prompt.trim(), style: "auto", aspect },
-        crypto.randomUUID(),
-      );
-      const job = await waitForJob(jobId, 120_000);
-      if (job.status !== "SUCCEEDED" || !job.result?.images?.length) throw new Error(job.error ?? t("failed"));
-      return job;
+  const patchTurn = useCallback((id: string, patch: Partial<Turn>) => {
+    setTurns((prev) => prev.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
+  }, []);
+
+  const startTurn = useCallback(
+    async (idea: string, turnFormatId: string) => {
+      if (!latest) return;
+      const turn: Turn = {
+        id: crypto.randomUUID(),
+        idea,
+        formatId: turnFormatId,
+        status: "pending",
+        jobId: null,
+        images: [],
+        provider: null,
+      };
+      setTurns((prev) => [...prev, turn]);
+      // Le serveur gratuit s'endort entre deux visites : après quelques
+      // secondes, rassurer plutôt que laisser un spinner muet.
+      const wakingTimer = setTimeout(() => setWakingTurnId(turn.id), 6_000);
+      try {
+        const format = getFormat(turnFormatId) ?? getFormat("post-square")!;
+        const aspect =
+          format.width > format.height ? "landscape" : format.height > format.width ? "portrait" : "square";
+        const { jobId } = await api.studio.generateImages(
+          latest.id,
+          { prompt: idea, style: "auto", aspect },
+          crypto.randomUUID(),
+        );
+        patchTurn(turn.id, { jobId });
+        const job = await waitForJob(jobId, 120_000);
+        if (job.status === "CANCELED") {
+          patchTurn(turn.id, { status: "canceled", jobId: null });
+          return;
+        }
+        if (job.status !== "SUCCEEDED" || !job.result?.images?.length) {
+          throw new Error(job.error ?? t("failed"));
+        }
+        patchTurn(turn.id, {
+          status: "done",
+          jobId: null,
+          images: job.result.images,
+          provider: job.provider ?? (job.result.demo ? "mock" : "cloudflare-flux"),
+        });
+        void queryClient.invalidateQueries({ queryKey: qk.recentImages(latest.id) });
+      } catch (error) {
+        patchTurn(turn.id, { status: "error", jobId: null });
+        onError(error);
+      } finally {
+        clearTimeout(wakingTimer);
+        setWakingTurnId((current) => (current === turn.id ? null : current));
+        if (workspace) void queryClient.invalidateQueries({ queryKey: qk.credits(workspace.id) });
+      }
     },
-    onSuccess: (job) => {
-      setResults(job.result!.images!);
-      setProvider(job.provider ?? (job.result!.demo ? "mock" : "cloudflare-flux"));
+    [latest, onError, patchTurn, queryClient, t, workspace],
+  );
+
+  const cancel = useMutation({
+    mutationFn: (jobId: string) => api.jobs.cancel(jobId),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) toast.error(t("cancelTooLate"));
+      else onError(error);
     },
-    onError,
   });
 
   const openInStudio = useMutation({
-    mutationFn: async (imageUrl: string) => {
-      const format = getFormat(formatId) ?? getFormat("post-square")!;
+    mutationFn: async ({
+      imageUrl,
+      idea,
+      turnFormatId,
+    }: {
+      imageUrl: string;
+      idea: string;
+      turnFormatId: string;
+    }) => {
+      const format = getFormat(turnFormatId) ?? getFormat("post-square")!;
       const design = await api.studio.create(latest!.id, {
-        name: prompt.trim().slice(0, 80) || t("send"),
+        name: idea.trim().slice(0, 80) || t("send"),
         format: format.id,
         doc: createDoc(format),
       });
-      return { design, imageUrl };
+      return { design, imageUrl, idea };
     },
-    onSuccess: ({ design, imageUrl }) =>
+    onSuccess: ({ design, imageUrl, idea }) =>
       router.push(
-        `/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(prompt.trim())}&image=${encodeURIComponent(imageUrl)}`,
+        `/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(idea)}&image=${encodeURIComponent(imageUrl)}`,
       ),
     onError,
   });
 
+  // Comme les autres IA : le fil défile vers le nouvel échange, la saisie
+  // reste épinglée en bas, les résultats ne passent jamais sous l'input.
+  const lastTurn = turns[turns.length - 1];
+  useEffect(() => {
+    if (!lastTurn) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    endRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
+  }, [lastTurn?.id, lastTurn?.status, lastTurn]);
+
   const submit = () => {
-    if (prompt.trim().length >= 3 && latest && !create.isPending) create.mutate();
+    const idea = prompt.trim();
+    if (idea.length < 3 || !latest) return;
+    setPrompt("");
+    void startTurn(idea, formatId);
   };
+
+  const formatLabel = (id: string) => {
+    const template = TEMPLATES.find((item) => item.format === id);
+    return template ? t(`templates.${template.key}`) : id;
+  };
+
+  const imageCard = (image: TurnImage, idea: string, turnFormatId: string, index: number) => (
+    <figure
+      key={image.url}
+      className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm"
+      style={{ animationDelay: `${index * 90}ms` }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
+      <img
+        src={image.url}
+        alt={idea}
+        className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
+      />
+      <figcaption className="flex gap-2 p-2">
+        <Button
+          className="min-h-11 flex-1"
+          size="sm"
+          disabled={openInStudio.isPending}
+          onClick={() => openInStudio.mutate({ imageUrl: image.url, idea, turnFormatId })}
+        >
+          {t("openStudio")}
+          <ArrowRight />
+        </Button>
+        <a
+          href={image.downloadUrl ?? image.url}
+          download
+          aria-label={t("download")}
+          title={t("download")}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-amber-500/50 bg-amber-50 text-amber-700 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50"
+        >
+          <Download className="size-5" aria-hidden="true" />
+        </a>
+      </figcaption>
+    </figure>
+  );
 
   return (
     <div className="relative mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col">
@@ -113,61 +262,293 @@ export default function AiChatPage() {
         <div className="marka-aurora absolute top-1/3 -right-16 size-80 rounded-full bg-amber-300/30 blur-3xl [animation-delay:-6s] dark:bg-amber-500/15" />
         <div className="marka-aurora absolute -bottom-24 left-0 size-72 rounded-full bg-teal-300/25 blur-3xl [animation-delay:-10s] dark:bg-teal-500/10" />
       </div>
-      <div className="marka-rise flex flex-1 flex-col items-center justify-center py-10 text-center">
-        <span className="marka-float flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-xl shadow-primary/30">
-          <Sparkles className="size-7" aria-hidden="true" />
-        </span>
-        <h1 className="marka-shine mt-5 bg-gradient-to-r from-emerald-800 via-primary to-amber-600 bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl dark:from-emerald-300 dark:via-emerald-400 dark:to-amber-400">
-          {t("hello", { name: user?.fullName.split(" ")[0] ?? "" })}
-        </h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">{t("body")}</p>
-        {!latest && projects && (
-          <div className="mt-6 flex flex-col items-center gap-3">
-            <p className="text-sm text-muted-foreground">{t("noProject")}</p>
-            <ButtonLink href="/app/projets/nouveau" size="lg">
-              <Plus /> {t("newProject")}
-            </ButtonLink>
-          </div>
-        )}
-      </div>
 
-      <p className="mb-3 text-sm text-muted-foreground">{t("start")}</p>
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TEMPLATES.map(({ key, format, icon: Icon, tone }, i) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setFormatId(format)}
-            aria-pressed={formatId === format}
-            style={{ animationDelay: `${i * 70}ms` }}
-            className={cn(
-              "marka-rise group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl p-2 text-center transition duration-300 hover:-translate-y-1.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-              formatId === format ? "bg-primary/10 ring-1 ring-primary/40" : "hover:bg-muted",
-            )}
-          >
-            <span className={cn("flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition duration-300 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none", tone)}>
-              <Icon className="size-6" aria-hidden="true" />
+      {turns.length === 0 ? (
+        <>
+          <div className="marka-rise flex flex-1 flex-col items-center justify-center py-10 text-center">
+            <span className="marka-float flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-xl shadow-primary/30">
+              <Sparkles className="size-7" aria-hidden="true" />
             </span>
-            <span className="text-xs leading-tight font-medium">{t(`templates.${key}`)}</span>
-          </button>
-        ))}
-      </div>
+            <h1 className="marka-shine mt-5 bg-gradient-to-r from-emerald-800 via-primary to-amber-600 bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl dark:from-emerald-300 dark:via-emerald-400 dark:to-amber-400">
+              {t("hello", { name: user?.fullName.split(" ")[0] ?? "" })}
+            </h1>
+            <p className="mt-3 max-w-xl text-muted-foreground">{t("body")}</p>
+            {!latest && projects && (
+              <div className="mt-6 flex flex-col items-center gap-3">
+                <p className="text-sm text-muted-foreground">{t("noProject")}</p>
+                <ButtonLink href="/app/projets/nouveau" size="lg">
+                  <Plus /> {t("newProject")}
+                </ButtonLink>
+              </div>
+            )}
+          </div>
 
-      <div className="marka-rise mb-4 flex flex-wrap gap-2 [animation-delay:300ms]" aria-label={t("ideasTitle")}>
-        {(t.raw("ideas") as string[]).map((idea) => (
-          <button
-            key={idea}
-            type="button"
-            onClick={() => setPrompt(idea)}
-            className="min-h-11 rounded-full border bg-card/80 px-4 py-2 text-sm shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
-          >
-            {idea}
-          </button>
-        ))}
-      </div>
+          <p className="mb-3 text-sm text-muted-foreground">{t("start")}</p>
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TEMPLATES.map(({ key, format, icon: Icon, tone }, i) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFormatId(format)}
+                aria-pressed={formatId === format}
+                style={{ animationDelay: `${i * 70}ms` }}
+                className={cn(
+                  "marka-rise group flex w-24 shrink-0 flex-col items-center gap-2 rounded-2xl p-2 text-center transition duration-300 hover:-translate-y-1.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                  formatId === format ? "bg-primary/10 ring-1 ring-primary/40" : "hover:bg-muted",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition duration-300 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none",
+                    tone,
+                  )}
+                >
+                  <Icon className="size-6" aria-hidden="true" />
+                </span>
+                <span className="text-xs leading-tight font-medium">{t(`templates.${key}`)}</span>
+              </button>
+            ))}
+          </div>
 
+          <div className="marka-rise mb-4 flex flex-wrap gap-2 [animation-delay:300ms]" aria-label={t("ideasTitle")}>
+            {(t.raw("ideas") as string[]).map((idea) => (
+              <button
+                key={idea}
+                type="button"
+                onClick={() => setPrompt(idea)}
+                className="min-h-11 rounded-full border bg-card/80 px-4 py-2 text-sm shadow-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
+              >
+                {idea}
+              </button>
+            ))}
+          </div>
+
+          {history && history.some((lot) => lot.images.length > 0) && (
+            <section className="marka-rise mb-8 [animation-delay:450ms]">
+              <h2 className="mb-3 text-base font-semibold">{t("history")}</h2>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {history
+                  .flatMap((lot) => lot.images.map((image) => ({ lot, image })))
+                  .slice(0, 8)
+                  .map(({ lot, image }, i) => (
+                    <figure
+                      key={`${lot.id}-${image.url}`}
+                      className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md motion-reduce:transition-none"
+                      style={{ animationDelay: `${i * 70}ms` }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPrompt(lot.prompt)}
+                        aria-label={t("reuse")}
+                        className="block w-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
+                        <img
+                          src={image.url}
+                          alt={lot.prompt}
+                          loading="lazy"
+                          className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                        />
+                      </button>
+                      <figcaption className="space-y-2 p-2">
+                        <p className="line-clamp-2 min-h-10 text-xs text-muted-foreground">{lot.prompt}</p>
+                        <div className="flex gap-2">
+                          <Button
+                            className="min-h-11 flex-1"
+                            size="sm"
+                            variant="outline"
+                            disabled={openInStudio.isPending}
+                            onClick={() =>
+                              openInStudio.mutate({ imageUrl: image.url, idea: lot.prompt, turnFormatId: formatId })
+                            }
+                          >
+                            {t("openStudio")}
+                            <ArrowRight />
+                          </Button>
+                          <a
+                            href={image.downloadUrl ?? image.url}
+                            download
+                            aria-label={t("download")}
+                            title={t("download")}
+                            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-amber-500/50 bg-amber-50 text-amber-700 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/50"
+                          >
+                            <Download className="size-5" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </figcaption>
+                    </figure>
+                  ))}
+              </div>
+            </section>
+          )}
+
+          {recent && recent.length > 0 && (
+            <section className="marka-rise mb-8 [animation-delay:500ms]">
+              <h2 className="mb-3 text-base font-semibold">{t("recent")}</h2>
+              <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {recent.slice(0, 8).map((d) => (
+                  <Link
+                    key={d.id}
+                    href={`/studio/${d.id}`}
+                    className="group w-36 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
+                  >
+                    <span className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-emerald-100 to-amber-100 dark:from-emerald-950 dark:to-amber-950">
+                      <LayoutTemplate className="size-8 text-primary transition duration-300 group-hover:scale-110" aria-hidden="true" />
+                    </span>
+                    <span className="block truncate px-3 py-2 text-sm font-medium">{d.name}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      ) : (
+        <section className="flex-1 space-y-8 py-6" aria-label={t("results")}>
+          {turns.map((turn) => (
+            <div key={turn.id} className="space-y-4">
+              {/* Bulle utilisateur, alignée à droite comme les autres IA. */}
+              <div className="marka-rise flex justify-end">
+                <div className="max-w-[85%] rounded-3xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground shadow-md shadow-primary/20 sm:max-w-[75%]">
+                  <p className="sr-only">{t("you")}</p>
+                  <p className="text-sm whitespace-pre-wrap">{turn.idea}</p>
+                  <p className="mt-1 text-xs opacity-80">{formatLabel(turn.formatId)}</p>
+                </div>
+              </div>
+
+              {/* Réponse IA Marka, à gauche avec avatar. */}
+              <div className="marka-rise flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-md shadow-primary/30"
+                >
+                  <Sparkles className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  {turn.status === "pending" && (
+                    <div aria-busy="true">
+                      <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">
+                        <Loader2 className="size-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+                        {wakingTurnId === turn.id ? t("waking") : t("generating")}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto min-h-11 rounded-full transition duration-300 hover:-translate-y-0.5 motion-reduce:transition-none"
+                          disabled={!turn.jobId || cancel.isPending}
+                          onClick={() => turn.jobId && cancel.mutate(turn.jobId)}
+                        >
+                          <X aria-hidden="true" />
+                          {t("cancel")}
+                        </Button>
+                      </p>
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
+                        {SKELETON_TONES.map((tone, i) => (
+                          <div
+                            key={tone}
+                            style={{ animationDelay: `${i * 150}ms` }}
+                            className={cn(
+                              "aspect-square animate-pulse rounded-2xl border bg-gradient-to-br shadow-sm motion-reduce:animate-none",
+                              tone,
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {turn.status === "canceled" && (
+                    <p
+                      className="rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
+                      role="status"
+                    >
+                      {t("canceled")}
+                    </p>
+                  )}
+
+                  {turn.status === "error" && (
+                    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
+                      <span>{t("failed")}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="ml-auto min-h-11 rounded-full"
+                        onClick={() => void startTurn(turn.idea, turn.formatId)}
+                      >
+                        <RefreshCw aria-hidden="true" />
+                        {t("again")}
+                      </Button>
+                    </div>
+                  )}
+
+                  {turn.status === "done" && (
+                    <>
+                      <div className="mb-3 flex flex-wrap items-center gap-3">
+                        <h2 className="text-base font-semibold">{t("results")}</h2>
+                        <AiProviderBadge provider={turn.provider} />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="ml-auto min-h-11 rounded-full transition duration-300 hover:-translate-y-0.5 motion-reduce:transition-none"
+                          onClick={() => void startTurn(turn.idea, turn.formatId)}
+                        >
+                          <RefreshCw aria-hidden="true" />
+                          {t("again")}
+                        </Button>
+                      </div>
+                      {aiStatus && !aiStatus.cloudflare.configured && turn.provider === "mock" && (
+                        <p
+                          className="mb-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
+                          role="status"
+                        >
+                          {t("imagesNotConnected")}
+                        </p>
+                      )}
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                        {turn.images.map((image, i) => imageCard(image, turn.idea, turn.formatId, i))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div ref={endRef} aria-hidden="true" />
+        </section>
+      )}
+
+      {/* Sélecteur de format compact, accessible au-dessus de la saisie dès
+          que la conversation a commencé (les grands modèles servent avant). */}
+      {turns.length > 0 && (
+        <div
+          className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          role="group"
+          aria-label={t("formatLabel")}
+        >
+          {TEMPLATES.map(({ key, format, icon: Icon, tone }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFormatId(format)}
+              aria-pressed={formatId === format}
+              className={cn(
+                "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                formatId === format ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+              )}
+            >
+              <span className={cn("flex size-6 items-center justify-center rounded-lg bg-gradient-to-br text-white", tone)}>
+                <Icon className="size-3.5" aria-hidden="true" />
+              </span>
+              {t(`templates.${key}`)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Saisie épinglée en bas de l'écran, toujours visible. */}
       <form
-        className="marka-rise rounded-3xl border bg-card/90 p-3 shadow-lg ring-1 ring-primary/10 backdrop-blur transition duration-300 focus-within:shadow-xl focus-within:ring-2 focus-within:ring-primary/50 [animation-delay:400ms]"
+        className="marka-rise sticky bottom-4 z-20 mt-auto rounded-3xl border bg-card/90 p-3 shadow-lg ring-1 ring-primary/10 backdrop-blur transition duration-300 focus-within:shadow-xl focus-within:ring-2 focus-within:ring-primary/50 [animation-delay:400ms]"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -190,64 +571,33 @@ export default function AiChatPage() {
           rows={2}
           className="w-full resize-none bg-transparent px-2 py-1 outline-none placeholder:text-muted-foreground"
         />
-        <div className="flex items-center justify-between">
-          <span className="px-2 text-xs text-muted-foreground">{prompt.length}/300</span>
-          <Button type="submit" size="lg" disabled={prompt.trim().length < 3 || !latest || create.isPending}>
-            {create.isPending ? t("generating") : t("send")}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex flex-wrap items-center gap-2 px-2">
+            <span className="text-xs text-muted-foreground">{prompt.length}/300</span>
+            {credits && freeLeft !== undefined && (
+              <span
+                role="status"
+                className={cn(
+                  "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition duration-300 motion-reduce:transition-none",
+                  freeLeft > 0
+                    ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
+                    : "bg-amber-50 text-amber-900 ring-1 ring-amber-500/40 dark:bg-amber-950/50 dark:text-amber-200",
+                )}
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                {t("freeLeft", { count: freeLeft })}
+                <span aria-hidden="true">·</span>
+                <Coins className="size-3.5" aria-hidden="true" />
+                {t("balance", { count: credits.balance })}
+              </span>
+            )}
+          </span>
+          <Button type="submit" size="lg" className="min-h-11" disabled={prompt.trim().length < 3 || !latest}>
+            {t("send")}
             <ArrowRight />
           </Button>
         </div>
       </form>
-
-      {create.isPending && (
-        <p className="marka-rise mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
-          {t("generating")}
-        </p>
-      )}
-
-      {results.length > 0 && (
-        <section className="marka-rise mt-8">
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <h2 className="text-base font-semibold">{t("results")}</h2>
-            <AiProviderBadge provider={provider} />
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {results.map((r, i) => (
-              <figure key={r.url} className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm" style={{ animationDelay: `${i * 90}ms` }}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
-                <img src={r.url} alt={prompt} className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none" />
-                <figcaption className="p-2">
-                  <Button className="w-full" size="sm" disabled={openInStudio.isPending} onClick={() => openInStudio.mutate(r.url)}>
-                    {t("openStudio")}
-                    <ArrowRight />
-                  </Button>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {recent && recent.length > 0 && (
-        <section className="marka-rise mt-8 [animation-delay:500ms]">
-          <h2 className="mb-3 text-base font-semibold">{t("recent")}</h2>
-          <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {recent.slice(0, 8).map((d) => (
-              <Link
-                key={d.id}
-                href={`/studio/${d.id}`}
-                className="group w-36 shrink-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
-              >
-                <span className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-emerald-100 to-amber-100 dark:from-emerald-950 dark:to-amber-950">
-                  <LayoutTemplate className="size-8 text-primary transition duration-300 group-hover:scale-110" aria-hidden="true" />
-                </span>
-                <span className="block truncate px-3 py-2 text-sm font-medium">{d.name}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

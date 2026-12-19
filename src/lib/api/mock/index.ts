@@ -491,6 +491,7 @@ function materialize(job: DbJob) {
 }
 
 function jobState(job: DbJob): JobEvent {
+  if (job.status === "CANCELED") return { jobId: job.id, status: job.status, progress: job.progress, error: job.error };
   const elapsed = Date.now() - Date.parse(job.createdAt);
   if (!job.materialized && elapsed >= job.durationMs) materialize(job);
   if (!job.materialized) {
@@ -1075,11 +1076,10 @@ export const mockClient: ApiClient = {
       job.result = {
         demo: true,
         provider: "mock",
-        images: Array.from({ length: 4 }, (_, i) => ({
-          url: `data:image/svg+xml;base64,${base64Utf8(renderArtwork({ style, palette, width, height, seed: seed + i * 7919 }))}`,
-          width,
-          height,
-        })),
+        images: Array.from({ length: 4 }, (_, i) => {
+          const url = `data:image/svg+xml;base64,${base64Utf8(renderArtwork({ style, palette, width, height, seed: seed + i * 7919 }))}`;
+          return { url, downloadUrl: url, width, height };
+        }),
       };
       save();
       return { jobId: job.id };
@@ -1580,6 +1580,13 @@ export const mockClient: ApiClient = {
     },
   },
 
+  ai: {
+    async status() {
+      // Le mock est une démonstration assumée : rien n'est branché.
+      return { provider: "mock" as const, groq: { configured: false }, cloudflare: { configured: false } };
+    },
+  },
+
   jobs: {
     async get(jid) {
       const job = db().jobs.find((j) => j.id === jid);
@@ -1587,6 +1594,30 @@ export const mockClient: ApiClient = {
       jobState(job);
       const { workspaceId: _w, input: _i, durationMs: _d, materialized: _m, willFail: _f, ...rest } = job;
       return rest;
+    },
+    async recentImages(pid) {
+      return db()
+        .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES" && j.status === "SUCCEEDED")
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 8)
+        .map((j) => ({
+          id: j.id,
+          prompt: typeof j.input?.prompt === "string" ? j.input.prompt : "",
+          provider: j.provider ?? "mock",
+          createdAt: j.createdAt,
+          images: j.result?.images ?? [],
+        }));
+    },
+    async cancel(jid) {
+      const job = db().jobs.find((j) => j.id === jid);
+      if (!job) throw problem(404, "Tâche introuvable");
+      jobState(job);
+      if (job.status === "CANCELED") return { id: job.id, status: job.status };
+      if (job.status !== "QUEUED") throw problem(409, "La génération est déjà en cours, elle ne peut plus être annulée");
+      job.status = "CANCELED";
+      job.materialized = true;
+      save();
+      return { id: job.id, status: job.status };
     },
     subscribe(jid, onEvent) {
       const timer = setInterval(() => {
@@ -1670,7 +1701,23 @@ export const mockClient: ApiClient = {
     async credits(wid) {
       requireRole(wid, "VIEWER");
       const workspace = db().workspaces.find((w) => w.id === wid)!;
-      return { balance: workspace.creditBalance, planCode: workspace.planCode, renewsAt: workspace.renewsAt };
+      const startOfDay = new Date();
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const quotas = { NAMES: 3, LOGOS: 1, STUDIO_IMAGES: 2 } as const;
+      const freeToday = Object.fromEntries(
+        Object.entries(quotas).map(([kind, quota]) => {
+          const used = db().jobs.filter(
+            (j) =>
+              j.workspaceId === wid &&
+              j.kind === kind &&
+              j.costCredits === 0 &&
+              j.status !== "FAILED" &&
+              j.createdAt >= startOfDay.toISOString(),
+          ).length;
+          return [kind, { quota, used, remaining: Math.max(0, quota - used) }];
+        }),
+      );
+      return { balance: workspace.creditBalance, planCode: workspace.planCode, renewsAt: workspace.renewsAt, freeToday };
     },
     async ledger(wid) {
       requireRole(wid, "OWNER");

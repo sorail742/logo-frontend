@@ -57,10 +57,19 @@ export function useJob(
 /** Attend la fin d'une tâche par interrogation (export lancé depuis un bouton). */
 export async function waitForJob(jobId: string, timeoutMs = 120_000) {
   const deadline = Date.now() + timeoutMs;
+  // Sondage espacé progressivement et tolérant aux erreurs transitoires
+  // (429, coupure réseau, réveil du serveur) : la tâche continue côté
+  // serveur, un échec de lecture ne doit pas la déclarer ratée.
+  let delay = 1000;
   for (;;) {
-    const job = await api.jobs.get(jobId);
-    if (job.status === "SUCCEEDED" || job.status === "FAILED" || job.status === "CANCELED") return job;
+    try {
+      const job = await api.jobs.get(jobId);
+      if (job.status === "SUCCEEDED" || job.status === "FAILED" || job.status === "CANCELED") return job;
+    } catch {
+      if (Date.now() > deadline) throw new Error("La tâche n'a pas abouti dans le délai prévu.");
+    }
     if (Date.now() > deadline) throw new Error("La tâche n'a pas abouti dans le délai prévu.");
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    delay = Math.min(delay * 1.5, 2500);
   }
 }
