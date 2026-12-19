@@ -32,6 +32,7 @@ import { useCredits, useWorkspace } from "@/hooks/use-workspace";
 import { useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
 import { qk } from "@/lib/query-keys";
+import type { ArtworkStyle } from "@/lib/render/artwork";
 import { createDoc } from "@/lib/studio/doc";
 import { getFormat } from "@/lib/studio/formats";
 import { cn } from "@/lib/utils";
@@ -48,13 +49,28 @@ const TEMPLATES: { key: string; format: string; icon: LucideIcon; tone: string }
   { key: "cover", format: "facebook-cover", icon: ImageIcon, tone: "from-blue-600 to-sky-500" },
 ];
 
-type TurnImage = { url: string; downloadUrl?: string; width: number; height: number };
+type TurnImage = { assetId?: string; url: string; downloadUrl?: string; width: number; height: number };
+
+type ImageStyle = "auto" | ArtworkStyle;
+
+/** Styles proposés avant de générer, chacun avec sa pastille colorée. */
+const STYLES: { id: ImageStyle; tone: string }[] = [
+  { id: "auto", tone: "from-primary to-amber-500" },
+  { id: "abstract", tone: "from-violet-500 to-fuchsia-500" },
+  { id: "gradient", tone: "from-sky-400 to-indigo-500" },
+  { id: "geometric", tone: "from-emerald-500 to-teal-600" },
+  { id: "waves", tone: "from-cyan-400 to-blue-600" },
+  { id: "wax", tone: "from-orange-500 to-red-500" },
+  { id: "bogolan", tone: "from-amber-700 to-yellow-600" },
+  { id: "confetti", tone: "from-rose-500 to-amber-400" },
+];
 
 /** Un échange du fil : l'idée de l'utilisateur, puis la réponse de l'IA Marka. */
 type Turn = {
   id: string;
   idea: string;
   formatId: string;
+  style: ImageStyle;
   status: "pending" | "done" | "canceled" | "error";
   jobId: string | null;
   images: TurnImage[];
@@ -79,7 +95,9 @@ export default function AiChatPage() {
   const user = useSessionStore((s) => s.user);
   const [prompt, setPrompt] = useState("");
   const [formatId, setFormatId] = useState("post-square");
+  const [styleId, setStyleId] = useState<ImageStyle>("auto");
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [historyShown, setHistoryShown] = useState(8);
   const [wakingTurnId, setWakingTurnId] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -89,10 +107,11 @@ export default function AiChatPage() {
     enabled: Boolean(workspace),
   });
   const latest = projects?.[0];
-  const { data: history } = useQuery({
-    queryKey: qk.recentImages(latest?.id ?? "none"),
-    queryFn: () => api.jobs.recentImages(latest!.id),
+  const { data: history, isFetching: historyFetching } = useQuery({
+    queryKey: qk.recentImages(latest?.id ?? "none", historyShown),
+    queryFn: () => api.jobs.recentImages(latest!.id, historyShown),
     enabled: Boolean(latest),
+    placeholderData: (previous) => previous,
   });
   const { data: recent } = useQuery({
     queryKey: qk.studio(latest?.id ?? "none"),
@@ -114,12 +133,13 @@ export default function AiChatPage() {
   }, []);
 
   const startTurn = useCallback(
-    async (idea: string, turnFormatId: string) => {
+    async (idea: string, turnFormatId: string, turnStyle: ImageStyle) => {
       if (!latest) return;
       const turn: Turn = {
         id: crypto.randomUUID(),
         idea,
         formatId: turnFormatId,
+        style: turnStyle,
         status: "pending",
         jobId: null,
         images: [],
@@ -135,7 +155,7 @@ export default function AiChatPage() {
           format.width > format.height ? "landscape" : format.height > format.width ? "portrait" : "square";
         const { jobId } = await api.studio.generateImages(
           latest.id,
-          { prompt: idea, style: "auto", aspect },
+          { prompt: idea, style: turnStyle, aspect },
           crypto.randomUUID(),
         );
         patchTurn(turn.id, { jobId });
@@ -153,7 +173,7 @@ export default function AiChatPage() {
           images: job.result.images,
           provider: job.provider ?? (job.result.demo ? "mock" : "cloudflare-flux"),
         });
-        void queryClient.invalidateQueries({ queryKey: qk.recentImages(latest.id) });
+        void queryClient.invalidateQueries({ queryKey: ["projects", latest.id, "recent-images"] });
       } catch (error) {
         patchTurn(turn.id, { status: "error", jobId: null });
         onError(error);
@@ -176,11 +196,11 @@ export default function AiChatPage() {
 
   const openInStudio = useMutation({
     mutationFn: async ({
-      imageUrl,
+      image,
       idea,
       turnFormatId,
     }: {
-      imageUrl: string;
+      image: TurnImage;
       idea: string;
       turnFormatId: string;
     }) => {
@@ -190,12 +210,17 @@ export default function AiChatPage() {
         format: format.id,
         doc: createDoc(format),
       });
-      return { design, imageUrl, idea };
+      return { design, image, idea };
     },
-    onSuccess: ({ design, imageUrl, idea }) =>
-      router.push(
-        `/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(idea)}&image=${encodeURIComponent(imageUrl)}`,
-      ),
+    onSuccess: ({ design, image, idea }) => {
+      // Référence par assetId : le Studio récupère les octets via l'API
+      // authentifiée. L'URL signée en paramètre ne servait qu'en repli et
+      // son fetch navigateur est bloqué par CORS (feuille blanche).
+      const params = new URLSearchParams({ panneau: "ia", prompt: idea });
+      if (image.assetId) params.set("imageAsset", image.assetId);
+      else params.set("image", image.url);
+      router.push(`/studio/${design.id}?${params.toString()}`);
+    },
     onError,
   });
 
@@ -212,7 +237,7 @@ export default function AiChatPage() {
     const idea = prompt.trim();
     if (idea.length < 3 || !latest) return;
     setPrompt("");
-    void startTurn(idea, formatId);
+    void startTurn(idea, formatId, styleId);
   };
 
   const formatLabel = (id: string) => {
@@ -223,7 +248,7 @@ export default function AiChatPage() {
   const imageCard = (image: TurnImage, idea: string, turnFormatId: string, index: number) => (
     <figure
       key={image.url}
-      className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm"
+      className="marka-rise group min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm"
       style={{ animationDelay: `${index * 90}ms` }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
@@ -232,15 +257,15 @@ export default function AiChatPage() {
         alt={idea}
         className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transition-none"
       />
-      <figcaption className="flex gap-2 p-2">
+      <figcaption className="flex min-w-0 gap-2 p-2">
         <Button
-          className="min-h-11 flex-1"
+          className="min-h-11 min-w-0 flex-1 shrink px-2"
           size="sm"
           disabled={openInStudio.isPending}
-          onClick={() => openInStudio.mutate({ imageUrl: image.url, idea, turnFormatId })}
+          onClick={() => openInStudio.mutate({ image, idea, turnFormatId })}
         >
-          {t("openStudio")}
-          <ArrowRight />
+          <span className="truncate">{t("openStudio")}</span>
+          <ArrowRight className="shrink-0" />
         </Button>
         <a
           href={image.downloadUrl ?? image.url}
@@ -256,7 +281,7 @@ export default function AiChatPage() {
   );
 
   return (
-    <div className="relative mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col">
+    <div className="relative mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col overflow-x-clip">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="marka-aurora absolute -top-24 left-1/4 size-96 rounded-full bg-emerald-300/30 blur-3xl dark:bg-emerald-500/15" />
         <div className="marka-aurora absolute top-1/3 -right-16 size-80 rounded-full bg-amber-300/30 blur-3xl [animation-delay:-6s] dark:bg-amber-500/15" />
@@ -326,19 +351,22 @@ export default function AiChatPage() {
           {history && history.some((lot) => lot.images.length > 0) && (
             <section className="marka-rise mb-8 [animation-delay:450ms]">
               <h2 className="mb-3 text-base font-semibold">{t("history")}</h2>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
                 {history
                   .flatMap((lot) => lot.images.map((image) => ({ lot, image })))
-                  .slice(0, 8)
+                  .slice(0, historyShown)
                   .map(({ lot, image }, i) => (
                     <figure
                       key={`${lot.id}-${image.url}`}
-                      className="marka-rise group overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md motion-reduce:transition-none"
+                      className="marka-rise group min-w-0 overflow-hidden rounded-2xl border bg-card shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md motion-reduce:transition-none"
                       style={{ animationDelay: `${i * 70}ms` }}
                     >
                       <button
                         type="button"
-                        onClick={() => setPrompt(lot.prompt)}
+                        onClick={() => {
+                          setPrompt(lot.prompt);
+                          if (STYLES.some((s) => s.id === lot.style)) setStyleId(lot.style as ImageStyle);
+                        }}
                         aria-label={t("reuse")}
                         className="block w-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                       >
@@ -352,18 +380,30 @@ export default function AiChatPage() {
                       </button>
                       <figcaption className="space-y-2 p-2">
                         <p className="line-clamp-2 min-h-10 text-xs text-muted-foreground">{lot.prompt}</p>
-                        <div className="flex gap-2">
+                        {lot.style && lot.style !== "auto" && STYLES.some((s) => s.id === lot.style) && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "size-2.5 rounded-full bg-gradient-to-br",
+                                STYLES.find((s) => s.id === lot.style)?.tone,
+                              )}
+                            />
+                            {t(`styles.${lot.style}`)}
+                          </span>
+                        )}
+                        <div className="flex min-w-0 gap-2">
                           <Button
-                            className="min-h-11 flex-1"
+                            className="min-h-11 min-w-0 flex-1 shrink px-2"
                             size="sm"
                             variant="outline"
                             disabled={openInStudio.isPending}
                             onClick={() =>
-                              openInStudio.mutate({ imageUrl: image.url, idea: lot.prompt, turnFormatId: formatId })
+                              openInStudio.mutate({ image, idea: lot.prompt, turnFormatId: formatId })
                             }
                           >
-                            {t("openStudio")}
-                            <ArrowRight />
+                            <span className="truncate">{t("openStudio")}</span>
+                            <ArrowRight className="shrink-0" />
                           </Button>
                           <a
                             href={image.downloadUrl ?? image.url}
@@ -379,6 +419,22 @@ export default function AiChatPage() {
                     </figure>
                   ))}
               </div>
+              {historyShown < 24 &&
+                (history.flatMap((lot) => lot.images).length > historyShown ||
+                  history.length >= historyShown) && (
+                  <div className="mt-4 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 rounded-full border-amber-500/50 bg-amber-50 px-5 text-amber-800 transition duration-300 hover:-translate-y-0.5 hover:bg-amber-100 motion-reduce:transition-none dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                      disabled={historyFetching}
+                      onClick={() => setHistoryShown((shown) => Math.min(24, shown + 8))}
+                    >
+                      {historyFetching ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : null}
+                      {t("historyMore")}
+                    </Button>
+                  </div>
+                )}
             </section>
           )}
 
@@ -411,7 +467,9 @@ export default function AiChatPage() {
                 <div className="max-w-[85%] rounded-3xl rounded-br-md bg-primary px-4 py-3 text-primary-foreground shadow-md shadow-primary/20 sm:max-w-[75%]">
                   <p className="sr-only">{t("you")}</p>
                   <p className="text-sm whitespace-pre-wrap">{turn.idea}</p>
-                  <p className="mt-1 text-xs opacity-80">{formatLabel(turn.formatId)}</p>
+                  <p className="mt-1 text-xs opacity-80">
+                    {formatLabel(turn.formatId)} · {t(`styles.${turn.style}`)}
+                  </p>
                 </div>
               </div>
 
@@ -473,7 +531,7 @@ export default function AiChatPage() {
                         variant="outline"
                         size="sm"
                         className="ml-auto min-h-11 rounded-full"
-                        onClick={() => void startTurn(turn.idea, turn.formatId)}
+                        onClick={() => void startTurn(turn.idea, turn.formatId, turn.style)}
                       >
                         <RefreshCw aria-hidden="true" />
                         {t("again")}
@@ -491,7 +549,7 @@ export default function AiChatPage() {
                           variant="outline"
                           size="sm"
                           className="ml-auto min-h-11 rounded-full transition duration-300 hover:-translate-y-0.5 motion-reduce:transition-none"
-                          onClick={() => void startTurn(turn.idea, turn.formatId)}
+                          onClick={() => void startTurn(turn.idea, turn.formatId, turn.style)}
                         >
                           <RefreshCw aria-hidden="true" />
                           {t("again")}
@@ -505,7 +563,7 @@ export default function AiChatPage() {
                           {t("imagesNotConnected")}
                         </p>
                       )}
-                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
                         {turn.images.map((image, i) => imageCard(image, turn.idea, turn.formatId, i))}
                       </div>
                     </>
@@ -518,8 +576,11 @@ export default function AiChatPage() {
         </section>
       )}
 
+      <div aria-hidden="true" className="h-64 shrink-0 sm:h-56" />
+
       {/* Sélecteur de format compact, accessible au-dessus de la saisie dès
           que la conversation a commencé (les grands modèles servent avant). */}
+      <div className="sticky bottom-4 z-20 mt-auto">
       {turns.length > 0 && (
         <div
           className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -546,9 +607,32 @@ export default function AiChatPage() {
         </div>
       )}
 
+      {/* Style de l'image, choisi avant de générer (pastilles colorées). */}
+      <div
+        className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="group"
+        aria-label={t("styleLabel")}
+      >
+        {STYLES.map(({ id, tone }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setStyleId(id)}
+            aria-pressed={styleId === id}
+            className={cn(
+              "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+              styleId === id ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+            )}
+          >
+            <span aria-hidden="true" className={cn("size-4 rounded-full bg-gradient-to-br shadow-sm", tone)} />
+            {t(`styles.${id}`)}
+          </button>
+        ))}
+      </div>
+
       {/* Saisie épinglée en bas de l'écran, toujours visible. */}
       <form
-        className="marka-rise sticky bottom-4 z-20 mt-auto rounded-3xl border bg-card/90 p-3 shadow-lg ring-1 ring-primary/10 backdrop-blur transition duration-300 focus-within:shadow-xl focus-within:ring-2 focus-within:ring-primary/50 [animation-delay:400ms]"
+        className="marka-rise rounded-3xl border bg-card p-3 shadow-lg ring-1 ring-primary/10 transition duration-300 focus-within:shadow-xl focus-within:ring-2 focus-within:ring-primary/50 [animation-delay:400ms]"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -598,6 +682,7 @@ export default function AiChatPage() {
           </Button>
         </div>
       </form>
+      </div>
     </div>
   );
 }

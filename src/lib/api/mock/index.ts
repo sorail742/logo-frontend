@@ -1078,7 +1078,7 @@ export const mockClient: ApiClient = {
         provider: "mock",
         images: Array.from({ length: 4 }, (_, i) => {
           const url = `data:image/svg+xml;base64,${base64Utf8(renderArtwork({ style, palette, width, height, seed: seed + i * 7919 }))}`;
-          return { url, downloadUrl: url, width, height };
+          return { assetId: `mock-${job.id}-${i}`, url, downloadUrl: url, width, height };
         }),
       };
       save();
@@ -1595,18 +1595,27 @@ export const mockClient: ApiClient = {
       const { workspaceId: _w, input: _i, durationMs: _d, materialized: _m, willFail: _f, ...rest } = job;
       return rest;
     },
-    async recentImages(pid) {
+    async recentImages(pid, limit = 8) {
       return db()
         .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES" && j.status === "SUCCEEDED")
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 8)
+        .slice(0, Math.min(24, Math.max(1, limit)))
         .map((j) => ({
           id: j.id,
           prompt: typeof j.input?.prompt === "string" ? j.input.prompt : "",
+          style: typeof j.input?.style === "string" ? j.input.style : "auto",
           provider: j.provider ?? "mock",
           createdAt: j.createdAt,
           images: j.result?.images ?? [],
         }));
+    },
+    async imageContent(pid, assetId) {
+      const image = db()
+        .jobs.filter((j) => j.projectId === pid)
+        .flatMap((j) => j.result?.images ?? [])
+        .find((img) => img.assetId === assetId);
+      if (!image) throw problem(404, "Image introuvable");
+      return (await fetch(image.url)).blob();
     },
     async cancel(jid) {
       const job = db().jobs.find((j) => j.id === jid);

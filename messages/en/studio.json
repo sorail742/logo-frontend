@@ -855,7 +855,9 @@
     "background": "Background",
     "addedBackground": "Image set as background: editable like any layer.",
     "title": "AI Studio",
-    "body": "Generate an image, add it to the canvas, then edit it freely: size, position, text on top, filters."
+    "body": "Generate an image, add it to the canvas, then edit it freely: size, position, text on top, filters.",
+    "placeFailed": "The chosen image could not be placed on the canvas. Try again, or regenerate it here.",
+    "placeRetry": "Try placing the image again"
   },
   "photos": {
     "search": "Search photos",

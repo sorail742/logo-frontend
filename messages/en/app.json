@@ -317,12 +317,24 @@
     "canceled": "Generation canceled, your credits were refunded.",
     "cancelTooLate": "Generation is already running and can no longer be canceled.",
     "history": "Your generated images",
+      "historyMore": "Show more images",
     "reuse": "Reuse this idea",
     "download": "Download image",
     "freeLeft": "{count, plural, =0 {No free generation left today} one {# free generation today} other {# free generations today}}",
     "balance": "{count, plural, one {# credit} other {# credits}}",
     "you": "You",
     "formatLabel": "Design format",
+    "styleLabel": "Image style",
+    "styles": {
+      "auto": "Automatic",
+      "abstract": "Abstract",
+      "gradient": "Gradient",
+      "geometric": "Geometric",
+      "waves": "Waves",
+      "wax": "Wax",
+      "bogolan": "Bogolan",
+      "confetti": "Confetti"
+    },
     "imagesNotConnected": "Image generation is not connected on the server: these are demonstration proposals. Check AI_PROVIDER and the Cloudflare keys on Render."
   }
 }

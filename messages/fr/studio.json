@@ -855,7 +855,9 @@
     "background": "En fond",
     "addedBackground": "Image posée en fond : modifiable comme les autres calques.",
     "title": "Studio IA",
-    "body": "Générez une image, ajoutez-la au canevas, puis modifiez-la librement : taille, position, texte par-dessus, filtres."
+    "body": "Générez une image, ajoutez-la au canevas, puis modifiez-la librement : taille, position, texte par-dessus, filtres.",
+    "placeFailed": "L'image choisie n'a pas pu être posée sur le canevas. Réessayez, ou régénérez-la ici.",
+    "placeRetry": "Réessayer de poser l'image"
   },
   "photos": {
     "search": "Rechercher des photos",
