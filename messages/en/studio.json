@@ -5,8 +5,6 @@
     "lock": "Lock",
     "unlock": "Unlock",
     "delete": "Delete",
-    "group": "Group",
-    "ungroup": "Ungroup",
     "cropHint": "Drag to frame the photo · Enter or Esc to finish",
     "editText": "Text being edited",
     "rulers": "Rulers",
@@ -70,10 +68,6 @@
       "svg": "Logo or artwork"
     },
     "multiple": "{count} elements",
-    "group": "Group",
-    "groupButton": "Group",
-    "ungroupButton": "Ungroup",
-    "groupSelected": "Group of {count} elements",
     "lock": "Lock",
     "unlock": "Unlock",
     "icon": "Icon",
@@ -432,7 +426,6 @@
     "unlock": "Unlock",
     "show": "Show",
     "hide": "Hide",
-    "group": "Group",
     "zoomToSelection": "Zoom to this layer"
   },
   "check": {
@@ -514,35 +507,10 @@
     "qr": "QR code",
     "uploads": "Uploads",
     "layers": "Layers",
-    "history": "History",
     "check": "Check",
     "comments": "Comments",
-    "generate": "Generate",
+    "generate": "AI",
     "photos": "Photos"
-  },
-  "history": {
-    "title": "History",
-    "undo": "Undo",
-    "redo": "Redo",
-    "current": "Current state",
-    "empty": "No changes yet.",
-    "actions": {
-      "change": "Change",
-      "move": "Move",
-      "resize": "Resize",
-      "rotate": "Rotate",
-      "crop": "Crop",
-      "add": "Element added",
-      "remove": "Element deleted",
-      "duplicate": "Element duplicated",
-      "paste": "Element pasted",
-      "arrange": "Layer order",
-      "align": "Alignment",
-      "text": "Text edited",
-      "page": "Page changed",
-      "group": "Group created",
-      "ungroup": "Ungrouped"
-    }
   },
   "pages": {
     "label": "Pages",
@@ -721,8 +689,6 @@
       "redo": "Ctrl Shift Z",
       "clipboard": "Ctrl C / V / X",
       "duplicate": "Ctrl D",
-      "group": "Ctrl G",
-      "ungroup": "Ctrl Shift G",
       "selectAll": "Ctrl A",
       "delete": "Delete",
       "nudge": "← ↑ → ↓",
@@ -748,8 +714,6 @@
       "redo": "Redo",
       "clipboard": "Copy, paste, cut",
       "duplicate": "Duplicate",
-      "group": "Group selection",
-      "ungroup": "Ungroup selection",
       "selectAll": "Select all",
       "delete": "Delete",
       "nudge": "Move by 1 px",
@@ -818,7 +782,12 @@
     "deleted": "Design deleted",
     "deleteTitle": "Delete this design?",
     "deleteBody": "“{name}” will be permanently deleted.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "aiTitle": "Create with AI",
+    "aiBody": "Describe your visual: AI generates proposals, you place them on the canvas then edit everything, like Canva.",
+    "aiPlaceholder": "E.g. poster for our festival, in brand colors…",
+    "aiButton": "Generate",
+    "aiName": "AI creation"
   },
   "comments": {
     "sendHint": "Ctrl + Enter to send",
@@ -879,12 +848,14 @@
     "results": "Proposals",
     "add": "Add",
     "adding": "Adding…",
-    "added": "Image added",
+    "added": "Image added to the canvas: it is selected, edit it freely.",
     "result": "Proposal {index}",
     "failed": "Generation failed.",
     "demo": "Demo provider: generative visuals in your colors; the description mostly guides the style. An AI image provider can be plugged in without changing the editor.",
     "background": "Background",
-    "addedBackground": "Image set as page background"
+    "addedBackground": "Image set as background: editable like any layer.",
+    "title": "AI Studio",
+    "body": "Generate an image, add it to the canvas, then edit it freely: size, position, text on top, filters."
   },
   "photos": {
     "search": "Search photos",

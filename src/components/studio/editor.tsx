@@ -87,7 +87,10 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const canRedo = useStudio((s) => s.future.length > 0);
 
   // Petits écrans : le panneau d'outils s'ouvre en surimpression, fermé au départ.
-  const [panel, setPanel] = useState<PanelId | null>(() => (typeof window !== "undefined" && window.innerWidth < 768 ? null : "templates"));
+  const [panel, setPanel] = useState<PanelId | null>(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("panneau") === "ia") return "generate";
+    return typeof window !== "undefined" && window.innerWidth < 768 ? null : "templates";
+  });
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const [dialog, setDialog] = useState<"export" | "resize" | "variations" | "help" | null>(null);
   /** Diapositive de départ du mode présentation (null : fermé). */
@@ -418,8 +421,6 @@ const SHORTCUTS = [
   "redo",
   "clipboard",
   "duplicate",
-  "group",
-  "ungroup",
   "selectAll",
   "delete",
   "nudge",

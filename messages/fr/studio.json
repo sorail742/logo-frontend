@@ -5,8 +5,6 @@
     "lock": "Verrouiller",
     "unlock": "Déverrouiller",
     "delete": "Supprimer",
-    "group": "Grouper",
-    "ungroup": "Dégrouper",
     "cropHint": "Glissez pour cadrer la photo · Entrée ou Échap pour terminer",
     "editText": "Texte en cours de modification",
     "rulers": "Règles",
@@ -70,10 +68,6 @@
       "svg": "Logo ou illustration"
     },
     "multiple": "{count} éléments",
-    "group": "Groupe",
-    "groupButton": "Grouper",
-    "ungroupButton": "Dégrouper",
-    "groupSelected": "Groupe de {count} éléments",
     "lock": "Verrouiller",
     "unlock": "Déverrouiller",
     "icon": "Icône",
@@ -432,7 +426,6 @@
     "unlock": "Déverrouiller",
     "show": "Afficher",
     "hide": "Masquer",
-    "group": "Groupe",
     "zoomToSelection": "Zoom sur ce calque"
   },
   "check": {
@@ -514,35 +507,10 @@
     "qr": "QR code",
     "uploads": "Importer",
     "layers": "Calques",
-    "history": "Historique",
     "check": "Vérifier",
     "comments": "Avis",
-    "generate": "Générer",
+    "generate": "IA",
     "photos": "Photos"
-  },
-  "history": {
-    "title": "Historique",
-    "undo": "Annuler",
-    "redo": "Rétablir",
-    "current": "État actuel",
-    "empty": "Aucune modification pour l'instant.",
-    "actions": {
-      "change": "Modification",
-      "move": "Déplacement",
-      "resize": "Redimensionnement",
-      "rotate": "Rotation",
-      "crop": "Recadrage",
-      "add": "Élément ajouté",
-      "remove": "Élément supprimé",
-      "duplicate": "Élément dupliqué",
-      "paste": "Élément collé",
-      "arrange": "Ordre des calques",
-      "align": "Alignement",
-      "text": "Texte modifié",
-      "page": "Page modifiée",
-      "group": "Groupe créé",
-      "ungroup": "Groupe dissous"
-    }
   },
   "pages": {
     "label": "Pages",
@@ -721,8 +689,6 @@
       "redo": "Ctrl Maj Z",
       "clipboard": "Ctrl C / V / X",
       "duplicate": "Ctrl D",
-      "group": "Ctrl G",
-      "ungroup": "Ctrl Maj G",
       "selectAll": "Ctrl A",
       "delete": "Suppr",
       "nudge": "← ↑ → ↓",
@@ -748,8 +714,6 @@
       "redo": "Rétablir",
       "clipboard": "Copier, coller, couper",
       "duplicate": "Dupliquer",
-      "group": "Grouper la sélection",
-      "ungroup": "Dégrouper la sélection",
       "selectAll": "Tout sélectionner",
       "delete": "Supprimer",
       "nudge": "Déplacer de 1 px",
@@ -818,7 +782,12 @@
     "deleted": "Création supprimée",
     "deleteTitle": "Supprimer cette création ?",
     "deleteBody": "« {name} » sera supprimée définitivement.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "aiTitle": "Créer avec l'IA",
+    "aiBody": "Décrivez votre visuel : l'IA génère des propositions, vous les posez sur le canevas puis vous modifiez tout, comme sur Canva.",
+    "aiPlaceholder": "Ex. : affiche pour notre festival, couleurs de la marque…",
+    "aiButton": "Générer",
+    "aiName": "Création IA"
   },
   "comments": {
     "sendHint": "Ctrl + Entrée pour envoyer",
@@ -879,12 +848,14 @@
     "results": "Propositions",
     "add": "Ajouter",
     "adding": "Ajout…",
-    "added": "Image ajoutée",
+    "added": "Image ajoutée au canevas : elle est sélectionnée, modifiez-la librement.",
     "result": "Proposition {index}",
     "failed": "La génération n'a pas abouti.",
     "demo": "Fournisseur de démonstration : visuels génératifs à vos couleurs, la description guide surtout le style. Un fournisseur d'images IA pourra être branché sans changer l'éditeur.",
     "background": "En fond",
-    "addedBackground": "Image posée en fond de page"
+    "addedBackground": "Image posée en fond : modifiable comme les autres calques.",
+    "title": "Studio IA",
+    "body": "Générez une image, ajoutez-la au canevas, puis modifiez-la librement : taille, position, texte par-dessus, filtres."
   },
   "photos": {
     "search": "Rechercher des photos",
