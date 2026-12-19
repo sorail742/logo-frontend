@@ -37,7 +37,7 @@ export function useJob(
     const poll = setInterval(async () => {
       try {
         const job = await api.jobs.get(jobId);
-        handle({ jobId, status: job.status, progress: job.progress, error: job.error });
+        handle({ jobId, status: job.status, progress: job.progress, error: job.error, provider: job.provider });
       } catch {
         // Nouvelle tentative au prochain intervalle
       }

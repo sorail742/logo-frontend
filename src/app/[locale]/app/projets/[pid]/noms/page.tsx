@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { ButtonLink } from "@/components/common/button-link";
 import { CreditCost } from "@/components/common/credit-cost";
 import { EmptyState } from "@/components/common/empty-state";
+import { AiProviderBadge } from "@/components/common/ai-provider-badge";
 import { JobProgress } from "@/components/common/job-progress";
 import { PageHeader } from "@/components/common/page-header";
 import { AvailabilityResults, NameCard } from "@/components/names/name-card";
@@ -168,6 +169,7 @@ export default function NamesPage() {
             </div>
           </div>
           <JobProgress event={job.event} running={job.running} />
+          <AiProviderBadge provider={job.event?.provider} />
         </div>
       )}
 

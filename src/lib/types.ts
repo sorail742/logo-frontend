@@ -302,6 +302,8 @@ export interface GenerationJob {
   status: JobStatus;
   progress: number;
   costCredits: number;
+  /** Fournisseur IA ayant produit le résultat (groq, cloudflare-flux, mock…). */
+  provider?: string | null;
   error: string | null;
   /** Sortie d'une tâche d'export : lien signé de l'archive tant qu'elle est conservée. */
   result?: {
@@ -325,6 +327,7 @@ export interface JobEvent {
   status: JobStatus;
   progress: number;
   error?: string | null;
+  provider?: string | null;
 }
 
 export interface Plan {

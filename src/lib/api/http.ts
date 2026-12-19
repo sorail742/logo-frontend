@@ -70,12 +70,25 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const token = tokenStore.get();
   if (token && options.auth !== false) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(`${BASE_URL}${path}`, {
-    method: options.method ?? "GET",
-    headers,
-    credentials: "include",
-    body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      credentials: "include",
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
+      // L'API gratuite s'endort entre deux visites : laisser le temps du réveil,
+      // mais ne jamais laisser l'écran tourner sans fin.
+      signal: AbortSignal.timeout(75_000),
+    });
+  } catch {
+    throw problem(
+      0,
+      "Serveur injoignable",
+      "NETWORK",
+      "Le serveur met trop de temps à répondre ou est injoignable. Réessayez dans un instant.",
+    );
+  }
 
   if (response.status === 401 && options.auth !== false && options.retry !== false) {
     const session = await refreshSession();

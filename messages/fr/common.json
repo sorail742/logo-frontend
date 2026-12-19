@@ -97,5 +97,7 @@
     "serif": "Avec empattement",
     "display": "Affichage",
     "script": "Manuscrite"
-  }
+  },
+  "aiReal": "Généré par IA",
+  "aiDemo": "Démonstration — IA non connectée ou quota épuisé"
 }
