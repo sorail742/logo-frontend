@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import { ArrowRight, Check, LayoutTemplate, Package, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Globe, LayoutTemplate, Mail, Package, Plus, Shapes, Sparkles, Type } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ButtonLink } from "@/components/common/button-link";
 import { NativeSelect } from "@/components/common/native-select";
@@ -72,7 +72,12 @@ export default function ProjectOverviewPage() {
               {spec ? (
                 <LogoPreview spec={spec} className="aspect-[2/1] w-full max-w-sm bg-transparent" />
               ) : (
-                <span className="text-sm text-muted-foreground">{t("app.overview.noLogo")}</span>
+                <span className="grid justify-items-center gap-3 text-center">
+                  <span className="flex size-24 items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-primary to-emerald-700 text-4xl font-bold text-primary-foreground shadow-lg shadow-primary/25" aria-hidden="true">
+                    {name.trim().charAt(0).toUpperCase() || "M"}
+                  </span>
+                  <span className="text-sm text-muted-foreground">{t("app.overview.logoSoon")}</span>
+                </span>
               )}
             </div>
             <div className="grid content-start gap-5 p-6">
@@ -124,6 +129,31 @@ export default function ProjectOverviewPage() {
           </div>
         </section>
 
+        {/* Création rapide, façon page d'accueil Canva */}
+        <section aria-label={t("app.overview.quickTitle")}>
+          <h2 className="mb-3 text-base font-semibold tracking-tight">{t("app.overview.quickTitle")}</h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {[
+              { href: "noms", label: t("app.overview.quickNames"), Icon: Type, cls: "from-emerald-600 to-teal-500" },
+              { href: "logos", label: t("app.overview.quickLogos"), Icon: Shapes, cls: "from-amber-500 to-orange-500" },
+              { href: "signatures", label: t("app.overview.quickSignatures"), Icon: Mail, cls: "from-sky-600 to-cyan-500" },
+              { href: "studio", label: t("app.overview.quickStudio"), Icon: LayoutTemplate, cls: "from-violet-600 to-fuchsia-500" },
+              { href: "site", label: t("app.overview.quickSite"), Icon: Globe, cls: "from-rose-600 to-pink-500" },
+            ].map(({ href, label, Icon, cls }) => (
+              <Link
+                key={href}
+                href={`/app/projets/${pid}/${href}`}
+                className="group grid gap-3 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              >
+                <span className={cn("flex size-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm", cls)}>
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <span className="text-sm leading-snug font-medium">{label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {/* Avancement */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
@@ -131,6 +161,12 @@ export default function ProjectOverviewPage() {
             <span className="text-sm text-muted-foreground">{t("app.overview.stepsDone", { done, total: steps.length })}</span>
           </CardHeader>
           <CardContent className="grid gap-5">
+            <div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round((done / steps.length) * 100)} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(done / steps.length) * 100}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">{t("app.overview.progressPct", { pct: Math.round((done / steps.length) * 100) })}</p>
+            </div>
             <ol className="flex flex-wrap gap-2">
               {steps.map((step, i) => {
                 const ok = project.progress[step.key];

@@ -17,7 +17,8 @@
     "buyCredits": "Acheter des crédits",
     "readOnly": "Vous êtes Lecteur dans cet espace : la génération et l'édition sont désactivées.",
     "creditsCard": "Crédits disponibles",
-    "topUp": "Recharger"
+    "topUp": "Recharger",
+    "freeQuota": "Quota gratuit chaque jour pour générer"
   },
   "dashboard": {
     "title": "Mes projets",
@@ -117,7 +118,15 @@
     "seeAll": "Tout voir",
     "brand": "Votre marque",
     "headingFont": "Titres",
-    "bodyFont": "Textes"
+    "bodyFont": "Textes",
+    "quickTitle": "Créer avec l'IA",
+    "quickNames": "Générer un nom",
+    "quickLogos": "Générer un logo",
+    "quickSignatures": "Signatures",
+    "quickStudio": "Flyer et visuels",
+    "quickSite": "Site web",
+    "logoSoon": "Votre logo apparaîtra ici",
+    "progressPct": "{pct} % de la marque construite"
   },
   "brief": {
     "title": "Brief",
@@ -141,7 +150,14 @@
     "tone": "Ton souhaité",
     "tonePlaceholder": "Ex. engagé, sérieux, chaleureux",
     "saved": "Brief enregistré",
-    "saveAndContinue": "Enregistrer et générer des noms"
+    "saveAndContinue": "Enregistrer et générer des noms",
+    "section1": "Votre structure",
+    "section1Body": "Qui vous êtes et ce que vous faites.",
+    "section2": "Public et valeurs",
+    "section2Body": "Pour qui, et ce qui compte pour vous.",
+    "section3": "Le nom souhaité",
+    "section3Body": "Le style que l'IA doit viser.",
+    "completion": "Brief rempli à {pct} %"
   },
   "nameStyles": {
     "DESCRIPTIVE": "Descriptif",

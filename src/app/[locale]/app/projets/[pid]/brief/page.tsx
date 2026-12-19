@@ -59,6 +59,8 @@ function BriefForm() {
   const set = <K extends keyof Brief>(key: K, value: Brief[K]) => setBrief((current) => ({ ...current, [key]: value }));
   const toggle = <T extends string>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
   const readOnly = !can("content.edit");
+  const filled = [brief.sector.trim(), brief.mission.trim(), brief.values.length, brief.audience.trim(), brief.tone.trim(), brief.nameStyles.length].filter(Boolean).length;
+  const pct = Math.round((filled / 6) * 100);
 
   return (
     <form
@@ -72,9 +74,22 @@ function BriefForm() {
         <CardHeader>
           <CardTitle>{t("app.brief.title")}</CardTitle>
           <CardDescription>{t("app.brief.description")}</CardDescription>
+          <div className="mt-3">
+            <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-1.5 text-xs text-muted-foreground">{t("app.brief.completion", { pct })}</p>
+          </div>
         </CardHeader>
         <CardContent>
           <fieldset disabled={readOnly} className="grid gap-5 sm:grid-cols-2">
+            <div className="flex items-start gap-3 pt-2 sm:col-span-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">1</span>
+              <span>
+                <span className="block font-semibold tracking-tight">{t("app.brief.section1")}</span>
+                <span className="block text-sm text-muted-foreground">{t("app.brief.section1Body")}</span>
+              </span>
+            </div>
             <Field label={t("app.brief.entityType")} htmlFor="entityType">
               <NativeSelect id="entityType" value={entityType} onChange={(e) => setEntityType(e.target.value as EntityType)}>
                 {ENTITY_TYPES.map((type) => (
@@ -90,6 +105,13 @@ function BriefForm() {
             <Field label={t("app.brief.mission")} htmlFor="mission" hint={t("app.brief.missionCount", { count: brief.mission.length })} className="sm:col-span-2">
               <Textarea id="mission" value={brief.mission} maxLength={500} rows={3} onChange={(e) => set("mission", e.target.value)} placeholder={t("app.brief.missionPlaceholder")} />
             </Field>
+            <div className="flex items-start gap-3 pt-2 sm:col-span-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">2</span>
+              <span>
+                <span className="block font-semibold tracking-tight">{t("app.brief.section2")}</span>
+                <span className="block text-sm text-muted-foreground">{t("app.brief.section2Body")}</span>
+              </span>
+            </div>
             <Field label={t("app.brief.values")} htmlFor="values">
               <TagInput id="values" value={brief.values} onChange={(v) => set("values", v)} placeholder={t("app.brief.valuesPlaceholder")} />
             </Field>
@@ -110,6 +132,13 @@ function BriefForm() {
                 onChange={(e) => set("maxLength", e.target.value ? Number(e.target.value) : null)}
               />
             </Field>
+            <div className="flex items-start gap-3 pt-2 sm:col-span-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">3</span>
+              <span>
+                <span className="block font-semibold tracking-tight">{t("app.brief.section3")}</span>
+                <span className="block text-sm text-muted-foreground">{t("app.brief.section3Body")}</span>
+              </span>
+            </div>
             <fieldset className="grid gap-2 sm:col-span-2">
               <legend className="mb-1 text-sm font-medium">{t("app.brief.styles")}</legend>
               <div className="flex flex-wrap gap-2">
@@ -156,7 +185,7 @@ function BriefForm() {
         </CardContent>
       </Card>
       {!readOnly && (
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="sticky bottom-4 flex flex-wrap justify-end gap-2 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
           <Button type="button" variant="outline" size="lg" onClick={() => save.mutate(false)} disabled={save.isPending}>
             {t("common.actions.save")}
           </Button>

@@ -17,7 +17,8 @@
     "buyCredits": "Buy credits",
     "readOnly": "You are a Viewer in this workspace: generation and editing are disabled.",
     "creditsCard": "Available credits",
-    "topUp": "Top up"
+    "topUp": "Top up",
+    "freeQuota": "Free daily quota to generate"
   },
   "dashboard": {
     "title": "My projects",
@@ -117,7 +118,15 @@
     "seeAll": "See all",
     "brand": "Your brand",
     "headingFont": "Headings",
-    "bodyFont": "Body"
+    "bodyFont": "Body",
+    "quickTitle": "Create with AI",
+    "quickNames": "Generate a name",
+    "quickLogos": "Generate a logo",
+    "quickSignatures": "Signatures",
+    "quickStudio": "Flyers and visuals",
+    "quickSite": "Website",
+    "logoSoon": "Your logo will appear here",
+    "progressPct": "{pct}% of your brand built"
   },
   "brief": {
     "title": "Brief",
@@ -141,7 +150,14 @@
     "tone": "Desired tone",
     "tonePlaceholder": "E.g. committed, serious, warm",
     "saved": "Brief saved",
-    "saveAndContinue": "Save and generate names"
+    "saveAndContinue": "Save and generate names",
+    "section1": "Your organisation",
+    "section1Body": "Who you are and what you do.",
+    "section2": "Audience and values",
+    "section2Body": "Who it is for, and what matters to you.",
+    "section3": "The name you want",
+    "section3Body": "The style the AI should aim for.",
+    "completion": "Brief {pct}% complete"
   },
   "nameStyles": {
     "DESCRIPTIVE": "Descriptive",
