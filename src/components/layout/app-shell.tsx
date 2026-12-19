@@ -167,6 +167,7 @@ function SidebarCredits({ onNavigate }: Readonly<{ onNavigate?: () => void }>) {
         {t("creditsCard")}
       </p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{data ? data.balance : "…"}</p>
+      {data?.balance === 0 && <p className="mt-1 text-xs text-muted-foreground">{t("freeQuota")}</p>}
       <Link href="/app/facturation" onClick={onNavigate} className="mt-2 inline-flex text-xs font-medium text-primary hover:underline">
         {t("topUp")} →
       </Link>
