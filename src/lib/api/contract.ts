@@ -369,6 +369,10 @@ export interface ApiClient {
     recentImages(pid: string, limit?: number): Promise<RecentImageJob[]>;
     /** Octets d'une image générée via l'API authentifiée (jamais de fetch d'URL signée : CORS). */
     imageContent(pid: string, assetId: string): Promise<Blob>;
+    /** Supprime une image générée du projet (historique et propositions). */
+    deleteImage(pid: string, assetId: string): Promise<{ id: string; deleted: true }>;
+    /** Étoile persistée sur une image générée (favoris de l'historique). */
+    setFavorite(pid: string, assetId: string, favorite: boolean): Promise<{ id: string; favorite: boolean }>;
     /** Abonnement au flux SSE de la tâche ; renvoie une fonction de désabonnement. */
     subscribe(jid: string, onEvent: (event: JobEvent) => void): () => void;
   };

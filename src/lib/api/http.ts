@@ -383,6 +383,9 @@ export const httpClient: ApiClient = {
     recentImages: (pid, limit) => get(`/projects/${pid}/jobs/recent-images${limit ? `?limit=${limit}` : ""}`),
     imageContent: (pid, assetId) =>
       request<Blob>(`/projects/${pid}/jobs/images/${assetId}/content`, { blob: true }),
+    deleteImage: (pid, assetId) => del(`/projects/${pid}/jobs/images/${assetId}`),
+    setFavorite: (pid, assetId, favorite) =>
+      post(`/projects/${pid}/jobs/images/${assetId}/favorite`, { favorite }),
     subscribe: (jid, onEvent) => subscribeSse(`/jobs/${jid}/events`, onEvent),
   },
 
