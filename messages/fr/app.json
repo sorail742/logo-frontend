@@ -295,6 +295,15 @@
       "poster": "Affiche",
       "card": "Carte de visite",
       "cover": "Couverture Facebook"
-    }
+    },
+    "ideasTitle": "Idées pour démarrer",
+    "recent": "Vos dernières créations",
+    "ideas": [
+      "Affiche pour un concert à Conakry, couleurs vives",
+      "Flyer pour un restaurant, plats africains",
+      "Story pour une boutique de mode",
+      "Logo moderne pour une startup tech",
+      "Invitation de mariage élégante dorée"
+    ]
   }
 }

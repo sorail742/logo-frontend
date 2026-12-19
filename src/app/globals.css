@@ -162,3 +162,13 @@
     display: none !important;
   }
 }
+
+@keyframes marka-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes marka-float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
+@keyframes marka-aurora { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(40px,-30px) scale(1.15); } 66% { transform: translate(-30px,20px) scale(0.95); } }
+@keyframes marka-shine { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+.marka-rise { animation: marka-rise .7s cubic-bezier(.22,1,.36,1) both; }
+.marka-float { animation: marka-float 4s ease-in-out infinite; }
+.marka-aurora { animation: marka-aurora 14s ease-in-out infinite; }
+.marka-shine { background-size: 200% auto; animation: marka-shine 5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .marka-rise,.marka-float,.marka-aurora,.marka-shine { animation: none; } }

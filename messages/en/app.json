@@ -295,6 +295,15 @@
       "poster": "Poster",
       "card": "Business card",
       "cover": "Facebook cover"
-    }
+    },
+    "ideasTitle": "Ideas to get started",
+    "recent": "Your latest creations",
+    "ideas": [
+      "Poster for a concert in Conakry, vivid colors",
+      "Flyer for a restaurant, African dishes",
+      "Story for a fashion shop",
+      "Modern logo for a tech startup",
+      "Elegant golden wedding invitation"
+    ]
   }
 }
