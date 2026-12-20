@@ -380,7 +380,7 @@ export const httpClient: ApiClient = {
       return { ...job, progress: progressOf(job.status) };
     },
     cancel: (jid) => post(`/jobs/${jid}/cancel`),
-    recentImages: (pid, limit, sort, style, q, favorite, aspect, provider, period, withPalette, cost, withTitle, palette, withoutFavorite, withoutTitle, withoutPalette, withStyle, withoutStyle, multipleImages, singleImage, allFavorites, allTitled, partiallyFavorites, partiallyTitled, nonSquare, nonPortrait, nonLandscape, richPalette, simplePalette, detailedPrompt, concisePrompt, withoutPrompt, withPrompt, withAspect, withoutAspect, withDimensions, withoutDimensions, withDuration, withoutDuration, withProvider, withoutProvider, withSize, withoutSize, withFinishedAt, withoutFinishedAt, withStartedAt, withoutStartedAt, withCreatedAt, withoutCreatedAt, withCost) => {
+    recentImages: (pid, limit, sort, style, q, favorite, aspect, provider, period, withPalette, cost, withTitle, palette, withoutFavorite, withoutTitle, withoutPalette, withStyle, withoutStyle, multipleImages, singleImage, allFavorites, allTitled, partiallyFavorites, partiallyTitled, nonSquare, nonPortrait, nonLandscape, richPalette, simplePalette, detailedPrompt, concisePrompt, withoutPrompt, withPrompt, withAspect, withoutAspect, withDimensions, withoutDimensions, withDuration, withoutDuration, withProvider, withoutProvider, withSize, withoutSize, withFinishedAt, withoutFinishedAt, withStartedAt, withoutStartedAt, withCreatedAt, withoutCreatedAt, withCost, withoutCost, incoherentDates, coherentDates, withMimeType) => {
       const params = new URLSearchParams();
       if (limit) params.set("limit", String(limit));
       if (sort && sort !== "recent") params.set("sort", sort);
@@ -431,6 +431,10 @@ export const httpClient: ApiClient = {
       if (withCreatedAt) params.set("withCreatedAt", "true");
       if (withoutCreatedAt) params.set("withoutCreatedAt", "true");
       if (withCost) params.set("withCost", "true");
+      if (withoutCost) params.set("withoutCost", "true");
+      if (incoherentDates) params.set("incoherentDates", "true");
+      if (coherentDates) params.set("coherentDates", "true");
+      if (withMimeType) params.set("withMimeType", "true");
       const qs = params.toString();
       return get(`/projects/${pid}/jobs/recent-images${qs ? `?${qs}` : ""}`);
     },
