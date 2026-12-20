@@ -26,7 +26,7 @@ function AdminModerationContent() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const { data: items = [] } = useQuery({ queryKey: qk.admin("moderation"), queryFn: api.admin.moderation });
   const review = useMutation({
-    mutationFn: ({ id, decision }: { id: string; decision: "APPROVE" | "REJECT" }) => api.admin.review(id, decision, notes[id] ?? ""),
+    mutationFn: ({ id, decision }: { id: string; decision: "APPROVE" | "REJECT" }) => api.admin.review(id, decision, (notes[id] ?? "").trim().replace(/\s+/g, " ")),
     onSuccess: () => {
       toast.success(t("done"));
       queryClient.invalidateQueries({ queryKey: qk.admin("moderation") });

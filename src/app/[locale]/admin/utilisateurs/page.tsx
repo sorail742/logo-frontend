@@ -25,7 +25,7 @@ export default function AdminUsersPage() {
   const onError = useApiErrorToast();
   const role = useSessionStore((s) => s.user?.role);
   const [q, setQ] = useState("");
-  const query = useDeferredValue(q);
+  const query = useDeferredValue(q).trim().replace(/\s+/g, " ");
   const [workspaceId, setWorkspaceId] = useState("");
   const [delta, setDelta] = useState("");
   const [reason, setReason] = useState("");
@@ -48,7 +48,7 @@ export default function AdminUsersPage() {
   const refreshRequests = () => queryClient.invalidateQueries({ queryKey: qk.admin("credit-requests") });
   const adjust = useMutation({
     mutationFn: () => {
-      const input = { workspaceId: workspaceId.trim(), delta: Number(delta), reason };
+      const input = { workspaceId: workspaceId.trim(), delta: Number(delta), reason: reason.trim().replace(/\s+/g, " ") };
       return canAdjust ? api.admin.adjustCredits(input) : api.admin.requestCredits(input).then(() => undefined);
     },
     onSuccess: () => {
@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
               <Field label={t("reason")} htmlFor="adj-reason">
                 <Input id="adj-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
-              <Button type="submit" disabled={!workspaceId.trim() || !Number(delta) || reason.trim().length < 5 || adjust.isPending}>
+              <Button type="submit" disabled={!workspaceId.trim() || !Number(delta) || reason.trim().replace(/\s+/g, " ").length < 5 || adjust.isPending}>
                 {canAdjust ? t("adjust") : t("request")}
               </Button>
             </form>

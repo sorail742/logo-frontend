@@ -3,6 +3,7 @@ import { ApiError, problem, type ProblemDetails } from "./errors";
 import { tokenStore } from "./token";
 import { PLANS } from "@/lib/plans";
 import type { GenerationJob, JobEvent, JobStatus, Plan, Website, WebsiteMessage } from "@/lib/types";
+import type { ApparelTemplate, RulePreset } from "@/lib/apparel/types";
 
 // Client de l'API NestJS (/api/v1). Le jeton d'accès vit en mémoire ;
 // le jeton de rafraîchissement est un cookie httpOnly posé par l'API (§14.1).
@@ -160,6 +161,17 @@ function toPlan(plan: ApiPlan): Plan | null {
     maxMembers: plan.maxMembers,
   };
 }
+
+
+/** Libellé textile relu partout (support, taille, zone, préréglage) : blancs réduits comme côté serveur, anciens enregistrements compris. */
+const cleanLabel = (value: string) => value.trim().replace(/\s+/g, " ");
+
+const cleanTemplate = (tpl: ApparelTemplate): ApparelTemplate => ({
+  ...tpl,
+  name: cleanLabel(tpl.name),
+  sizes: tpl.sizes.map((size) => ({ ...size, label: cleanLabel(size.label) })),
+  zones: tpl.zones.map((zone) => ({ ...zone, label: cleanLabel(zone.label) })),
+});
 
 function qs(params: Record<string, string | number | boolean | undefined>) {
   const search = new URLSearchParams();
@@ -334,8 +346,11 @@ export const httpClient: ApiClient = {
   },
 
   apparel: {
-    templates: () => get("/apparel/templates"),
-    rulePresets: () => get("/apparel/rule-presets"),
+    templates: async () => (await get<ApparelTemplate[]>("/apparel/templates")).map(cleanTemplate),
+    rulePresets: async () => {
+      const data = await get<{ disclaimer: string; presets: RulePreset[] }>("/apparel/rule-presets");
+      return { ...data, presets: data.presets.map((preset) => ({ ...preset, name: cleanLabel(preset.name) })) };
+    },
     list: (pid) => get(`/projects/${pid}/apparel-designs`),
     create: (pid, input) => post(`/projects/${pid}/apparel-designs`, input),
     get: (did) => get(`/apparel-designs/${did}`),

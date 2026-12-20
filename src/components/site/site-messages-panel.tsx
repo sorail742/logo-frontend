@@ -51,27 +51,32 @@ export function SiteMessagesPanel({ website }: { website: Website }) {
   return (
     <div className="grid min-w-0 gap-3">
       {messages.map((message: WebsiteMessage) => {
-        const whatsapp = message.phone ? whatsappHref(message.phone) : null;
+        // Anciens messages possiblement stockés avec blancs multiples :
+        // affichage et liens normalisés comme côté serveur.
+        const name = message.name.trim().replace(/\s+/g, " ");
+        const email = message.email?.trim() || null;
+        const phone = message.phone?.trim().replace(/\s+/g, " ") || null;
+        const whatsapp = phone ? whatsappHref(phone) : null;
         return (
           <Card key={message.id} className={cn(!message.readAt && "border-primary/50")}>
             <CardContent className="grid gap-2 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
-                  {message.name} {!message.readAt && <Badge className="ml-1">{t("unread")}</Badge>}
+                  {name} {!message.readAt && <Badge className="ml-1">{t("unread")}</Badge>}
                 </p>
                 <time className="text-xs text-muted-foreground" dateTime={message.createdAt}>
                   {format.dateTime(new Date(message.createdAt), { dateStyle: "medium", timeStyle: "short" })}
                 </time>
               </div>
-              <p className="text-sm whitespace-pre-line">{message.message}</p>
+              <p className="text-sm whitespace-pre-line">{message.message.trim()}</p>
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {message.email && (
-                  <a className={linkClass} href={`mailto:${message.email}`}>
+                {email && (
+                  <a className={linkClass} href={`mailto:${email}`}>
                     <Mail className="size-3.5" aria-hidden="true" /> {t("reply")}
                   </a>
                 )}
-                {message.phone && (
-                  <a className={linkClass} href={`tel:${message.phone.replaceAll(/[^\d+]/g, "")}`}>
+                {phone && (
+                  <a className={linkClass} href={`tel:${phone.replaceAll(/[^\d+]/g, "")}`}>
                     <Phone className="size-3.5" aria-hidden="true" /> {t("call")}
                   </a>
                 )}

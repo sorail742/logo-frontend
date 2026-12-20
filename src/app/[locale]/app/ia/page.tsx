@@ -15,6 +15,8 @@ import {
   Maximize2,
   Image as ImageIcon,
   LayoutTemplate,
+  MessageSquarePlus,
+  PanelLeft,
   Pencil,
   Plus,
   Presentation,
@@ -217,6 +219,9 @@ export default function AiChatPage() {
   // Style et couleurs repliés par défaut : saisie épurée comme une
   // conversation, les choix restent accessibles en un toucher.
   const [optionsOpen, setOptionsOpen] = useState(false);
+  // Petite sidebar historique interne à l'écran IA (comme ChatGPT/Canva),
+  // repliable sur mobile ; la sidebar principale de l'app ne change pas.
+  const [historyOpen, setHistoryOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const { data: projects } = useQuery({
@@ -453,6 +458,44 @@ export default function AiChatPage() {
     endRef.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "end" });
   }, [lastTurn?.id, lastTurn?.status, lastTurn]);
 
+  const newChat = () => {
+    setTurns([]);
+    setPrompt("");
+    setOptionsOpen(false);
+    setHistoryOpen(false);
+  };
+
+  type HistoryLot = NonNullable<typeof history>[number];
+  const openConversation = (lot: HistoryLot) => {
+    if (STYLES.some((s) => s.id === lot.style)) setStyleId(lot.style as ImageStyle);
+    setFormatId(ASPECT_FORMAT[lotAspect(lot)]);
+    restorePalette(lot.palette);
+    setTurns([
+      {
+        id: lot.id,
+        idea: lot.prompt,
+        formatId: ASPECT_FORMAT[lotAspect(lot)],
+        style: STYLES.some((s) => s.id === lot.style) ? (lot.style as ImageStyle) : "auto",
+        palette: normalizePalette(lot.palette),
+        status: "done",
+        jobId: null,
+        images: lot.images.slice(0, 1),
+        provider: lot.provider ?? null,
+      },
+    ]);
+    setHistoryOpen(false);
+  };
+
+  const isToday = (iso?: string | null) => {
+    if (!iso || Number.isNaN(Date.parse(iso))) return false;
+    const d = new Date(iso);
+    const now = new Date();
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+  };
+  const conversationLots = (history ?? []).filter((lot) => lot.images.length > 0);
+  const todayLots = conversationLots.filter((lot) => isToday(lot.createdAt));
+  const olderLots = conversationLots.filter((lot) => !isToday(lot.createdAt));
+
   const submit = () => {
     // Même normalisation que le back : blancs réduits, idée relue = idée envoyée.
     const idea = prompt.trim().replace(/\s+/g, " ");
@@ -657,13 +700,100 @@ export default function AiChatPage() {
     </figure>
   );
 
+  const conversationItem = (lot: HistoryLot) => (
+    <div key={lot.id} className="group relative flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => openConversation(lot)}
+        aria-label={t("openConversation")}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+      >
+        {lot.images[0] && (
+          // eslint-disable-next-line @next/next/no-img-element -- miniature générée par l'API
+          <img src={lot.images[0].url} alt="" loading="lazy" className="size-9 shrink-0 rounded-lg object-cover" />
+        )}
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{lot.images[0]?.title || lot.prompt}</span>
+          {lot.createdAt && !Number.isNaN(Date.parse(lot.createdAt)) && (
+            <time dateTime={lot.createdAt} className="block text-xs text-muted-foreground">
+              {format.dateTime(new Date(lot.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+            </time>
+          )}
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-label={confirmingDeleteId === `lot-${lot.id}` ? t("deleteImageConfirm") : t("deleteConversation")}
+        className={cn(
+          "flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+          confirmingDeleteId === `lot-${lot.id}` ? "bg-red-600 text-white" : "text-muted-foreground hover:bg-muted hover:text-red-600",
+        )}
+        onClick={() => {
+          if (confirmingDeleteId !== `lot-${lot.id}`) {
+            setConfirmingDeleteId(`lot-${lot.id}`);
+            return;
+          }
+          lot.images.forEach((img) => img.assetId && deleteImage.mutate(img.assetId));
+          setTurns((prev) => prev.filter((turn) => turn.id !== lot.id));
+        }}
+      >
+        <Trash2 className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+
   return (
-    <div className="relative mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-4xl flex-col overflow-x-clip">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="marka-aurora absolute -top-24 left-1/4 size-96 rounded-full bg-emerald-300/30 blur-3xl dark:bg-emerald-500/15" />
-        <div className="marka-aurora absolute top-1/3 -right-16 size-80 rounded-full bg-amber-300/30 blur-3xl [animation-delay:-6s] dark:bg-amber-500/15" />
-        <div className="marka-aurora absolute -bottom-24 left-0 size-72 rounded-full bg-teal-300/25 blur-3xl [animation-delay:-10s] dark:bg-teal-500/10" />
-      </div>
+    <div className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-6xl gap-4 overflow-x-clip">
+      {/* Petite sidebar historique de l'IA, interne à cet écran. */}
+      <aside
+        aria-label={t("conversations")}
+        className={cn(
+          "w-64 shrink-0 flex-col gap-2 border-r pr-3",
+          historyOpen ? "flex" : "hidden",
+          "lg:flex",
+        )}
+      >
+        <Button type="button" variant="outline" className="min-h-11 justify-start rounded-full" onClick={newChat}>
+          <MessageSquarePlus aria-hidden="true" />
+          {t("newChat")}
+        </Button>
+        {turns.length > 0 && (
+          <p className="truncate rounded-xl bg-primary/10 px-3 py-2 text-sm font-medium" aria-current="true">
+            {t("currentChat")} · {turns[0].idea}
+          </p>
+        )}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+          {todayLots.length > 0 && (
+            <section>
+              <h2 className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("today")}</h2>
+              {todayLots.map(conversationItem)}
+            </section>
+          )}
+          {olderLots.length > 0 && (
+            <section>
+              <h2 className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("older")}</h2>
+              {olderLots.map(conversationItem)}
+            </section>
+          )}
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 pt-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((open) => !open)}
+            aria-expanded={historyOpen}
+            aria-label={historyOpen ? t("hideHistory") : t("showHistory")}
+            className="flex size-11 items-center justify-center rounded-full border bg-card shadow-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            <PanelLeft className="size-5" aria-hidden="true" />
+          </button>
+          <Button type="button" variant="outline" className="min-h-11 rounded-full" onClick={newChat}>
+            <MessageSquarePlus aria-hidden="true" />
+            {t("newChat")}
+          </Button>
+        </div>
 
       {turns.length === 0 ? (
         <>
@@ -951,35 +1081,12 @@ export default function AiChatPage() {
 
       <div aria-hidden="true" className="h-28 shrink-0 sm:h-24" />
 
-      {/* Sélecteur de format compact, accessible au-dessus de la saisie dès
-          que la conversation a commencé (les grands modèles servent avant). */}
-      <div className="sticky bottom-4 z-20 mt-auto rounded-3xl border bg-background/95 p-2 shadow-xl backdrop-blur">
-      {turns.length > 0 && (
-        <div
-          className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          role="group"
-          aria-label={t("formatLabel")}
-        >
-          {TEMPLATES.map(({ key, format, icon: Icon, tone }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFormatId(format)}
-              aria-pressed={formatId === format}
-              className={cn(
-                "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-                formatId === format ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
-              )}
-            >
-              <span className={cn("flex size-6 items-center justify-center rounded-lg bg-gradient-to-br text-white", tone)}>
-                <Icon className="size-3.5" aria-hidden="true" />
-              </span>
-              {t(`templates.${key}`)}
-            </button>
-          ))}
-        </div>
-      )}
-
+      {/* Conversation commencée : plus aucun sélecteur, seulement le fil et
+          la saisie, comme Canva/ChatGPT. Formats et style/couleurs vivent
+          sur l'écran d'accueil, avant la première demande. */}
+      <div className="sticky bottom-4 z-20 mt-auto rounded-3xl border bg-background p-2 shadow-xl">
+      {turns.length === 0 && (
+      <>
       <button
         type="button"
         onClick={() => setOptionsOpen((open) => !open)}
@@ -1072,6 +1179,9 @@ export default function AiChatPage() {
       </div>
 
         </>
+      )}
+
+      </>
       )}
 
       {/* Saisie épinglée en bas de l'écran, toujours visible. */}
@@ -1408,6 +1518,7 @@ export default function AiChatPage() {
           )}
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   );
 }

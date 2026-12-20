@@ -567,6 +567,15 @@
       "nuit": "Nuit",
       "custom": "Reprise"
     },
-    "doneComment": "Voici votre {format} pour « {idea} ». Vous pouvez le modifier dans le Studio pour ajuster le texte et les couleurs, le télécharger tel quel, ou me demander une autre proposition si vous voulez une variante."
+    "doneComment": "Voici votre {format} pour « {idea} », composé comme un vrai design : titre en accroche, hiérarchie claire, palette limitée et marges propres. Vous pouvez le modifier dans le Studio pour ajuster le texte et les couleurs, le télécharger tel quel, ou me demander une autre proposition si vous voulez une variante.",
+    "newChat": "Nouveau chat",
+    "conversations": "Historique des conversations",
+    "today": "Aujourd’hui",
+    "older": "Plus anciennes",
+    "openConversation": "Ouvrir cette conversation",
+    "deleteConversation": "Supprimer cette conversation",
+    "showHistory": "Afficher l’historique",
+    "hideHistory": "Masquer l’historique",
+    "currentChat": "Conversation en cours"
   }
 }
