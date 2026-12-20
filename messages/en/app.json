@@ -567,6 +567,15 @@
       "nuit": "Night",
       "custom": "Reused"
     },
-    "doneComment": "Here is your {format} for “{idea}”. You can edit it in the Studio to adjust text and colours, download it as is, or ask me for another proposal if you want a variant."
+    "doneComment": "Here is your {format} for “{idea}”, composed like a real design: headline first, clear hierarchy, limited palette and clean margins. You can edit it in the Studio to adjust text and colours, download it as is, or ask me for another proposal if you want a variant.",
+    "newChat": "New chat",
+    "conversations": "Conversation history",
+    "today": "Today",
+    "older": "Older",
+    "openConversation": "Open this conversation",
+    "deleteConversation": "Delete this conversation",
+    "showHistory": "Show history",
+    "hideHistory": "Hide history",
+    "currentChat": "Current conversation"
   }
 }

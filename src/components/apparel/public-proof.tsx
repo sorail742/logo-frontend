@@ -38,7 +38,7 @@ function Approval({
   const [approver, setApprover] = useState("");
   const [checked, setChecked] = useState(false);
   const approve = useMutation({
-    mutationFn: () => api.apparel.approveProof(token, approver.trim()),
+    mutationFn: () => api.apparel.approveProof(token, approver.trim().replace(/\s+/g, " ")),
     onSuccess: onApproved,
   });
 

@@ -37,7 +37,7 @@ export function RosterDialog({ onClose }: Readonly<{ onClose(): void }>) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const importRoster = useMutation({
-    mutationFn: () => api.apparel.importRoster(design.id, csv, name.trim() || undefined),
+    mutationFn: () => api.apparel.importRoster(design.id, csv, name.trim().replace(/\s+/g, " ") || undefined),
     onSuccess: ({ roster, summary: result }) => {
       setProblems([]);
       setSummary(result);

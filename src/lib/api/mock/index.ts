@@ -228,7 +228,11 @@ function parseRoster(csv: string): RosterEntry[] {
     const quantity = get("quantite") ? Number(get("quantite")) : 1;
     if (!get("nom")) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : nom manquant`);
     if (!Number.isInteger(quantity) || quantity < 1) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : quantité invalide`);
-    return { playerName: get("nom"), displayName: get("nom_imprime") || get("nom").toUpperCase(), number: get("numero") || null, size: get("taille").toUpperCase(), quantity, role: get("poste") || null };
+    // Blancs internes réduits comme côté serveur : le nom imprimé est relu
+    // sur le maillot et le BAT public.
+    const clean = (v: string) => v.trim().replace(/\s+/g, " ");
+    const playerName = clean(get("nom"));
+    return { playerName, displayName: clean(get("nom_imprime")) || playerName.toUpperCase(), number: get("numero") || null, size: clean(get("taille")).toUpperCase(), quantity, role: clean(get("poste")) || null };
   });
 }
 
@@ -1412,7 +1416,7 @@ export const mockClient: ApiClient = {
       const entries = parseRoster(csv);
       const issues = rosterIssues(entries, apparelTemplate(design.templateId).sizes.map((s) => s.label));
       if (issues.length) throw new ApiError({ status: 422, title: "Effectif non conforme", detail: issues[0]!.message, code: "UNPROCESSABLE", issues });
-      const rosterName = name?.trim() ?? "";
+      const rosterName = name?.trim().replace(/\s+/g, " ") ?? "";
       design.roster = { name: rosterName.length > 0 ? rosterName : "Effectif", entries };
       unlockApparel(design);
       saveApparel(apparelDesigns());
@@ -1456,8 +1460,9 @@ export const mockClient: ApiClient = {
         roster: design.roster ? { name: design.roster.name, entries: design.roster.entries.map(({ displayName, number, size, quantity }) => ({ displayName, number, size, quantity })) } : null,
       });
     },
-    async approveProof(token) {
+    async approveProof(token, approverName) {
       await wait();
+      if (approverName.trim().replace(/\s+/g, " ").length < 2) throw problem(400, "Nom du signataire trop court", "VALIDATION");
       const design = apparelDesigns().find((d) => d.proofToken === token);
       if (!design) throw problem(404, "BAT introuvable ou révoqué", "NOT_FOUND");
       if (design.status === "APPROVED") return { status: design.status, approvedAt: design.approvedAt };
@@ -2672,7 +2677,7 @@ export const mockClient: ApiClient = {
     },
     async users(q) {
       requirePlatform("SUPPORT");
-      const term = q?.toLowerCase() ?? "";
+      const term = q?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
       const data = db();
       return data.users
         .filter((u) => !term || u.fullName.toLowerCase().includes(term) || u.email.toLowerCase().includes(term))
@@ -2695,8 +2700,9 @@ export const mockClient: ApiClient = {
     },
     async adjustCredits({ workspaceId, delta, reason }) {
       requirePlatform("ADMIN");
-      if (!reason.trim()) throw problem(400, "Le motif est obligatoire", "VALIDATION");
-      writeLedger(workspaceId, delta, "ADMIN_ADJUSTMENT", reason);
+      const normalizedReason = reason.trim().replace(/\s+/g, " ");
+      if (normalizedReason.length < 5) throw problem(400, "Le motif est obligatoire", "VALIDATION");
+      writeLedger(workspaceId, delta, "ADMIN_ADJUSTMENT", normalizedReason);
       audit("credits.adjust", "Workspace", workspaceId);
       save();
     },
@@ -2705,13 +2711,14 @@ export const mockClient: ApiClient = {
       const data = db();
       const workspace = data.workspaces.find((w) => w.id === workspaceId);
       if (!workspace) throw problem(404, "Espace introuvable", "NOT_FOUND");
-      if (reason.trim().length < 5) throw problem(400, "Le motif est obligatoire", "VALIDATION");
+      const normalizedReason = reason.trim().replace(/\s+/g, " ");
+      if (normalizedReason.length < 5) throw problem(400, "Le motif est obligatoire", "VALIDATION");
       const request = {
         id: id("cr"),
         workspaceId,
         workspaceName: workspace.name,
         delta,
-        reason: reason.trim(),
+        reason: normalizedReason,
         status: "PENDING" as const,
         requestedBy: actor.fullName,
         requestedById: actor.id,
@@ -2739,7 +2746,7 @@ export const mockClient: ApiClient = {
       if (request.status !== "PENDING") throw problem(409, "Cette demande a déjà été traitée", "CONFLICT");
       if (request.requestedById === actor.id) throw problem(403, "Une demande est validée par un autre administrateur que son auteur", "FORBIDDEN");
       if (approve) writeLedger(request.workspaceId, request.delta, "ADMIN_ADJUSTMENT", `Demande du support validée : ${request.reason}`);
-      Object.assign(request, { status: approve ? "APPROVED" : "REJECTED", decidedBy: actor.fullName, decisionNote: note ?? null, decidedAt: now() });
+      Object.assign(request, { status: approve ? "APPROVED" : "REJECTED", decidedBy: actor.fullName, decisionNote: note?.trim().replace(/\s+/g, " ") || null, decidedAt: now() });
       audit(approve ? "credits.request.approve" : "credits.request.reject", "Workspace", request.workspaceId);
       save();
       const { requestedById: _requester, ...dto } = request;
