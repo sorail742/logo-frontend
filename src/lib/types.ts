@@ -317,6 +317,8 @@ export interface GenerationJob {
     provider?: string;
     /** Fournisseur de démonstration : visuels génératifs. */
     demo?: boolean;
+    /** Cause réelle du repli démonstration, quand le serveur la connaît. */
+    demoReason?: "not-configured" | "provider-quota" | "provider-error";
   } | null;
   createdAt: string;
   finishedAt: string | null;

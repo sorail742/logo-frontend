@@ -209,7 +209,7 @@ function WorkspaceContent() {
                     <option value="VIEWER">{tr("VIEWER")}</option>
                   </NativeSelect>
                 </Field>
-                <Button onClick={() => invite.mutate(false)} disabled={!/^\S+@\S+\.\S+$/.test(email) || invite.isPending}>
+                <Button onClick={() => invite.mutate(false)} disabled={!/^\S+@\S+\.\S+$/.test(email.trim()) || invite.isPending}>
                   <Mail />
                   {t("inviteByEmail")}
                 </Button>

@@ -6,13 +6,28 @@ import { cn } from "@/lib/utils";
 
 /**
  * Origine d'un résultat de génération : IA réelle (Groq, Cloudflare) ou
- * démonstration (repli quand l'IA n'est pas connectée ou quota épuisé).
+ * démonstration, avec sa cause réelle quand le serveur la connaît.
  * Rien ne s'affiche tant que le fournisseur est inconnu.
  */
-export function AiProviderBadge({ provider }: { provider?: string | null }) {
+export function AiProviderBadge({
+  provider,
+  demoReason,
+}: {
+  provider?: string | null;
+  /** Cause réelle du repli démo : le badge la dit au lieu de deviner. */
+  demoReason?: "not-configured" | "provider-quota" | "provider-error" | null;
+}) {
   const t = useTranslations("common");
   if (!provider) return null;
   const demo = provider === "mock" || provider === "demo";
+  const demoLabel =
+    demoReason === "not-configured"
+      ? t("aiDemoNotConfigured")
+      : demoReason === "provider-quota"
+        ? t("aiDemoQuota")
+        : demoReason === "provider-error"
+          ? t("aiDemoError")
+          : t("aiDemo");
   return (
     <span
       className={cn(
@@ -23,7 +38,7 @@ export function AiProviderBadge({ provider }: { provider?: string | null }) {
       )}
     >
       {demo ? <FlaskConical className="size-3.5" /> : <Sparkles className="size-3.5" />}
-      {demo ? t("aiDemo") : t("aiReal")}
+      {demo ? demoLabel : t("aiReal")}
     </span>
   );
 }

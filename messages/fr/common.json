@@ -99,5 +99,8 @@
     "script": "Manuscrite"
   },
   "aiReal": "Généré par IA",
-  "aiDemo": "Démonstration — IA non connectée ou quota épuisé"
+  "aiDemo": "Démonstration",
+  "aiDemoNotConfigured": "Démonstration — IA non connectée côté serveur",
+  "aiDemoQuota": "Démonstration — quota du fournisseur d’images épuisé",
+  "aiDemoError": "Démonstration — le fournisseur d’images a refusé la demande"
 }
