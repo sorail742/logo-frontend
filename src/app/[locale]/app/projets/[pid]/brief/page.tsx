@@ -32,6 +32,28 @@ const EMPTY_BRIEF: Brief = {
   tone: "",
 };
 
+// Brief envoyé = brief relu : même normalisation que le serveur
+// (blancs réduits, listes sans vides ni doublons).
+const normalizeText = (value: string) => value.trim().replace(/\s+/g, " ");
+const normalizeTags = (values: string[]) => {
+  const seen = new Set<string>();
+  return values.map(normalizeText).filter((value) => {
+    if (value === "" || seen.has(value.toLowerCase())) return false;
+    seen.add(value.toLowerCase());
+    return true;
+  });
+};
+const normalizeBrief = (brief: Brief): Brief => ({
+  ...brief,
+  sector: normalizeText(brief.sector),
+  mission: normalizeText(brief.mission),
+  values: normalizeTags(brief.values),
+  audience: normalizeText(brief.audience),
+  mustInclude: normalizeTags(brief.mustInclude),
+  mustAvoid: normalizeTags(brief.mustAvoid),
+  tone: normalizeText(brief.tone),
+});
+
 function BriefForm() {
   const t = useTranslations();
   const router = useRouter();
@@ -45,7 +67,7 @@ function BriefForm() {
   const save = useMutation({
     mutationFn: async (goNext: boolean) => {
       if (project && entityType !== project.entityType) await api.projects.update(pid, { entityType });
-      const updated = await api.projects.saveBrief(pid, brief);
+      const updated = await api.projects.saveBrief(pid, normalizeBrief(brief));
       return { updated, goNext };
     },
     onSuccess: ({ updated, goNext }) => {

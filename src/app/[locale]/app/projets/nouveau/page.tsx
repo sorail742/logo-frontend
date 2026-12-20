@@ -45,12 +45,17 @@ export default function NewProjectPage() {
   const [existingName, setExistingName] = useState("");
 
   const create = useMutation({
-    mutationFn: () =>
-      api.projects.create(workspace!.id, {
-        title: title.trim() || existingName.trim() || t(`common.entityTypes.${entityType}`),
+    mutationFn: () => {
+      // Même normalisation que le serveur : le titre et le nom retenu relus
+      // sont exactement ceux envoyés (blancs internes réduits).
+      const clean = (value: string) => value.trim().replace(/\s+/g, " ");
+      const cleanName = clean(existingName);
+      return api.projects.create(workspace!.id, {
+        title: clean(title) || cleanName || t(`common.entityTypes.${entityType}`),
         entityType,
-        existingName: path === "hasName" ? existingName : undefined,
-      }),
+        existingName: path === "hasName" && cleanName ? cleanName : undefined,
+      });
+    },
     onSuccess: (project) => {
       toast.success(t("app.newProject.created"));
       queryClient.invalidateQueries({ queryKey: ["workspaces", workspace?.id, "projects"] });

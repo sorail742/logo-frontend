@@ -32,7 +32,7 @@ export function RegisterForm() {
 
   const onSubmit = form.handleSubmit(async ({ fullName, email, password }) => {
     try {
-      const session = await api.auth.register({ fullName, email, password });
+      const session = await api.auth.register({ fullName: fullName.trim().replace(/\s+/g, " "), email, password });
       setUser(session.user);
       toast.success(t("register.verifyNotice"));
       router.replace("/app/projets/nouveau");

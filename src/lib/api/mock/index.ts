@@ -62,6 +62,14 @@ const wait = (ms = 180) =>
   });
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** Couleur collée (« 0F766E », « #F59E0B ») : forme canonique #rrggbb, comme côté serveur. */
+const cleanHex = (value: string) => {
+  const color = value.trim().toLowerCase();
+  return /^[0-9a-f]{6}$/.test(color) ? `#${color}` : color;
+};
+const cleanPalette = (palette?: string[]) =>
+  palette ? [...new Set(palette.map(cleanHex))] : undefined;
+
 function currentUser() {
   const data = db();
   const user = data.users.find((u) => u.id === data.currentUserId);
@@ -607,8 +615,8 @@ export const mockClient: ApiClient = {
     },
     async verifyOtp(phone, code) {
       await wait();
-      if (code !== "123456") throw problem(400, "Code incorrect (en mode simulé : 123456)", "INVALID_OTP");
-      const user = db().users.find((u) => u.phone === phone.replace(/\s/g, "")) ?? db().users[0]!;
+      if (code.replace(/\s/g, "") !== "123456") throw problem(400, "Code incorrect (en mode simulé : 123456)", "INVALID_OTP");
+      const user = db().users.find((u) => u.phone === phone.replace(/[\s.()-]/g, "")) ?? db().users[0]!;
       return session(user.id);
     },
     async forgotPassword() {
@@ -624,7 +632,7 @@ export const mockClient: ApiClient = {
     },
     async verify2fa(code) {
       await wait();
-      if (!/^\d{6}$/.test(code)) throw problem(400, "Code à 6 chiffres attendu", "INVALID_TOTP");
+      if (!/^\d{6}$/.test(code.replace(/\s/g, ""))) throw problem(400, "Code à 6 chiffres attendu", "INVALID_TOTP");
       currentUser().totpEnabled = true;
       save();
       return { backupCodes: Array.from({ length: 8 }, () => randomString(8)) };
@@ -641,6 +649,17 @@ export const mockClient: ApiClient = {
       if (cleanPatch.fullName !== undefined) {
         cleanPatch.fullName = cleanPatch.fullName.trim().replace(/\s+/g, " ");
         if (cleanPatch.fullName.length < 2) throw problem(400, "Le nom est requis", "NAME_REQUIRED");
+      }
+      // Locale/pays normalisés comme côté serveur ; espaces seuls = champ absent (valeur conservée).
+      if (cleanPatch.locale !== undefined) {
+        const locale = cleanPatch.locale.trim().toLowerCase().split(/[-_]/)[0];
+        if (locale === "") delete cleanPatch.locale;
+        else cleanPatch.locale = locale;
+      }
+      if (cleanPatch.country !== undefined) {
+        const country = cleanPatch.country.trim().toUpperCase();
+        if (country === "") delete cleanPatch.country;
+        else cleanPatch.country = country;
       }
       Object.assign(currentUser(), cleanPatch);
       save();
@@ -774,7 +793,7 @@ export const mockClient: ApiClient = {
       await wait(120);
       // La corbeille relève de qui peut supprimer et restaurer : le propriétaire.
       requireRole(wid, filters.trash ? "OWNER" : "VIEWER");
-      const q = filters.q?.toLowerCase().trim();
+      const q = filters.q?.toLowerCase().trim().replace(/\s+/g, " ");
       return db()
         .projects.filter((p) => p.workspaceId === wid)
         .filter((p) => (filters.trash ? p.deletedAt && Date.now() - Date.parse(p.deletedAt) < 30 * 864e5 : !p.deletedAt))
@@ -979,7 +998,7 @@ export const mockClient: ApiClient = {
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
       const cost = input.engine === "IMAGE_VECTORIZE" ? CREDIT_COSTS.LOGOS_IMAGE_VECTORIZE : CREDIT_COSTS.LOGOS_SVG_COMPOSER;
-      return { jobId: startJob(project, "LOGOS", cost, { ...input }, key).id };
+      return { jobId: startJob(project, "LOGOS", cost, { ...input, palette: cleanPalette(input.palette) }, key).id };
     },
     async importLogo(pid, { palette }) {
       await wait();
@@ -987,7 +1006,7 @@ export const mockClient: ApiClient = {
       requireRole(project.workspaceId, "EDITOR");
       const data = db();
       const logoId = id("lg");
-      const [primary = "#111827", secondary = "#6b7280", text = "#111827"] = palette;
+      const [primary = "#111827", secondary = "#6b7280", text = "#111827"] = cleanPalette(palette) ?? [];
       data.logos.unshift({ id: logoId, projectId: pid, jobId: null, type: "ICON_TEXT", engine: "UPLOAD", style: "MODERN", isFavorite: true, isExclusive: false, createdAt: now() });
       data.logoVersions.push({
         id: id("lv"),
@@ -1134,7 +1153,7 @@ export const mockClient: ApiClient = {
       const height = ratio >= 1 ? Math.round(1200 / ratio) : 1200;
       // Même normalisation que le serveur : minuscules, doublons retirés ;
       // moins de 2 couleurs distinctes = palette par défaut.
-      const distinct = [...new Set((input.palette ?? []).map((c) => c.toLowerCase()))];
+      const distinct = cleanPalette(input.palette) ?? [];
       const palette = distinct.length >= 2 ? distinct : ["#0f6b5c", "#f2b705", "#14281d", "#f6fbf4"];
       const style = input.style === "auto" ? (styleFromPrompt(input.prompt) ?? "abstract") : input.style;
       const seed = hashSeed(`${input.prompt}|${input.style}|${palette.join()}`);
@@ -1361,7 +1380,7 @@ export const mockClient: ApiClient = {
         rulePresetId: preset?.id ?? null,
         name: input.name.trim().replace(/\s+/g, " "),
         technique: input.technique,
-        garmentColor: input.garmentColor,
+        garmentColor: cleanHex(input.garmentColor),
         status: "DRAFT",
         proofToken: null,
         approvedAt: null,
@@ -1391,7 +1410,7 @@ export const mockClient: ApiClient = {
       }
       if (patch.name !== undefined) { const n = patch.name.trim().replace(/\s+/g, " "); if (!n) throw problem(400, "Le nom est requis", "VALIDATION"); design.name = n; }
       if (patch.technique) design.technique = patch.technique;
-      if (patch.garmentColor) design.garmentColor = patch.garmentColor;
+      if (patch.garmentColor) design.garmentColor = cleanHex(patch.garmentColor);
       unlockApparel(design);
       saveApparel(apparelDesigns());
       return structuredClone(design);
@@ -1544,7 +1563,7 @@ export const mockClient: ApiClient = {
         site.content = structuredClone(input.content);
       }
       if (input.slug !== undefined && input.slug !== site.slug) {
-        const slug = input.slug.trim().toLowerCase();
+        const slug = input.slug.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
         if (!/^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/.test(slug) || ["admin", "api", "app", "site", "sites", "www", "aide", "support"].includes(slug)) {
           throw problem(400, "Adresse invalide : 3 à 48 lettres minuscules, chiffres ou tirets", "SLUG_INVALID");
         }

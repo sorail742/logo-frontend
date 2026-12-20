@@ -34,7 +34,7 @@ function ProfileForm() {
   const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
 
   const save = useMutation({
-    mutationFn: () => api.me.update({ fullName, locale, country }),
+    mutationFn: () => api.me.update({ fullName: fullName.trim().replace(/\s+/g, " "), locale, country }),
     onSuccess: (updated) => {
       setUser(updated);
       toast.success(t("saved"));

@@ -29,7 +29,10 @@ export default function DashboardPage() {
   const [q, setQ] = useState("");
   const [entityType, setEntityType] = useState<EntityType | "">("");
   const [status, setStatus] = useState<ProjectStatus | "">("");
-  const filters = { q: useDeferredValue(q), entityType, status };
+  // Titre stocké normalisé côté serveur : la recherche l'est aussi,
+  // sinon un copier-coller avec blancs multiples ne trouve rien.
+  const deferredQ = useDeferredValue(q).trim().replace(/\s+/g, " ");
+  const filters = { q: deferredQ, entityType, status };
 
   const { data: projects, isLoading } = useQuery({
     queryKey: qk.projects(workspace?.id ?? "none", filters),
@@ -55,7 +58,7 @@ export default function DashboardPage() {
     onError,
   });
 
-  const hasFilters = Boolean(q || entityType || status);
+  const hasFilters = Boolean(deferredQ || entityType || status);
   const user = useSessionStore((s) => s.user);
   const latest = projects?.[0];
   const quick: { key: string; href: string; icon: LucideIcon; tone: string; disabled?: boolean }[] = [
