@@ -61,7 +61,7 @@ export default function LogoEditorPage() {
   }, [undo, redo]);
 
   const save = useMutation({
-    mutationFn: () => api.logos.saveVersion(lid, { spec: spec!, label: label.trim() || undefined }),
+    mutationFn: () => api.logos.saveVersion(lid, { spec: spec!, label: label.trim().replace(/\s+/g, " ") || undefined }),
     onSuccess: (version) => {
       markSaved();
       setSaveOpen(false);

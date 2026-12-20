@@ -307,8 +307,8 @@
       "Logo moderne pour une startup tech",
       "Invitation de mariage élégante dorée"
     ],
-    "generating": "Je génère vos propositions…",
-    "results": "Vos propositions",
+    "generating": "Je génère votre design…",
+    "results": "Votre design",
     "openStudio": "Modifier",
     "openStudioFull": "Modifier dans le Studio",
     "again": "Autre proposition",
@@ -394,7 +394,7 @@
     "noPartiallyTitledImages": "Aucun lot partiellement renommé à afficher : nommez une partie des images d’un lot, ou affichez tout l’historique.",
     "noAllTitledImages": "Aucun lot entièrement renommé à afficher : nommez toutes les images d’un lot, ou affichez tout l’historique.",
     "noSingleImages": "Aucun lot avec une seule image à afficher : générez une image, ou affichez tout l’historique.",
-    "noStyleImages": "Aucune image dans ce style pour l’instant : générez-en une ou affichez tous les styles.",
+    "noStyleImages": "Aucune image générée avec un style précis pour l’instant : choisissez un style comme wax ou bogolan au-dessus de la saisie, puis créez.",
     "historyAspectLabel": "Filtrer l’historique par format",
     "allAspects": "Tous les formats",
     "noAspectImages": "Aucune image dans ce format pour l’instant : générez-en une ou affichez tous les formats.",
@@ -489,7 +489,6 @@
     "noPaletteImages": "Aucune image générée avec une palette de couleurs pour l’instant : choisissez une palette au-dessus de la saisie, puis créez.",
     "noTitledImages": "Aucune image renommée pour l’instant : ouvrez une image en plein écran, puis touchez le crayon pour lui donner un titre, par exemple « Affiche finale ».",
     "noNoPaletteImages": "Aucun lot sans palette à afficher : générez une image sans choisir de couleurs, ou affichez tout l’historique.",
-    "noStyleImages": "Aucune image générée avec un style précis pour l’instant : choisissez un style comme wax ou bogolan au-dessus de la saisie, puis créez.",
     "noNoTitleImages": "Aucun lot sans titre à afficher : générez une image ou affichez tout l’historique.",
     "historySearch": "Rechercher par titre ou idée…",
     "historySearchLabel": "Rechercher par titre ou idée dans l’historique des images",
@@ -567,6 +566,7 @@
       "terre": "Terre",
       "nuit": "Nuit",
       "custom": "Reprise"
-    }
+    },
+    "doneComment": "Voici votre {format} pour « {idea} ». Vous pouvez le modifier dans le Studio pour ajuster le texte et les couleurs, le télécharger tel quel, ou me demander une autre proposition si vous voulez une variante."
   }
 }

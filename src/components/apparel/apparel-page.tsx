@@ -76,7 +76,7 @@ function NewApparelDialog({
     mutationFn: () =>
       api.apparel.create(pid, {
         templateId,
-        name: (name.trim() || (template?.name ?? "Tenue")).slice(0, 120),
+        name: (name.trim().replace(/\s+/g, " ") || (template?.name ?? "Tenue")).slice(0, 120).trimEnd(),
         technique,
         garmentColor: color,
       }),

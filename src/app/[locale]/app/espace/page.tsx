@@ -99,7 +99,7 @@ function WorkspaceContent() {
     onError,
   });
   const destroy = useMutation({
-    mutationFn: () => api.workspaces.remove(wid, confirmName),
+    mutationFn: () => api.workspaces.remove(wid, confirmName.trim().replace(/\s+/g, " ")),
     onSuccess: () => {
       toast.success(t("deleted"));
       setConfirmName("");
@@ -111,7 +111,7 @@ function WorkspaceContent() {
   const soleOwner = isOwner && owners <= 1;
 
   const create = useMutation({
-    mutationFn: () => api.workspaces.create({ name: newName.trim() }),
+    mutationFn: () => api.workspaces.create({ name: newName.trim().replace(/\s+/g, " ") }),
     onSuccess: (created) => {
       toast.success(t("created"));
       setNewName("");

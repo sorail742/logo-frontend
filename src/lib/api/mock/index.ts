@@ -557,8 +557,10 @@ export const mockClient: ApiClient = {
   isAvailable: (feature) => feature !== "googleLogin" && feature !== "studioExport",
 
   auth: {
-    async register({ fullName, email, password }) {
+    async register({ fullName: rawName, email, password }) {
       await wait();
+      const fullName = rawName.trim().replace(/\s+/g, " ");
+      if (fullName.length < 2) throw problem(400, "Le nom est requis", "NAME_REQUIRED");
       const data = db();
       if (data.users.some((u) => u.email.toLowerCase() === email.toLowerCase())) throw problem(409, "Un compte existe déjà avec cet e-mail", "EMAIL_TAKEN");
       if (password.length < 8) throw problem(400, "Le mot de passe doit contenir au moins 8 caractères", "WEAK_PASSWORD");
@@ -629,7 +631,12 @@ export const mockClient: ApiClient = {
     },
     async update(patch) {
       await wait();
-      Object.assign(currentUser(), patch);
+      const cleanPatch = { ...patch };
+      if (cleanPatch.fullName !== undefined) {
+        cleanPatch.fullName = cleanPatch.fullName.trim().replace(/\s+/g, " ");
+        if (cleanPatch.fullName.length < 2) throw problem(400, "Le nom est requis", "NAME_REQUIRED");
+      }
+      Object.assign(currentUser(), cleanPatch);
       save();
       return toUser(currentUser());
     },
@@ -660,10 +667,12 @@ export const mockClient: ApiClient = {
         .filter(({ workspace }) => workspace && !workspace.deletedAt)
         .map(({ workspace, role }) => toWorkspace(workspace!, role));
     },
-    async create({ name }) {
+    async create({ name: rawName }) {
       await wait();
       const user = currentUser();
       const data = db();
+      const name = rawName.trim().replace(/\s+/g, " ");
+      if (name.length < 2) throw problem(400, "Le nom de l’espace est trop court", "VALIDATION");
       const workspace = { id: id("w"), name, slug: name.toLowerCase().replace(/\W+/g, "-"), kind: "ORGANIZATION" as const, creditBalance: 0, planCode: "FREE" as const, renewsAt: null };
       data.workspaces.push(workspace);
       data.memberships.push({ userId: user.id, workspaceId: workspace.id, role: "OWNER", joinedAt: now() });
@@ -673,7 +682,11 @@ export const mockClient: ApiClient = {
     async update(wid, { name, viewerDownloads }) {
       requireRole(wid, "OWNER");
       const workspace = db().workspaces.find((w) => w.id === wid)!;
-      if (name !== undefined) workspace.name = name;
+      if (name !== undefined) {
+        const cleanName = name.trim().replace(/\s+/g, " ");
+        if (cleanName.length < 2) throw problem(400, "Le nom de l’espace est trop court", "VALIDATION");
+        workspace.name = cleanName;
+      }
       if (viewerDownloads !== undefined) workspace.viewerDownloads = viewerDownloads;
       audit("workspace.update", "Workspace", wid);
       save();
@@ -685,7 +698,7 @@ export const mockClient: ApiClient = {
       const data = db();
       const workspace = data.workspaces.find((w) => w.id === wid)!;
       if (workspace.kind === "PERSONAL") throw problem(400, "L’espace personnel disparaît avec le compte", "VALIDATION");
-      if (confirm.trim() !== workspace.name) throw problem(400, "Saisissez le nom exact de l’espace pour confirmer", "VALIDATION");
+      if (confirm.trim().replace(/\s+/g, " ") !== workspace.name) throw problem(400, "Saisissez le nom exact de l’espace pour confirmer", "VALIDATION");
       workspace.deletedAt = now();
       for (const project of data.projects) if (project.workspaceId === wid && !project.deletedAt) project.deletedAt = now();
       data.invitations = data.invitations.filter((i) => i.workspaceId !== wid);
@@ -768,12 +781,15 @@ export const mockClient: ApiClient = {
       await wait();
       requireRole(wid, "EDITOR");
       const data = db();
-      const project: DbProject = { id: id("p"), workspaceId: wid, entityType, status: "DRAFT", title, chosenNameId: null, brief: null, createdAt: now(), updatedAt: now(), deletedAt: null };
+      const cleanTitle = title.trim().replace(/\s+/g, " ");
+      if (!cleanTitle) throw problem(400, "Le titre est requis", "VALIDATION");
+      const cleanName = existingName?.trim().replace(/\s+/g, " ");
+      const project: DbProject = { id: id("p"), workspaceId: wid, entityType, status: "DRAFT", title: cleanTitle, chosenNameId: null, brief: null, createdAt: now(), updatedAt: now(), deletedAt: null };
       data.projects.push(project);
-      if (existingName?.trim()) {
+      if (cleanName) {
         // Parcours « J'ai déjà un nom »
         const nameId = id("nm");
-        data.names.push({ id: nameId, projectId: project.id, jobId: null, value: existingName.trim(), acronym: null, meaning: "Nom saisi par l'utilisateur", style: "PROPER", pronunciation: null, score: null, isFavorite: true, isRejected: false, votes: {}, checks: [], createdAt: now() });
+        data.names.push({ id: nameId, projectId: project.id, jobId: null, value: cleanName, acronym: null, meaning: "Nom saisi par l'utilisateur", style: "PROPER", pronunciation: null, score: null, isFavorite: true, isRejected: false, votes: {}, checks: [], createdAt: now() });
         project.chosenNameId = nameId;
         project.status = "IN_PROGRESS";
       }
@@ -790,7 +806,12 @@ export const mockClient: ApiClient = {
     async update(pid, patch) {
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
-      Object.assign(project, patch, { updatedAt: now() });
+      const cleanPatch = { ...patch };
+      if (cleanPatch.title !== undefined) {
+        cleanPatch.title = cleanPatch.title.trim().replace(/\s+/g, " ");
+        if (!cleanPatch.title) throw problem(400, "Le titre est requis", "VALIDATION");
+      }
+      Object.assign(project, cleanPatch, { updatedAt: now() });
       save();
       return toProject(project);
     },
@@ -925,14 +946,18 @@ export const mockClient: ApiClient = {
     },
     async tryPublic(input) {
       await wait(700);
+      // Même normalisation que côté serveur : secteur d'espaces refusé.
+      const sector = input.sector.trim().replace(/\s+/g, " ");
+      if (sector === "") throw problem(400, "Le secteur est requis", "VALIDATION");
+      const keywords = [...new Map(input.keywords.map((k) => k.trim().replace(/\s+/g, " ")).filter(Boolean).map((k) => [k.toLowerCase(), k])).values()];
       const data = db();
       if (data.publicTries.day !== today()) data.publicTries = { day: today(), count: 0 };
       if (data.publicTries.count >= FREE_QUOTAS.publicTriesPerDay) throw problem(429, "Vous avez utilisé vos 3 essais du jour. Créez un compte gratuit pour continuer.", "TRY_LIMIT");
       data.publicTries.count += 1;
       save();
       const names = generateNames({
-        brief: { sector: input.sector, mission: "", values: input.keywords, audience: "", languages: ["fr"], nameStyles: [], maxLength: 16, mustInclude: input.keywords, mustAvoid: [], tone: "" },
-        title: input.sector,
+        brief: { sector, mission: "", values: keywords, audience: "", languages: ["fr"], nameStyles: [], maxLength: 16, mustInclude: keywords, mustAvoid: [], tone: "" },
+        title: sector,
         entityType: input.entityType,
         exclude: new Set(),
         seed: Date.now() % 100000,
@@ -999,7 +1024,7 @@ export const mockClient: ApiClient = {
       const logo = db().logos.find((l) => l.id === lid)!;
       requireRole(projectOr404(logo.projectId).workspaceId, "EDITOR");
       const number = latestVersion(lid).number + 1;
-      const version = { id: id("lv"), logoId: lid, number, label: label ?? null, spec, createdAt: now() };
+      const version = { id: id("lv"), logoId: lid, number, label: label?.trim().replace(/\s+/g, " ") || null, spec, createdAt: now() };
       db().logoVersions.push(version);
       logActivity(logo.projectId, `a enregistré la version ${number} d'un logo`);
       save();
@@ -1109,7 +1134,7 @@ export const mockClient: ApiClient = {
       job.result = {
         demo: true,
         provider: "mock",
-        images: Array.from({ length: 4 }, (_, i) => {
+        images: Array.from({ length: input.count ?? 4 }, (_, i) => {
           const url = `data:image/svg+xml;base64,${base64Utf8(renderArtwork({ style, palette, width, height, seed: seed + i * 7919 }))}`;
           return { assetId: `mock-${job.id}-${i}`, url, downloadUrl: url, width, height };
         }),
@@ -1316,12 +1341,13 @@ export const mockClient: ApiClient = {
       const template = apparelTemplate(input.templateId);
       const preset = input.rulePresetId ? MOCK_PRESETS.find((p) => p.id === input.rulePresetId) : null;
       if (input.rulePresetId && !preset) throw problem(404, "Préréglage introuvable", "NOT_FOUND");
+      if (!input.name.trim()) throw problem(400, "Le nom est requis", "VALIDATION");
       const design: ApparelDesign = {
         id: id("ad"),
         projectId: pid,
         templateId: template.id,
         rulePresetId: preset?.id ?? null,
-        name: input.name.trim(),
+        name: input.name.trim().replace(/\s+/g, " "),
         technique: input.technique,
         garmentColor: input.garmentColor,
         status: "DRAFT",
@@ -1351,7 +1377,7 @@ export const mockClient: ApiClient = {
         if (patch.rulePresetId && !preset) throw problem(404, "Préréglage introuvable", "NOT_FOUND");
         Object.assign(design, { rulePresetId: preset?.id ?? null, rulePreset: preset ?? null });
       }
-      if (patch.name) design.name = patch.name.trim();
+      if (patch.name !== undefined) { const n = patch.name.trim().replace(/\s+/g, " "); if (!n) throw problem(400, "Le nom est requis", "VALIDATION"); design.name = n; }
       if (patch.technique) design.technique = patch.technique;
       if (patch.garmentColor) design.garmentColor = patch.garmentColor;
       unlockApparel(design);
@@ -1567,7 +1593,7 @@ export const mockClient: ApiClient = {
       if (!match) throw problem(400, "Image JPEG, PNG ou WebP attendue", "BAD_REQUEST");
       const sizeBytes = Math.floor(((input.dataUrl.length - match[0].length) * 3) / 4);
       if (sizeBytes > 4 * 1024 * 1024) throw problem(400, "Image de 4 Mo au plus", "BAD_REQUEST");
-      const media = { id: id("media"), url: input.dataUrl, alt: input.alt?.trim() ?? "", mimeType: match[1]!, sizeBytes };
+      const media = { id: id("media"), url: input.dataUrl, alt: input.alt?.trim().replace(/\s+/g, " ") ?? "", mimeType: match[1]!, sizeBytes };
       site.media.push(media);
       saveMockSites(mockSites());
       return { id: media.id, url: media.url, alt: media.alt };
@@ -2437,6 +2463,7 @@ export const mockClient: ApiClient = {
       const user = currentUser();
       requireRole(projectOr404(pid).workspaceId, "VIEWER");
       const data = db();
+      if (!input.body.trim()) throw problem(400, "Le commentaire ne peut pas être vide");
       const parent = input.parentId ? data.comments.find((c) => c.id === input.parentId && c.projectId === pid && !c.parentId) : null;
       if (input.parentId && !parent) throw problem(400, "Ce fil de discussion n'existe pas sur cet élément");
       // Une réponse rouvre un fil résolu.

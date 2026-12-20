@@ -82,7 +82,7 @@ function useCommentActions() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: designCommentsKey(projectId, sdid) });
   const create = useMutation({
     mutationFn: (input: { body: string; anchor?: Comment["anchor"]; parentId?: string }) =>
-      api.comments.create(projectId, { targetType: "DESIGN", targetId: sdid, body: input.body, anchor: input.anchor ?? undefined, parentId: input.parentId }),
+      api.comments.create(projectId, { targetType: "DESIGN", targetId: sdid, body: input.body.trim(), anchor: input.anchor ?? undefined, parentId: input.parentId }),
     onSuccess: refresh,
     onError,
   });
