@@ -313,7 +313,7 @@ export interface GenerationJob {
     restricted?: boolean;
     expired?: boolean;
     /** Images du Studio (URL signées, ou data URL en mode simulé). */
-    images?: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number }[];
+    images?: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number; favorite?: boolean; title?: string | null; sizeBytes?: number | null; mimeType?: string | null }[];
     provider?: string;
     /** Fournisseur de démonstration : visuels génératifs. */
     demo?: boolean;
@@ -328,9 +328,115 @@ export interface RecentImageJob {
   prompt: string;
   /** Style choisi à la génération ("auto" si inconnu). */
   style?: string;
+  /** Format choisi à la génération ("square" si inconnu). */
+  aspect?: "square" | "portrait" | "landscape";
   provider?: string | null;
+  /** Couleurs utilisées à la génération (#rrggbb), pour les reprendre. */
+  palette?: string[];
+  /** Coût réel du lot en crédits (0 = quota gratuit, null/absent = inconnu). */
+  costCredits?: number | null;
+  /** Durée réelle de génération du lot, null/absent si inconnue. */
+  durationMs?: number | null;
   createdAt: string;
-  images: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number }[];
+  images: { assetId?: string; url: string; downloadUrl?: string; width: number; height: number; favorite?: boolean; title?: string | null; sizeBytes?: number | null; mimeType?: string | null }[];
+}
+
+/** Idée déjà générée dans le projet, proposée à relancer en un toucher. */
+export interface RecentPrompt {
+  prompt: string;
+  /** Style de la dernière génération ("auto" si inconnu). */
+  style: string;
+  /** Format de la dernière génération ("square" si inconnu). */
+  aspect: "square" | "portrait" | "landscape";
+  /** Couleurs de la dernière génération (#rrggbb), pour les reprendre. */
+  palette?: string[];
+  lastUsedAt: string;
+  /** Nombre de générations de cette idée. */
+  count: number;
+}
+
+/** Détail d'une image générée pour l'aperçu plein écran (URL fraîche, métadonnées assainies). */
+export interface ImageDetail {
+  id: string;
+  url: string;
+  downloadUrl: string;
+  prompt: string;
+  style: string;
+  aspect: "square" | "portrait" | "landscape";
+  palette: string[];
+  provider: string | null;
+  favorite: boolean;
+  /** Titre personnalisé donné par l'utilisateur, null sans titre. */
+  title: string | null;
+  width: number | null;
+  height: number | null;
+  sizeBytes: number | null;
+  /** Format réel du fichier (image/png, image/jpeg, image/webp), null si inconnu. */
+  mimeType: string | null;
+  createdAt: string;
+  /** Voisines dans le projet pour naviguer dans la visionneuse. */
+  olderAssetId: string | null;
+  newerAssetId: string | null;
+  /** Position depuis la plus récente (1 = dernière générée) et total réel. */
+  position: number;
+  total: number;
+  /** Images du même lot (miniatures de la visionneuse), URLs fraîches. */
+  batch: { id: string; url: string; favorite: boolean }[];
+  /** Coût réel du lot en crédits (0 = quota gratuit), null si inconnu. */
+  costCredits: number | null;
+  /** Durée réelle de génération du lot, null si inconnue. */
+  durationMs: number | null;
+}
+
+/** Compteurs réels du projet affichés dans le main IA (jamais estimés). */
+export interface ImageStats {
+  generations: number;
+  /** Générations réussies au quota gratuit (0 crédit). */
+  freeGenerations: number;
+  /** Générations réussies payées en crédits. */
+  paidGenerations: number;
+  /** Total réel de crédits dépensés sur les générations réussies. */
+  creditsSpent: number;
+  /** Générations réussies depuis minuit (heure de Conakry). */
+  generationsToday: number;
+  /** Générations réussies par l'IA réelle (Cloudflare FLUX). */
+  aiGenerations: number;
+  /** Générations réussies en démonstration (mock). */
+  demoGenerations: number;
+  /** Générations en échec (annulations exclues). */
+  failedGenerations: number;
+  /** Réussies / (réussies + échecs), arrondi, ou null sans tentative terminée. */
+  successRatePercent: number | null;
+  /** Date ISO de la dernière génération réussie, ou null si aucune. */
+  lastGenerationAt: string | null;
+  /** Date ISO de la première génération réussie, ou null si aucune (API ancienne : absent). */
+  firstGenerationAt?: string | null;
+  images: number;
+  favorites: number;
+  /** Favoris / images présentes, arrondi, ou null sans image (API ancienne : absent). */
+  favoriteRatePercent?: number | null;
+  titled: number;
+  /** Poids total réel des images présentes, ou null si valeur inexploitable. */
+  storageBytes: number | null;
+  /** Durée moyenne réelle des 100 dernières générations réussies, ou null si inconnue. */
+  averageDurationMs: number | null;
+  /** Style explicite le plus utilisé (100 dernières générations), ou null si aucun. */
+  topStyle: { style: string; count: number } | null;
+  /** Format le plus utilisé (100 dernières générations), ou null si aucun valide. */
+  topAspect: { aspect: string; count: number } | null;
+  /** Palette la plus utilisée (100 dernières générations), ou null si aucune valide. */
+  topPalette: { colors: string[]; count: number } | null;
+  /** Générations réussies par jour sur 7 jours (UTC), du plus ancien à aujourd'hui. */
+  activityLast7Days: { date: string; count: number }[];
+  /** Tendance : 7 derniers jours contre les 7 précédents ; % null sans base. */
+  activityTrend?: { last7Days: number; previous7Days: number; changePercent: number | null };
+  /** Jours actifs sur 7 et meilleur jour (le plus récent en cas d'égalité), ou null. */
+  activitySummary?: {
+    activeDays: number;
+    bestDay: { date: string; count: number } | null;
+    /** Jours actifs consécutifs se terminant aujourd'hui (ou hier), borné à 7. */
+    currentStreak?: number;
+  };
 }
 
 export interface JobEvent {

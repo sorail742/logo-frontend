@@ -380,12 +380,66 @@ export const httpClient: ApiClient = {
       return { ...job, progress: progressOf(job.status) };
     },
     cancel: (jid) => post(`/jobs/${jid}/cancel`),
-    recentImages: (pid, limit) => get(`/projects/${pid}/jobs/recent-images${limit ? `?limit=${limit}` : ""}`),
+    recentImages: (pid, limit, sort, style, q, favorite, aspect, provider, period, withPalette, cost, withTitle, palette, withoutFavorite, withoutTitle, withoutPalette, withStyle, withoutStyle, multipleImages, singleImage, allFavorites, allTitled, partiallyFavorites, partiallyTitled, nonSquare, nonPortrait, nonLandscape, richPalette, simplePalette, detailedPrompt, concisePrompt, withoutPrompt, withPrompt, withAspect, withoutAspect, withDimensions, withoutDimensions, withDuration, withoutDuration, withProvider, withoutProvider, withSize, withoutSize) => {
+      const params = new URLSearchParams();
+      if (limit) params.set("limit", String(limit));
+      if (sort && sort !== "recent") params.set("sort", sort);
+      if (style && style !== "all") params.set("style", style);
+      if (q?.trim()) params.set("q", q.trim());
+      if (favorite) params.set("favorite", "true");
+      if (aspect && aspect !== "all") params.set("aspect", aspect);
+      if (provider && provider !== "all") params.set("provider", provider);
+      if (period && period !== "all") params.set("period", period);
+      if (withPalette) params.set("withPalette", "true");
+      if (cost && cost !== "all") params.set("cost", cost);
+      if (withTitle) params.set("withTitle", "true");
+      if (palette && palette.length >= 2) params.set("palette", palette.join(","));
+      if (withoutFavorite) params.set("withoutFavorite", "true");
+      if (withoutTitle) params.set("withoutTitle", "true");
+      if (withoutPalette) params.set("withoutPalette", "true");
+      if (withStyle) params.set("withStyle", "true");
+      if (withoutStyle) params.set("withoutStyle", "true");
+      if (multipleImages) params.set("multipleImages", "true");
+      if (singleImage) params.set("singleImage", "true");
+      if (allFavorites) params.set("allFavorites", "true");
+      if (allTitled) params.set("allTitled", "true");
+      if (partiallyFavorites) params.set("partiallyFavorites", "true");
+      if (partiallyTitled) params.set("partiallyTitled", "true");
+      if (nonSquare) params.set("nonSquare", "true");
+      if (nonPortrait) params.set("nonPortrait", "true");
+      if (nonLandscape) params.set("nonLandscape", "true");
+      if (richPalette) params.set("richPalette", "true");
+      if (simplePalette) params.set("simplePalette", "true");
+      if (detailedPrompt) params.set("detailedPrompt", "true");
+      if (concisePrompt) params.set("concisePrompt", "true");
+      if (withoutPrompt) params.set("withoutPrompt", "true");
+      if (withPrompt) params.set("withPrompt", "true");
+      if (withAspect) params.set("withAspect", "true");
+      if (withoutAspect) params.set("withoutAspect", "true");
+      if (withDimensions) params.set("withDimensions", "true");
+      if (withoutDimensions) params.set("withoutDimensions", "true");
+      if (withDuration) params.set("withDuration", "true");
+      if (withoutDuration) params.set("withoutDuration", "true");
+      if (withProvider) params.set("withProvider", "true");
+      if (withoutProvider) params.set("withoutProvider", "true");
+      if (withSize) params.set("withSize", "true");
+      if (withoutSize) params.set("withoutSize", "true");
+      const qs = params.toString();
+      return get(`/projects/${pid}/jobs/recent-images${qs ? `?${qs}` : ""}`);
+    },
+    recentPrompts: (pid, limit) =>
+      get(`/projects/${pid}/jobs/recent-prompts${limit ? `?limit=${limit}` : ""}`),
+    imageStats: (pid) => get(`/projects/${pid}/jobs/image-stats`),
+    imageDetail: (pid, assetId) => get(`/projects/${pid}/jobs/images/${assetId}`),
     imageContent: (pid, assetId) =>
       request<Blob>(`/projects/${pid}/jobs/images/${assetId}/content`, { blob: true }),
+    exportImagesCsv: (pid) =>
+      request<Blob>(`/projects/${pid}/jobs/images-export.csv`, { blob: true }),
     deleteImage: (pid, assetId) => del(`/projects/${pid}/jobs/images/${assetId}`),
     setFavorite: (pid, assetId, favorite) =>
       post(`/projects/${pid}/jobs/images/${assetId}/favorite`, { favorite }),
+    setTitle: (pid, assetId, title) =>
+      post(`/projects/${pid}/jobs/images/${assetId}/title`, { title }),
     subscribe: (jid, onEvent) => subscribeSse(`/jobs/${jid}/events`, onEvent),
   },
 

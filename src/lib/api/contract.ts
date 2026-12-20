@@ -12,6 +12,9 @@ import type {
   EntityType,
   GenerationJob,
   RecentImageJob,
+  ImageDetail,
+  ImageStats,
+  RecentPrompt,
   Invitation,
   Invoice,
   JobEvent,
@@ -366,13 +369,23 @@ export interface ApiClient {
     /** Annule une génération encore en file (remboursement automatique). */
     cancel(jid: string): Promise<{ id: string; status: string }>;
     /** Images générées récemment dans ce projet (historique du main IA). */
-    recentImages(pid: string, limit?: number): Promise<RecentImageJob[]>;
+    recentImages(pid: string, limit?: number, sort?: "recent" | "oldest" | "favorites" | "fastest" | "slowest" | "cheapest" | "priciest" | "largest" | "smallest" | "resolution" | "title" | "title-desc" | "most-images" | "fewest-images" | "most-favorites" | "fewest-favorites" | "most-titled" | "fewest-titled" | "low-resolution" | "most-colors" | "fewest-colors" | "widest" | "tallest" | "narrowest" | "shortest" | "most-square" | "least-square" | "longest-prompt" | "shortest-prompt", style?: string, q?: string, favorite?: boolean, aspect?: string, provider?: string, period?: string, withPalette?: boolean, cost?: string, withTitle?: boolean, palette?: string[], withoutFavorite?: boolean, withoutTitle?: boolean, withoutPalette?: boolean, withStyle?: boolean, withoutStyle?: boolean, multipleImages?: boolean, singleImage?: boolean, allFavorites?: boolean, allTitled?: boolean, partiallyFavorites?: boolean, partiallyTitled?: boolean, nonSquare?: boolean, nonPortrait?: boolean, nonLandscape?: boolean, richPalette?: boolean, simplePalette?: boolean, detailedPrompt?: boolean, concisePrompt?: boolean, withoutPrompt?: boolean, withPrompt?: boolean, withAspect?: boolean, withoutAspect?: boolean, withDimensions?: boolean, withoutDimensions?: boolean, withDuration?: boolean, withoutDuration?: boolean, withProvider?: boolean, withoutProvider?: boolean, withSize?: boolean, withoutSize?: boolean): Promise<RecentImageJob[]>;
+    /** Idées déjà générées dans ce projet, dédupliquées (relance en un toucher). */
+    recentPrompts(pid: string, limit?: number): Promise<RecentPrompt[]>;
+    /** Compteurs réels du projet : générations, images présentes, favoris. */
+    imageStats(pid: string): Promise<ImageStats>;
+    /** Détail d'une image générée pour l'aperçu plein écran (URL signée fraîche). */
+    imageDetail(pid: string, assetId: string): Promise<ImageDetail>;
     /** Octets d'une image générée via l'API authentifiée (jamais de fetch d'URL signée : CORS). */
     imageContent(pid: string, assetId: string): Promise<Blob>;
+    /** Export CSV de l'historique d'images du projet (métadonnées seulement). */
+    exportImagesCsv(pid: string): Promise<Blob>;
     /** Supprime une image générée du projet (historique et propositions). */
     deleteImage(pid: string, assetId: string): Promise<{ id: string; deleted: true }>;
     /** Étoile persistée sur une image générée (favoris de l'historique). */
     setFavorite(pid: string, assetId: string, favorite: boolean): Promise<{ id: string; favorite: boolean }>;
+    /** Titre personnalisé d'une image générée (null pour le retirer). */
+    setTitle(pid: string, assetId: string, title: string | null): Promise<{ id: string; title: string | null }>;
     /** Abonnement au flux SSE de la tâche ; renvoie une fonction de désabonnement. */
     subscribe(jid: string, onEvent: (event: JobEvent) => void): () => void;
   };
