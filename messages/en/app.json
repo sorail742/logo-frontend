@@ -567,7 +567,7 @@
       "nuit": "Night",
       "custom": "Reused"
     },
-    "doneComment": "Here is your {format} for “{idea}”, composed like a real design: headline first, clear hierarchy, limited palette and clean margins. You can edit it in the Studio to adjust text and colours, download it as is, or ask me for another proposal if you want a variant.",
+    "doneComment": "Here is your {format} for “{idea}”, designed studio-style: art direction adapted to your sector, headline first, identity, visual and information zones, limited palette and clean margins. I added no date, price or contact you did not provide: you can add them in the Studio, download the design as is, or ask me for another proposal.",
     "newChat": "New chat",
     "conversations": "Conversation history",
     "today": "Today",

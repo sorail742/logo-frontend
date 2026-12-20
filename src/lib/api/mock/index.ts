@@ -1194,7 +1194,7 @@ export const mockClient: ApiClient = {
         projectId: pid,
         kind: input.kind,
         status,
-        templateId: input.templateId ?? null,
+        templateId: input.templateId?.trim().toLowerCase() || null,
         data: input.data,
         html: null,
         isPrivate: input.kind !== "EMAIL",
@@ -1211,6 +1211,11 @@ export const mockClient: ApiClient = {
       const signature = db().signatures.find((s) => s.id === sid)!;
       requireRole(projectOr404(signature.projectId).workspaceId, "EDITOR");
       const { attested, ...rest } = patch;
+      if ("templateId" in rest) {
+        const cleanTemplateId = rest.templateId?.trim().toLowerCase();
+        if (cleanTemplateId) rest.templateId = cleanTemplateId;
+        else delete rest.templateId;
+      }
       if (signature.kind !== "EMAIL" && !attested) throw problem(400, "Vous devez certifier être habilité à représenter la structure", "ATTESTATION_REQUIRED");
       Object.assign(signature, rest);
       if (attested) signature.attestedAt = now();

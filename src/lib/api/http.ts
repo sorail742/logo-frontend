@@ -314,11 +314,12 @@ export const httpClient: ApiClient = {
 
   signatures: {
     list: (pid) => get(`/projects/${pid}/signatures`),
-    create: (pid, input) => post(`/projects/${pid}/signatures`, input),
-    update: (sid, body) => patch(`/signatures/${sid}`, body),
+    // Clé de modèle canonique comme côté serveur : trimée, minuscules, espaces seuls = défaut.
+    create: (pid, input) => post(`/projects/${pid}/signatures`, { ...input, templateId: input.templateId?.trim().toLowerCase() || undefined }),
+    update: (sid, body) => patch(`/signatures/${sid}`, { ...body, templateId: body.templateId?.trim().toLowerCase() || undefined }),
     html: (sid) => get(`/signatures/${sid}/html`),
     fileUrl: (sid) => get(`/signatures/${sid}/file`),
-    batch: (pid, csv, templateId) => post(`/projects/${pid}/signatures/batch`, { csv, templateId }),
+    batch: (pid, csv, templateId) => post(`/projects/${pid}/signatures/batch`, { csv, templateId: templateId.trim().toLowerCase() || undefined }),
   },
 
   brandKits: {
