@@ -339,6 +339,12 @@ function projectName(project: DbProject) {
 // ─── Tâches de génération ───
 
 function startJob(project: DbProject, kind: JobKind, cost: number, input: Record<string, unknown>, idempotencyKey: string) {
+  // Même règle que le serveur : retour de relance aux blancs réduits,
+  // espaces seuls = aucun retour.
+  if (typeof input.feedback === "string") {
+    const text = input.feedback.trim().replace(/\s+/g, " ");
+    input = { ...input, feedback: text === "" ? undefined : text };
+  }
   const data = db();
   const existing = data.jobs.find((j) => j.input.idempotencyKey === idempotencyKey);
   if (existing) return existing; // Idempotency-Key : même requête, même tâche
@@ -815,8 +821,30 @@ export const mockClient: ApiClient = {
       await wait();
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
-      if (brief.mission.length > 500) throw problem(400, "La mission est limitée à 500 caractères", "VALIDATION");
-      project.brief = brief;
+      // Même normalisation que le serveur : blancs réduits, listes
+      // sans vides ni doublons, secteur d'espaces refusé.
+      const text = (value: string) => value.trim().replace(/\s+/g, " ");
+      const tags = (values: string[]) => {
+        const seen = new Set<string>();
+        return values.map(text).filter((value) => {
+          if (value === "" || seen.has(value.toLowerCase())) return false;
+          seen.add(value.toLowerCase());
+          return true;
+        });
+      };
+      const normalized = {
+        ...brief,
+        sector: text(brief.sector),
+        mission: text(brief.mission),
+        values: tags(brief.values),
+        audience: text(brief.audience),
+        mustInclude: tags(brief.mustInclude),
+        mustAvoid: tags(brief.mustAvoid),
+        tone: text(brief.tone),
+      };
+      if (normalized.sector === "") throw problem(400, "Le secteur est requis", "VALIDATION");
+      if (normalized.mission.length > 500) throw problem(400, "La mission est limitée à 500 caractères", "VALIDATION");
+      project.brief = normalized;
       project.updatedAt = now();
       if (project.status === "DRAFT") project.status = "IN_PROGRESS";
       logActivity(pid, "a enregistré le brief");
@@ -1015,7 +1043,7 @@ export const mockClient: ApiClient = {
       const design: StudioDesign = {
         id: id("sd"),
         projectId: pid,
-        name: input.name.trim(),
+        name: input.name.trim().replace(/\s+/g, " "),
         format: input.format,
         width: Math.round(input.doc.width),
         height: Math.round(input.doc.height),
@@ -1036,7 +1064,8 @@ export const mockClient: ApiClient = {
     async save(sdid, patch) {
       const design = studioDesign(sdid);
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
-      if (patch.name) design.name = patch.name.trim();
+      const normalizedName = patch.name?.trim().replace(/\s+/g, " ");
+      if (normalizedName) design.name = normalizedName;
       if (patch.doc) Object.assign(design, { doc: patch.doc, width: Math.round(patch.doc.width), height: Math.round(patch.doc.height) });
       if (patch.thumbnail) design.thumbnail = patch.thumbnail;
       design.updatedAt = now();
@@ -1071,7 +1100,10 @@ export const mockClient: ApiClient = {
       const ratio = input.aspect === "square" ? 1 : input.aspect === "portrait" ? 4 / 5 : 16 / 9;
       const width = ratio >= 1 ? 1200 : Math.round(1200 * ratio);
       const height = ratio >= 1 ? Math.round(1200 / ratio) : 1200;
-      const palette = input.palette?.length ? input.palette : ["#0f6b5c", "#f2b705", "#14281d", "#f6fbf4"];
+      // Même normalisation que le serveur : minuscules, doublons retirés ;
+      // moins de 2 couleurs distinctes = palette par défaut.
+      const distinct = [...new Set((input.palette ?? []).map((c) => c.toLowerCase()))];
+      const palette = distinct.length >= 2 ? distinct : ["#0f6b5c", "#f2b705", "#14281d", "#f6fbf4"];
       const style = input.style === "auto" ? (styleFromPrompt(input.prompt) ?? "abstract") : input.style;
       const seed = hashSeed(`${input.prompt}|${input.style}|${palette.join()}`);
       job.result = {
@@ -1102,7 +1134,7 @@ export const mockClient: ApiClient = {
       const slogan = data.slogans.find((s) => s.id === sid)!;
       requireRole(projectOr404(slogan.projectId).workspaceId, "EDITOR");
       if (patch.isChosen) data.slogans.filter((s) => s.projectId === slogan.projectId && s.kind === slogan.kind).forEach((s) => (s.isChosen = false));
-      Object.assign(slogan, patch);
+      Object.assign(slogan, patch, patch.text !== undefined ? { text: patch.text.trim().replace(/\s+/g, " ") } : {});
       save();
       return slogan;
     },
@@ -2356,7 +2388,10 @@ export const mockClient: ApiClient = {
       save();
       return { id: assetId, favorite };
     },
-    async setTitle(pid, assetId, title) {
+    async setTitle(pid, assetId, rawTitle) {
+      // Même normalisation que le serveur : blancs internes réduits.
+      const title =
+        typeof rawTitle === "string" ? rawTitle.trim().replace(/\s+/g, " ") : rawTitle;
       const data = db();
       let found = false;
       for (const job of data.jobs.filter((j) => j.projectId === pid)) {

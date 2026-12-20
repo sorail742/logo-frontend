@@ -245,7 +245,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   }
 
   const commitName = () => {
-    const trimmed = (nameDraft ?? "").trim().slice(0, 120);
+    const trimmed = (nameDraft ?? "").trim().replace(/\s+/g, " ").slice(0, 120).trimEnd();
     setNameDraft(null);
     if (trimmed && trimmed !== meta.name) useStudio.getState().rename(trimmed);
   };

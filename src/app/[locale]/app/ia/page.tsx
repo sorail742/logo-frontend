@@ -105,6 +105,14 @@ const PALETTES: { id: string; colors: string[] }[] = [
   { id: "nuit", colors: ["#2b2d5c", "#7c5cff", "#10122b", "#eceaff"] },
 ];
 
+/** Même normalisation que le serveur : minuscules, doublons retirés ;
+ * moins de 2 couleurs distinctes = pas de palette imposée (logo du projet). */
+const normalizePalette = (colors?: string[]): string[] | undefined => {
+  if (!colors) return undefined;
+  const distinct = [...new Set(colors.map((c) => c.toLowerCase()))];
+  return distinct.length >= 2 ? distinct : undefined;
+};
+
 const samePalette = (a?: string[], b?: string[]) =>
   Boolean(a && b && a.length === b.length && a.every((c, i) => c.toLowerCase() === b[i].toLowerCase()));
 
@@ -178,8 +186,9 @@ export default function AiChatPage() {
     paletteId === "custom"
       ? (customPalette ?? undefined)
       : PALETTES.find((p) => p.id === paletteId)?.colors;
-  const restorePalette = useCallback((colors?: string[]) => {
-    if (!colors || colors.length < 2) return;
+  const restorePalette = useCallback((rawColors?: string[]) => {
+    const colors = normalizePalette(rawColors);
+    if (!colors) return;
     const preset = PALETTES.find((p) => samePalette(p.colors, colors));
     if (preset) setPaletteId(preset.id);
     else {
@@ -202,6 +211,9 @@ export default function AiChatPage() {
   } | null>(null);
   // Renommage dans la visionneuse : null = pas en cours d'édition.
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  // Même normalisation que le serveur : blancs internes réduits, le titre
+  // envoyé est exactement celui relu ensuite dans la grille.
+  const normalizedTitle = (titleDraft ?? "").trim().replace(/\s+/g, " ");
   // Style et couleurs repliés par défaut : saisie épurée comme une
   // conversation, les choix restent accessibles en un toucher.
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -265,8 +277,9 @@ export default function AiChatPage() {
   }, []);
 
   const startTurn = useCallback(
-    async (idea: string, turnFormatId: string, turnStyle: ImageStyle, turnPalette?: string[]) => {
+    async (idea: string, turnFormatId: string, turnStyle: ImageStyle, rawPalette?: string[]) => {
       if (!latest) return;
+      const turnPalette = normalizePalette(rawPalette);
       const turn: Turn = {
         id: crypto.randomUUID(),
         idea,
@@ -413,7 +426,7 @@ export default function AiChatPage() {
     }) => {
       const format = getFormat(turnFormatId) ?? getFormat("post-square")!;
       const design = await api.studio.create(latest!.id, {
-        name: idea.trim().slice(0, 80) || t("send"),
+        name: idea.trim().replace(/\s+/g, " ").slice(0, 80).trimEnd() || t("send"),
         format: format.id,
         doc: createDoc(format),
       });
@@ -453,8 +466,8 @@ export default function AiChatPage() {
     return template ? t(`templates.${template.key}`) : id;
   };
 
-  // Dimensions et poids réels de l'image, avant téléchargement ou Studio :
-  // rien d'inventé, une valeur absente ou absurde n'affiche tout simplement pas.
+  // Dimensions et poids réels, seulement dans la visionneuse où l'on
+  // inspecte l'image : pas de chip méta sous les cartes (objectif seulement).
   const imageMeta = (image: TurnImage) => {
     const dims =
       Number.isInteger(image.width) && image.width > 0 && Number.isInteger(image.height) && image.height > 0
@@ -626,15 +639,15 @@ export default function AiChatPage() {
             {image.title}
           </p>
         )}
-        {imageMeta(image)}
         <div className="flex min-w-0 gap-2">
           <Button
             className="min-h-11 min-w-0 flex-1 shrink px-2"
             size="sm"
             disabled={openInStudio.isPending}
+            aria-label={t("openStudioFull")}
             onClick={() => openInStudio.mutate({ image, idea, turnFormatId })}
           >
-            <span className="truncate">{t("openStudio")}</span>
+            <span>{t("openStudio")}</span>
             <ArrowRight className="shrink-0" />
           </Button>
           {downloadButton(image, idea, index)}
@@ -761,11 +774,12 @@ export default function AiChatPage() {
                             size="sm"
                             variant="outline"
                             disabled={openInStudio.isPending}
+                            aria-label={t("openStudioFull")}
                             onClick={() =>
                               openInStudio.mutate({ image, idea: lot.prompt, turnFormatId: ASPECT_FORMAT[lotAspect(lot)] })
                             }
                           >
-                            <span className="truncate">{t("openStudio")}</span>
+                            <span>{t("openStudio")}</span>
                             <ArrowRight className="shrink-0" />
                           </Button>
                           {downloadButton(image, lot.prompt, lot.images.indexOf(image))}
@@ -1161,10 +1175,10 @@ export default function AiChatPage() {
                         placeholder={t("imageTitlePlaceholder")}
                         onChange={(event) => setTitleDraft(event.target.value.slice(0, 60))}
                         onKeyDown={(event) => {
-                          if (event.key === "Enter" && titleDraft.trim()) {
+                          if (event.key === "Enter" && normalizedTitle) {
                             setTitle.mutate({
                               assetId: preview.image.assetId!,
-                              title: titleDraft.trim(),
+                              title: normalizedTitle,
                             });
                           }
                           if (event.key === "Escape") setTitleDraft(null);
@@ -1176,11 +1190,11 @@ export default function AiChatPage() {
                         type="button"
                         size="sm"
                         className="min-h-11 rounded-full"
-                        disabled={!titleDraft.trim() || setTitle.isPending}
+                        disabled={!normalizedTitle || setTitle.isPending}
                         onClick={() =>
                           setTitle.mutate({
                             assetId: preview.image.assetId!,
-                            title: titleDraft.trim(),
+                            title: normalizedTitle,
                           })
                         }
                       >
@@ -1353,6 +1367,7 @@ export default function AiChatPage() {
                 <Button
                   className="min-h-11 min-w-0 flex-1 shrink px-2"
                   disabled={openInStudio.isPending}
+                  aria-label={t("openStudioFull")}
                   onClick={() =>
                     openInStudio.mutate({
                       image: {
@@ -1365,7 +1380,7 @@ export default function AiChatPage() {
                     })
                   }
                 >
-                  <span className="truncate">{t("openStudio")}</span>
+                  <span>{t("openStudio")}</span>
                   <ArrowRight className="shrink-0" />
                 </Button>
                 {downloadButton(

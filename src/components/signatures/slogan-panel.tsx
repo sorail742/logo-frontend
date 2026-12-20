@@ -117,7 +117,7 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
                   className="flex flex-1 gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    update.mutate({ id: slogan.id, patch: { text: editing.text } });
+                    update.mutate({ id: slogan.id, patch: { text: editing.text.trim().replace(/\s+/g, " ") } });
                     setEditing(null);
                   }}
                 >
