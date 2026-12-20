@@ -9,6 +9,9 @@ import {
   ArrowUpZA,
   ArrowRight,
   Brush,
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
   CalendarDays,
   Check,
   CircleCheck,
@@ -304,6 +307,20 @@ export default function AiChatPage() {
   const [withSizeOnly, setWithSizeOnly] = useState(false);
   // Lots sans poids connu seulement (aucune taille fichier réelle exploitable).
   const [withoutSizeOnly, setWithoutSizeOnly] = useState(false);
+  // Lots avec date de fin connue seulement (horodatage de fin réel).
+  const [withFinishedAtOnly, setWithFinishedAtOnly] = useState(false);
+  // Lots sans date de fin seulement (horodatage de fin absent ou invalide).
+  const [withoutFinishedAtOnly, setWithoutFinishedAtOnly] = useState(false);
+  // Lots avec date de début connue seulement (horodatage de début réel).
+  const [withStartedAtOnly, setWithStartedAtOnly] = useState(false);
+  // Lots sans date de début seulement (horodatage de début absent ou invalide).
+  const [withoutStartedAtOnly, setWithoutStartedAtOnly] = useState(false);
+  // Lots avec date de création connue seulement (horodatage de création réel).
+  const [withCreatedAtOnly, setWithCreatedAtOnly] = useState(false);
+  // Lots sans date de création seulement (horodatage de création absent ou invalide).
+  const [withoutCreatedAtOnly, setWithoutCreatedAtOnly] = useState(false);
+  // Lots au coût connu seulement (crédits entiers bornés, même règle que le back).
+  const [withCostOnly, setWithCostOnly] = useState(false);
   const [historySort, setHistorySort] = useState<"recent" | "oldest" | "favorites" | "fastest" | "slowest" | "cheapest" | "priciest" | "largest" | "smallest" | "resolution" | "title" | "title-desc" | "most-images" | "fewest-images" | "most-favorites" | "fewest-favorites" | "most-titled" | "fewest-titled" | "low-resolution" | "most-colors" | "fewest-colors" | "widest" | "tallest" | "narrowest" | "shortest" | "most-square" | "least-square" | "longest-prompt" | "shortest-prompt">("recent");
   const [historyStyle, setHistoryStyle] = useState<"all" | ImageStyle>("all");
   const [historyAspect, setHistoryAspect] = useState<"all" | ImageAspect>("all");
@@ -314,6 +331,9 @@ export default function AiChatPage() {
   // Filtres secondaires (format, origine, période) repliés par défaut :
   // le main reste organisé, le compteur signale ce qui est actif.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Style et couleurs repliés par défaut : saisie épurée comme une
+  // conversation, les choix restent accessibles en un toucher.
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const secondaryFilters =
     (historyAspect !== "all" ? 1 : 0) +
     (historyProvider !== "all" ? 1 : 0) +
@@ -356,6 +376,13 @@ export default function AiChatPage() {
     (withoutProviderOnly ? 1 : 0) +
     (withSizeOnly ? 1 : 0) +
     (withoutSizeOnly ? 1 : 0) +
+    (withFinishedAtOnly ? 1 : 0) +
+    (withoutFinishedAtOnly ? 1 : 0) +
+    (withStartedAtOnly ? 1 : 0) +
+    (withoutStartedAtOnly ? 1 : 0) +
+    (withCreatedAtOnly ? 1 : 0) +
+    (withoutCreatedAtOnly ? 1 : 0) +
+    (withCostOnly ? 1 : 0) +
     (historySearch.trim() !== "" ? 1 : 0);
   const clearHistoryFilters = () => {
     setHistoryStyle("all");
@@ -397,6 +424,13 @@ export default function AiChatPage() {
     setWithoutProviderOnly(false);
     setWithSizeOnly(false);
     setWithoutSizeOnly(false);
+    setWithFinishedAtOnly(false);
+    setWithoutFinishedAtOnly(false);
+    setWithStartedAtOnly(false);
+    setWithoutStartedAtOnly(false);
+    setWithCreatedAtOnly(false);
+    setWithoutCreatedAtOnly(false);
+    setWithCostOnly(false);
     setHistorySearch("");
   };
   const [historyQuery, setHistoryQuery] = useState("");
@@ -414,9 +448,9 @@ export default function AiChatPage() {
   });
   const latest = projects?.[0];
   const { data: history, isFetching: historyFetching } = useQuery({
-    queryKey: qk.recentImages(latest?.id ?? "none", historyShown, historySort, historyStyle, historyQuery, favoritesOnly, historyAspect, historyProvider, historyPeriod, paletteOnly, historyCost, titledOnly, historyPalette ?? undefined, noFavoriteOnly, noTitleOnly, noPaletteOnly, styleOnly, noStyleOnly, multipleOnly, singleOnly, allFavoritesOnly, allTitledOnly, partiallyFavoritesOnly, partiallyTitledOnly, nonSquareOnly, nonPortraitOnly, nonLandscapeOnly, richPaletteOnly, simplePaletteOnly, detailedPromptOnly, concisePromptOnly, withoutPromptOnly, withPromptOnly, withAspectOnly, withoutAspectOnly, withDimensionsOnly, withoutDimensionsOnly, withDurationOnly, withoutDurationOnly, withProviderOnly, withoutProviderOnly, withSizeOnly, withoutSizeOnly),
+    queryKey: qk.recentImages(latest?.id ?? "none", historyShown, historySort, historyStyle, historyQuery, favoritesOnly, historyAspect, historyProvider, historyPeriod, paletteOnly, historyCost, titledOnly, historyPalette ?? undefined, noFavoriteOnly, noTitleOnly, noPaletteOnly, styleOnly, noStyleOnly, multipleOnly, singleOnly, allFavoritesOnly, allTitledOnly, partiallyFavoritesOnly, partiallyTitledOnly, nonSquareOnly, nonPortraitOnly, nonLandscapeOnly, richPaletteOnly, simplePaletteOnly, detailedPromptOnly, concisePromptOnly, withoutPromptOnly, withPromptOnly, withAspectOnly, withoutAspectOnly, withDimensionsOnly, withoutDimensionsOnly, withDurationOnly, withoutDurationOnly, withProviderOnly, withoutProviderOnly, withSizeOnly, withoutSizeOnly, withFinishedAtOnly, withoutFinishedAtOnly, withStartedAtOnly, withoutStartedAtOnly, withCreatedAtOnly, withoutCreatedAtOnly, withCostOnly),
     queryFn: () =>
-      api.jobs.recentImages(latest!.id, historyShown, historySort, historyStyle, historyQuery, favoritesOnly, historyAspect, historyProvider, historyPeriod, paletteOnly, historyCost, titledOnly, historyPalette ?? undefined, noFavoriteOnly, noTitleOnly, noPaletteOnly, styleOnly, noStyleOnly, multipleOnly, singleOnly, allFavoritesOnly, allTitledOnly, partiallyFavoritesOnly, partiallyTitledOnly, nonSquareOnly, nonPortraitOnly, nonLandscapeOnly, richPaletteOnly, simplePaletteOnly, detailedPromptOnly, concisePromptOnly, withoutPromptOnly, withPromptOnly, withAspectOnly, withoutAspectOnly, withDimensionsOnly, withoutDimensionsOnly, withDurationOnly, withoutDurationOnly, withProviderOnly, withoutProviderOnly, withSizeOnly, withoutSizeOnly),
+      api.jobs.recentImages(latest!.id, historyShown, historySort, historyStyle, historyQuery, favoritesOnly, historyAspect, historyProvider, historyPeriod, paletteOnly, historyCost, titledOnly, historyPalette ?? undefined, noFavoriteOnly, noTitleOnly, noPaletteOnly, styleOnly, noStyleOnly, multipleOnly, singleOnly, allFavoritesOnly, allTitledOnly, partiallyFavoritesOnly, partiallyTitledOnly, nonSquareOnly, nonPortraitOnly, nonLandscapeOnly, richPaletteOnly, simplePaletteOnly, detailedPromptOnly, concisePromptOnly, withoutPromptOnly, withPromptOnly, withAspectOnly, withoutAspectOnly, withDimensionsOnly, withoutDimensionsOnly, withDurationOnly, withoutDurationOnly, withProviderOnly, withoutProviderOnly, withSizeOnly, withoutSizeOnly, withFinishedAtOnly, withoutFinishedAtOnly, withStartedAtOnly, withoutStartedAtOnly, withCreatedAtOnly, withoutCreatedAtOnly, withCostOnly),
     enabled: Boolean(latest),
     placeholderData: (previous) => previous,
   });
@@ -944,6 +978,12 @@ export default function AiChatPage() {
                 </li>
               ))}
             </ul>
+            <details className="group mt-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-2xl px-2 text-sm font-medium text-muted-foreground transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+                <Activity className="size-4 text-primary" aria-hidden="true" />
+                {t("activityToggle")}
+                <ChevronDown className="size-4 transition duration-300 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
             <p className="mt-2 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-100">
               <Coins className="size-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
               <span>{t("statsFree", { count: imageStats.freeGenerations })}</span>
@@ -1188,6 +1228,7 @@ export default function AiChatPage() {
                 </div>
               </figure>
             )}
+            </details>
             </div>
           )}
 
@@ -1283,6 +1324,13 @@ export default function AiChatPage() {
               withoutProviderOnly ||
               withSizeOnly ||
               withoutSizeOnly ||
+              withFinishedAtOnly ||
+              withoutFinishedAtOnly ||
+              withStartedAtOnly ||
+              withoutStartedAtOnly ||
+              withCreatedAtOnly ||
+              withoutCreatedAtOnly ||
+              withCostOnly ||
               noFavoriteOnly ||
               historyQuery !== "") && (
             <section className="marka-rise mb-8 [animation-delay:450ms]">
@@ -1954,6 +2002,104 @@ export default function AiChatPage() {
                   <HardDrive className="size-4" aria-hidden="true" />
                   {t("withoutSizeOnly")}
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={withFinishedAtOnly}
+                  onClick={() => { setWithFinishedAtOnly((value) => !value); setWithoutFinishedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withFinishedAtOnly
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-emerald-600/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200",
+                  )}
+                >
+                  <CalendarCheck className="size-4" aria-hidden="true" />
+                  {t("withFinishedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withoutFinishedAtOnly}
+                  onClick={() => { setWithoutFinishedAtOnly((value) => !value); setWithFinishedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withoutFinishedAtOnly
+                      ? "border-amber-600 bg-amber-600 text-white"
+                      : "border-amber-600/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200",
+                  )}
+                >
+                  <CalendarX className="size-4" aria-hidden="true" />
+                  {t("withoutFinishedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withStartedAtOnly}
+                  onClick={() => { setWithStartedAtOnly((value) => !value); setWithoutStartedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withStartedAtOnly
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : "border-emerald-600/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200",
+                  )}
+                >
+                  <CalendarClock className="size-4" aria-hidden="true" />
+                  {t("withStartedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withoutStartedAtOnly}
+                  onClick={() => { setWithoutStartedAtOnly((value) => !value); setWithStartedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withoutStartedAtOnly
+                      ? "border-amber-600 bg-amber-600 text-white"
+                      : "border-amber-600/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200",
+                  )}
+                >
+                  <CalendarX className="size-4" aria-hidden="true" />
+                  {t("withoutStartedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withCreatedAtOnly}
+                  onClick={() => { setWithCreatedAtOnly((value) => !value); setWithoutCreatedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withCreatedAtOnly
+                      ? "border-emerald-700 bg-emerald-700 text-white"
+                      : "border-emerald-700/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200",
+                  )}
+                >
+                  <CalendarClock className="size-4" aria-hidden="true" />
+                  {t("withCreatedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withoutCreatedAtOnly}
+                  onClick={() => { setWithoutCreatedAtOnly((value) => !value); setWithCreatedAtOnly(false); }}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withoutCreatedAtOnly
+                      ? "border-amber-600 bg-amber-600 text-white"
+                      : "border-amber-600/40 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200",
+                  )}
+                >
+                  <CalendarX className="size-4" aria-hidden="true" />
+                  {t("withoutCreatedAtOnly")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={withCostOnly}
+                  onClick={() => setWithCostOnly((value) => !value)}
+                  className={cn(
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
+                    withCostOnly
+                      ? "border-emerald-700 bg-emerald-700 text-white"
+                      : "border-emerald-700/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200",
+                  )}
+                >
+                  <Coins className="size-4" aria-hidden="true" />
+                  {t("withCostOnly")}
+                </button>
               </div>
               <div
                 role="group"
@@ -2229,6 +2375,69 @@ export default function AiChatPage() {
                   <Timer className="mx-auto size-7 text-amber-600" aria-hidden="true" />
                   <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithoutDurationImages")}</p>
                   <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithoutDurationOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withCreatedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-emerald-600/40 bg-gradient-to-br from-emerald-50 to-amber-50 p-5 text-center dark:from-emerald-950/40 dark:to-amber-950/40">
+                  <CalendarClock className="mx-auto size-7 text-emerald-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithCreatedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithCreatedAtOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withoutCreatedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-amber-600/40 bg-gradient-to-br from-amber-50 to-emerald-50 p-5 text-center dark:from-amber-950/40 dark:to-emerald-950/40">
+                  <CalendarX className="mx-auto size-7 text-amber-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithoutCreatedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithoutCreatedAtOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withCostOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-emerald-700/40 bg-gradient-to-br from-emerald-50 to-amber-50 p-5 text-center dark:from-emerald-950/40 dark:to-amber-950/40">
+                  <Coins className="mx-auto size-7 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithCostImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithCostOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withoutStartedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-amber-600/40 bg-gradient-to-br from-amber-50 to-emerald-50 p-5 text-center dark:from-amber-950/40 dark:to-emerald-950/40">
+                  <CalendarX className="mx-auto size-7 text-amber-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithoutStartedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithoutStartedAtOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withStartedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-emerald-600/40 bg-gradient-to-br from-emerald-50 to-amber-50 p-5 text-center dark:from-emerald-950/40 dark:to-amber-950/40">
+                  <CalendarClock className="mx-auto size-7 text-emerald-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithStartedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithStartedAtOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withoutFinishedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-amber-600/40 bg-gradient-to-br from-amber-50 to-emerald-50 p-5 text-center dark:from-amber-950/40 dark:to-emerald-950/40">
+                  <CalendarX className="mx-auto size-7 text-amber-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithoutFinishedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithoutFinishedAtOnly(false)}>
+                    {t("showAll")}
+                  </Button>
+                </div>
+              )}
+              {withFinishedAtOnly && history.every((lot) => lot.images.length === 0) && (
+                <div className="marka-rise mb-3 rounded-2xl border border-emerald-600/40 bg-gradient-to-br from-emerald-50 to-amber-50 p-5 text-center dark:from-emerald-950/40 dark:to-amber-950/40">
+                  <CalendarCheck className="mx-auto size-7 text-emerald-600" aria-hidden="true" />
+                  <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{t("noWithFinishedAtImages")}</p>
+                  <Button type="button" variant="outline" className="mt-3 min-h-11 rounded-full" onClick={() => setWithFinishedAtOnly(false)}>
                     {t("showAll")}
                   </Button>
                 </div>
@@ -2814,11 +3023,11 @@ export default function AiChatPage() {
         </section>
       )}
 
-      <div aria-hidden="true" className="h-64 shrink-0 sm:h-56" />
+      <div aria-hidden="true" className="h-28 shrink-0 sm:h-24" />
 
       {/* Sélecteur de format compact, accessible au-dessus de la saisie dès
           que la conversation a commencé (les grands modèles servent avant). */}
-      <div className="sticky bottom-4 z-20 mt-auto">
+      <div className="sticky bottom-4 z-20 mt-auto rounded-3xl border bg-background/95 p-2 shadow-xl backdrop-blur">
       {turns.length > 0 && (
         <div
           className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -2833,7 +3042,7 @@ export default function AiChatPage() {
               aria-pressed={formatId === format}
               className={cn(
                 "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-                formatId === format ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+                formatId === format ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
               )}
             >
               <span className={cn("flex size-6 items-center justify-center rounded-lg bg-gradient-to-br text-white", tone)}>
@@ -2845,6 +3054,25 @@ export default function AiChatPage() {
         </div>
       )}
 
+      <button
+        type="button"
+        onClick={() => setOptionsOpen((open) => !open)}
+        aria-expanded={optionsOpen}
+        className="mb-2 flex min-h-11 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition duration-300 hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />
+        {t("optionsToggle")}
+        <span className="font-normal">
+          · {t(`styles.${styleId}`)} · {t(`palettes.${paletteId}`)}
+        </span>
+        <ChevronDown
+          className={cn("size-4 transition duration-300 motion-reduce:transition-none", optionsOpen && "rotate-180")}
+          aria-hidden="true"
+        />
+      </button>
+
+      {optionsOpen && (
+        <>
       {/* Style de l'image, choisi avant de générer (pastilles colorées). */}
       <div
         className="mb-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -2859,7 +3087,7 @@ export default function AiChatPage() {
             aria-pressed={styleId === id}
             className={cn(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-              styleId === id ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+              styleId === id ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
             )}
           >
             <span aria-hidden="true" className={cn("size-4 rounded-full bg-gradient-to-br shadow-sm", tone)} />
@@ -2880,7 +3108,7 @@ export default function AiChatPage() {
           aria-pressed={paletteId === "auto"}
           className={cn(
             "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-            paletteId === "auto" ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+            paletteId === "auto" ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
           )}
         >
           <span aria-hidden="true" className="size-4 rounded-full bg-gradient-to-br from-primary to-amber-500 shadow-sm" />
@@ -2894,7 +3122,7 @@ export default function AiChatPage() {
             aria-pressed={paletteId === id}
             className={cn(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-              paletteId === id ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+              paletteId === id ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
             )}
           >
             <PaletteDots colors={colors} />
@@ -2908,7 +3136,7 @@ export default function AiChatPage() {
             aria-pressed={paletteId === "custom"}
             className={cn(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm shadow-sm transition duration-300 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none motion-reduce:transition-none",
-              paletteId === "custom" ? "border-primary/50 bg-primary/10 font-medium" : "bg-card/80 backdrop-blur",
+              paletteId === "custom" ? "border-primary/50 bg-primary/10 font-medium" : "bg-card",
             )}
           >
             <PaletteDots colors={customPalette} />
@@ -2916,6 +3144,9 @@ export default function AiChatPage() {
           </button>
         )}
       </div>
+
+        </>
+      )}
 
       {/* Saisie épinglée en bas de l'écran, toujours visible. */}
       <form

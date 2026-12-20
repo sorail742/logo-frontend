@@ -128,6 +128,8 @@ export interface DbBrandKit {
 
 export interface DbJob extends GenerationJob {
   workspaceId: string;
+  /** Horodatage de début (absent des données enregistrées avant son arrivée). */
+  startedAt?: string | null;
   input: Record<string, unknown>;
   durationMs: number;
   materialized: boolean;
