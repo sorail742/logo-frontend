@@ -79,7 +79,7 @@ export function NewDesignDialog({ open, onOpenChange, initialFormat }: Readonly<
   const formatName = formatId === "custom" ? t("custom") : tf(`${formatId}.name`);
 
   const create = useMutation({
-    mutationFn: () => api.studio.create(pid, { name: (name.trim() || formatName).slice(0, 120), format: format.id, doc: createDoc(format) }),
+    mutationFn: () => api.studio.create(pid, { name: (name.trim().replace(/\s+/g, " ") || formatName).slice(0, 120).trimEnd(), format: format.id, doc: createDoc(format) }),
     onSuccess: (design) => {
       queryClient.invalidateQueries({ queryKey: qk.studio(pid) });
       onOpenChange(false);

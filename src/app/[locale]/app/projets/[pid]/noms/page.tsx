@@ -95,7 +95,7 @@ export default function NamesPage() {
   };
 
   const launch = (extra: Partial<NameGenerationInput> = {}) => {
-    const text = [...chips.map((c) => CHIP_FEEDBACK[c as keyof typeof CHIP_FEEDBACK]), feedback.trim()].filter(Boolean).join(", ");
+    const text = [...chips.map((c) => CHIP_FEEDBACK[c as keyof typeof CHIP_FEEDBACK]), feedback.trim().replace(/\s+/g, " ")].filter(Boolean).join(", ");
     generate.mutate({ feedback: [text, extra.feedback].filter(Boolean).join(", ") || undefined, referenceNameId: extra.referenceNameId });
   };
 
