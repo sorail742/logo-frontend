@@ -111,7 +111,7 @@ function KitContent() {
   });
   const share = useMutation({
     mutationFn: (enabled: boolean) =>
-      api.brandKits.share(kit!.id, { enabled, password: password || undefined, expiresAt: expires ? endOfDay(expires) : null }),
+      api.brandKits.share(kit!.id, { enabled, password: password.trim() || undefined, expiresAt: expires ? endOfDay(expires) : null }),
     onSuccess: (updated) => {
       toast.success(t("shareUpdated"));
       setPassword("");

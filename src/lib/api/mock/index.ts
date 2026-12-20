@@ -561,8 +561,9 @@ export const mockClient: ApiClient = {
   isAvailable: (feature) => feature !== "googleLogin" && feature !== "studioExport",
 
   auth: {
-    async register({ fullName: rawName, email, password }) {
+    async register({ fullName: rawName, email: rawEmail, password }) {
       await wait();
+      const email = rawEmail.trim().toLowerCase();
       const fullName = rawName.trim().replace(/\s+/g, " ");
       if (fullName.length < 2) throw problem(400, "Le nom est requis", "NAME_REQUIRED");
       const data = db();
@@ -577,9 +578,10 @@ export const mockClient: ApiClient = {
       writeLedger(workspaceId, 10, "PROMO", "Crédits de bienvenue");
       return session(userId);
     },
-    async login({ email, password }) {
+    async login({ email: rawEmail, password }) {
       await wait(300);
-      const user = db().users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+      const email = rawEmail.trim().toLowerCase();
+      const user = db().users.find((u) => u.email.trim().toLowerCase() === email);
       if (!user || user.password !== password) throw problem(401, "E-mail ou mot de passe incorrect", "INVALID_CREDENTIALS");
       if (user.suspendedAt) throw problem(403, "Ce compte est suspendu", "SUSPENDED");
       return session(user.id);
@@ -727,7 +729,8 @@ export const mockClient: ApiClient = {
       await wait();
       requireRole(wid, "OWNER");
       const token = id("inv");
-      const invitation = { id: id("i"), workspaceId: wid, email: asLink ? "lien d'invitation" : email ?? "", role, token, expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() };
+      const normalizedEmail = email?.trim().toLowerCase() || undefined;
+      const invitation = { id: id("i"), workspaceId: wid, email: asLink || !normalizedEmail ? "lien d'invitation" : normalizedEmail, role, token, expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() };
       db().invitations.push(invitation);
       save();
       return { id: invitation.id, email: invitation.email, role, expiresAt: invitation.expiresAt, link: `/invitation/${token}` };
@@ -1302,7 +1305,7 @@ export const mockClient: ApiClient = {
       const kit = db().brandKits.find((k) => k.id === kid)!;
       requireRole(projectOr404(kit.projectId).workspaceId, "EDITOR");
       kit.shareToken = enabled ? id("share").replace(/-/g, "").slice(0, 24) : null;
-      kit.sharePassword = enabled && password ? password : null;
+      kit.sharePassword = enabled && password?.trim() ? password.trim() : null;
       kit.shareExpiresAt = enabled ? expiresAt ?? null : null;
       save();
       return kitToDto(kit);
@@ -1312,7 +1315,7 @@ export const mockClient: ApiClient = {
       const data = db();
       const kit = data.brandKits.find((k) => k.shareToken === token);
       if (!kit || (kit.shareExpiresAt && Date.parse(kit.shareExpiresAt) < Date.now())) throw problem(404, "Ce lien de partage n'existe pas ou a expiré", "NOT_FOUND");
-      if (kit.sharePassword && kit.sharePassword !== password) throw problem(401, "Mot de passe requis", "PASSWORD_REQUIRED");
+      if (kit.sharePassword && kit.sharePassword !== password?.trim()) throw problem(401, "Mot de passe requis", "PASSWORD_REQUIRED");
       const project = projectOr404(kit.projectId);
       const name = data.names.find((n) => n.id === project.chosenNameId);
       const dto: PublicKit = { ...kitToDto(kit), projectName: projectName(project), acronym: name?.acronym ?? null, meaning: name?.meaning ?? null, entityType: project.entityType };

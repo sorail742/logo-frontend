@@ -225,8 +225,11 @@ export const httpClient: ApiClient = {
   isAvailable: (feature) => FEATURES[feature],
 
   auth: {
-    register: async (input) => keep(await publicPost<Session>("/auth/register", input)),
-    login: async (input) => keep(await publicPost<Session>("/auth/login", input)),
+    // E-mail collé avec espaces/majuscules : forme canonique, comme côté serveur.
+    register: async (input) =>
+      keep(await publicPost<Session>("/auth/register", { ...input, email: input.email.trim().toLowerCase() })),
+    login: async (input) =>
+      keep(await publicPost<Session>("/auth/login", { ...input, email: input.email.trim().toLowerCase() })),
     refresh: refreshSession,
     logout: async () => {
       await post("/auth/logout").catch(() => undefined);
@@ -236,7 +239,7 @@ export const httpClient: ApiClient = {
     verifyEmail: (token) => publicPost("/auth/email/verify", { token }),
     requestOtp: (phone) => publicPost("/auth/otp/request", { phone }),
     verifyOtp: async (phone, code) => keep(await publicPost<Session>("/auth/otp/verify", { phone, code })),
-    forgotPassword: (email) => publicPost("/auth/password/forgot", { email }),
+    forgotPassword: (email) => publicPost("/auth/password/forgot", { email: email.trim().toLowerCase() }),
     resetPassword: (token, password) => publicPost("/auth/password/reset", { token, password }),
     setup2fa: () => post("/auth/2fa/setup"),
     // L'activation ouvre une session marquée 2FA : le nouveau jeton remplace l'ancien.
@@ -265,7 +268,7 @@ export const httpClient: ApiClient = {
     remove: (wid, confirm) => request<void>(`/workspaces/${wid}`, { method: "DELETE", body: { confirm } }),
     members: (wid) => get(`/workspaces/${wid}/members`),
     invitations: (wid) => get(`/workspaces/${wid}/invitations`),
-    invite: (wid, input) => post(`/workspaces/${wid}/invitations`, input),
+    invite: (wid, input) => post(`/workspaces/${wid}/invitations`, { ...input, email: input.email?.trim().toLowerCase() || undefined }),
     updateMember: (wid, uid, role) => patch(`/workspaces/${wid}/members/${uid}`, { role }),
     removeMember: (wid, uid) => del(`/workspaces/${wid}/members/${uid}`),
     acceptInvitation: (token) => post(`/invitations/${token}/accept`),
@@ -331,7 +334,7 @@ export const httpClient: ApiClient = {
     share: (kid, input) => post(`/brand-kits/${kid}/share`, input),
     // Mot de passe en en-tête : il n'apparaît ni dans l'URL ni dans les journaux.
     publicKit: (token, password) =>
-      request(`/public/kits/${encodeURIComponent(token)}`, { auth: false, headers: password ? { "X-Kit-Password": password } : {} }),
+      request(`/public/kits/${encodeURIComponent(token)}`, { auth: false, headers: password?.trim() ? { "X-Kit-Password": password.trim() } : {} }),
   },
 
   studio: {

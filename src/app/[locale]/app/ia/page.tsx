@@ -159,6 +159,8 @@ type Turn = {
   jobId: string | null;
   images: TurnImage[];
   provider: string | null;
+  /** Cause réelle du repli démonstration, quand le serveur la connaît. */
+  demoReason?: "not-configured" | "provider-quota" | "provider-error" | null;
 };
 
 const SKELETON_TONES = [
@@ -323,6 +325,7 @@ export default function AiChatPage() {
           jobId: null,
           images: job.result.images,
           provider: job.provider ?? (job.result.demo ? "mock" : "cloudflare-flux"),
+          demoReason: job.result.demoReason ?? null,
         });
         void queryClient.invalidateQueries({ queryKey: ["projects", latest.id, "recent-images"] });
         void queryClient.invalidateQueries({ queryKey: qk.recentPrompts(latest.id) });
@@ -496,10 +499,13 @@ export default function AiChatPage() {
   const todayLots = conversationLots.filter((lot) => isToday(lot.createdAt));
   const olderLots = conversationLots.filter((lot) => !isToday(lot.createdAt));
 
+  // Même normalisation que le back : blancs réduits, idée relue = idée
+  // envoyée. Le compteur et la limite de 300 portent sur cette forme,
+  // pas sur les espaces bruts tapés ou collés.
+  const normalizedPrompt = prompt.trim().replace(/\s+/g, " ");
   const submit = () => {
-    // Même normalisation que le back : blancs réduits, idée relue = idée envoyée.
-    const idea = prompt.trim().replace(/\s+/g, " ");
-    if (idea.length < 3 || !latest) return;
+    const idea = normalizedPrompt;
+    if (idea.length < 3 || idea.length > 300 || !latest) return;
     setPrompt("");
     void startTurn(idea, formatId, styleId, chosenPalette);
   };
@@ -706,16 +712,16 @@ export default function AiChatPage() {
         type="button"
         onClick={() => openConversation(lot)}
         aria-label={t("openConversation")}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left text-sm transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        className="flex min-h-10 min-w-0 flex-1 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[13px] transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
       >
         {lot.images[0] && (
           // eslint-disable-next-line @next/next/no-img-element -- miniature générée par l'API
-          <img src={lot.images[0].url} alt="" loading="lazy" className="size-9 shrink-0 rounded-lg object-cover" />
+          <img src={lot.images[0].url} alt="" loading="lazy" className="size-7 shrink-0 rounded-md object-cover" />
         )}
         <span className="min-w-0">
           <span className="block truncate font-medium">{lot.images[0]?.title || lot.prompt}</span>
           {lot.createdAt && !Number.isNaN(Date.parse(lot.createdAt)) && (
-            <time dateTime={lot.createdAt} className="block text-xs text-muted-foreground">
+            <time dateTime={lot.createdAt} className="block text-[11px] text-muted-foreground">
               {format.dateTime(new Date(lot.createdAt), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
             </time>
           )}
@@ -725,7 +731,7 @@ export default function AiChatPage() {
         type="button"
         aria-label={confirmingDeleteId === `lot-${lot.id}` ? t("deleteImageConfirm") : t("deleteConversation")}
         className={cn(
-          "flex size-11 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
+          "flex size-9 shrink-0 items-center justify-center rounded-full transition focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
           confirmingDeleteId === `lot-${lot.id}` ? "bg-red-600 text-white" : "text-muted-foreground hover:bg-muted hover:text-red-600",
         )}
         onClick={() => {
@@ -743,35 +749,35 @@ export default function AiChatPage() {
   );
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-6xl gap-4 overflow-x-clip">
+    <div className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-6xl gap-3 overflow-x-clip">
       {/* Petite sidebar historique de l'IA, interne à cet écran. */}
       <aside
         aria-label={t("conversations")}
         className={cn(
-          "w-64 shrink-0 flex-col gap-2 border-r pr-3",
+          "w-48 shrink-0 flex-col gap-1.5 border-r pr-2 xl:w-52",
           historyOpen ? "flex" : "hidden",
           "lg:flex",
         )}
       >
-        <Button type="button" variant="outline" className="min-h-11 justify-start rounded-full" onClick={newChat}>
+        <Button type="button" variant="outline" className="min-h-10 justify-start rounded-full px-3 text-sm" onClick={newChat}>
           <MessageSquarePlus aria-hidden="true" />
           {t("newChat")}
         </Button>
         {turns.length > 0 && (
-          <p className="truncate rounded-xl bg-primary/10 px-3 py-2 text-sm font-medium" aria-current="true">
+          <p className="truncate rounded-lg bg-primary/10 px-2 py-1.5 text-xs font-medium" aria-current="true">
             {t("currentChat")} · {turns[0].idea}
           </p>
         )}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-3">
           {todayLots.length > 0 && (
             <section>
-              <h2 className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("today")}</h2>
+              <h2 className="px-1.5 pb-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{t("today")}</h2>
               {todayLots.map(conversationItem)}
             </section>
           )}
           {olderLots.length > 0 && (
             <section>
-              <h2 className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("older")}</h2>
+              <h2 className="px-1.5 pb-0.5 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{t("older")}</h2>
               {olderLots.map(conversationItem)}
             </section>
           )}
@@ -1040,7 +1046,7 @@ export default function AiChatPage() {
                     <>
                       <div className="mb-3 flex flex-wrap items-center gap-3">
                         <h2 className="text-base font-semibold">{t("results")}</h2>
-                        <AiProviderBadge provider={turn.provider} />
+                        <AiProviderBadge provider={turn.provider} demoReason={turn.demoReason} />
                         <Button
                           type="button"
                           variant="outline"
@@ -1198,7 +1204,7 @@ export default function AiChatPage() {
         <textarea
           id="ia-prompt"
           value={prompt}
-          onChange={(e) => setPrompt(e.target.value.slice(0, 300))}
+          onChange={(e) => setPrompt(e.target.value.slice(0, 2000))}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -1211,7 +1217,18 @@ export default function AiChatPage() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex flex-wrap items-center gap-2 px-2">
-            <span className="text-xs text-muted-foreground">{prompt.length}/300</span>
+            <span
+                className={cn(
+                  "text-xs tabular-nums transition-colors motion-reduce:transition-none",
+                  normalizedPrompt.length > 300
+                    ? "font-semibold text-red-600 dark:text-red-400"
+                    : normalizedPrompt.length > 270
+                      ? "font-medium text-amber-700 dark:text-amber-300"
+                      : "text-muted-foreground",
+                )}
+              >
+                {normalizedPrompt.length}/300
+              </span>
             {credits && freeLeft !== undefined && (
               <span
                 role="status"
@@ -1230,7 +1247,7 @@ export default function AiChatPage() {
               </span>
             )}
           </span>
-          <Button type="submit" size="lg" className="min-h-11" disabled={prompt.trim().length < 3 || !latest}>
+          <Button type="submit" size="lg" className="min-h-11" disabled={normalizedPrompt.length < 3 || normalizedPrompt.length > 300 || !latest}>
             {t("send")}
             <ArrowRight />
           </Button>
