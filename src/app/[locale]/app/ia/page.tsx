@@ -301,7 +301,7 @@ export default function AiChatPage() {
           format.width > format.height ? "landscape" : format.height > format.width ? "portrait" : "square";
         const { jobId } = await api.studio.generateImages(
           latest.id,
-          { prompt: idea, style: turnStyle, aspect, ...(turnPalette ? { palette: turnPalette } : {}) },
+          { prompt: idea, style: turnStyle, aspect, format: turnFormatId, count: 1, ...(turnPalette ? { palette: turnPalette } : {}) },
           crypto.randomUUID(),
         );
         patchTurn(turn.id, { jobId });
@@ -853,8 +853,8 @@ export default function AiChatPage() {
                           {t("cancel")}
                         </Button>
                       </p>
-                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
-                        {SKELETON_TONES.map((tone, i) => (
+                      <div className="max-w-md" aria-hidden="true">
+                        {SKELETON_TONES.slice(0, 1).map((tone, i) => (
                           <div
                             key={tone}
                             style={{ animationDelay: `${i * 150}ms` }}
@@ -930,8 +930,14 @@ export default function AiChatPage() {
                           {t("imagesNotConnected")}
                         </p>
                       )}
-                      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-                        {turn.images.map((image, i) => imageCard(image, turn.idea, turn.formatId, i))}
+                      {/* Commentaire de l'IA, comme Canva : présente le design
+                          créé et propose la suite, sans inventer de détails. */}
+                      <p className="mb-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+                        {t("doneComment", { format: formatLabel(turn.formatId), idea: turn.idea })}
+                      </p>
+                      {/* Une seule image par demande, en grand, comme Canva. */}
+                      <div className="max-w-md [&>*]:min-w-0">
+                        {turn.images.slice(0, 1).map((image, i) => imageCard(image, turn.idea, turn.formatId, i))}
                       </div>
                     </>
                   )}

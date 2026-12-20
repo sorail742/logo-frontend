@@ -55,9 +55,9 @@ function DesignSettings() {
   });
 
   const commitName = () => {
-    const value = name?.trim();
+    const value = name?.trim().replace(/\s+/g, " ");
     setName(null);
-    if (value && value !== design.name) update.mutate({ name: value.slice(0, 120) });
+    if (value && value !== design.name) update.mutate({ name: value.slice(0, 120).trimEnd() });
   };
 
   return (

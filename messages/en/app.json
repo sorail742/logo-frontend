@@ -307,8 +307,8 @@
       "Modern logo for a tech startup",
       "Elegant golden wedding invitation"
     ],
-    "generating": "Generating your proposals…",
-    "results": "Your proposals",
+    "generating": "Generating your design…",
+    "results": "Your design",
     "openStudio": "Edit",
     "openStudioFull": "Edit in the Studio",
     "again": "Another proposal",
@@ -394,7 +394,7 @@
     "noPartiallyTitledImages": "No partly renamed batch to show: name some images in a batch, or show the full history.",
     "noAllTitledImages": "No fully renamed batch to show: name every image in a batch, or show the full history.",
     "noSingleImages": "No batch with a single image to show: generate one image, or show the full history.",
-    "noStyleImages": "No image in this style yet: generate one or show all styles.",
+    "noStyleImages": "No image generated with a specific style yet: pick a style such as wax or bogolan above the prompt box, then create.",
     "historyAspectLabel": "Filter history by format",
     "allAspects": "All formats",
     "noAspectImages": "No image in this format yet: generate one or show all formats.",
@@ -489,7 +489,6 @@
     "noPaletteImages": "No image generated with a colour palette yet: pick a palette above the prompt box, then create.",
     "noTitledImages": "No renamed image yet: open an image full screen, then tap the pencil to give it a title, for example “Final poster”.",
     "noNoPaletteImages": "No batch without a palette to show: generate an image without picking colours, or show the full history.",
-    "noStyleImages": "No image generated with a specific style yet: pick a style such as wax or bogolan above the prompt box, then create.",
     "noNoTitleImages": "No batch without a title to show: generate an image or show the full history.",
     "historySearch": "Search by title or idea…",
     "historySearchLabel": "Search image history by title or idea",
@@ -567,6 +566,7 @@
       "terre": "Earth",
       "nuit": "Night",
       "custom": "Reused"
-    }
+    },
+    "doneComment": "Here is your {format} for “{idea}”. You can edit it in the Studio to adjust text and colours, download it as is, or ask me for another proposal if you want a variant."
   }
 }

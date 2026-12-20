@@ -139,7 +139,7 @@ export function SiteEditor({ website, logos }: Readonly<{ website: Website; logo
     media: website.media,
     upload: async (dataUrl, alt) => {
       try {
-        await api.websites.addMedia(website.id, { dataUrl, alt });
+        await api.websites.addMedia(website.id, { dataUrl, alt: alt.trim().replace(/\s+/g, " ").slice(0, 160).trimEnd() });
         await queryClient.invalidateQueries({ queryKey: qk.website(pid) });
         toast.success(t("images.uploaded"));
       } catch (error) {

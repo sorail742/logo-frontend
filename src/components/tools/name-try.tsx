@@ -22,7 +22,15 @@ export function NameTry() {
   const [entityType, setEntityType] = useState<EntityType>("ASSOCIATION");
   const [sector, setSector] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
-  const run = useMutation({ mutationFn: () => api.names.tryPublic({ entityType, sector, keywords }) });
+  const run = useMutation({
+    mutationFn: () =>
+      api.names.tryPublic({
+        entityType,
+        // Même normalisation que côté serveur : le secteur relu est celui envoyé.
+        sector: sector.trim().replace(/\s+/g, " "),
+        keywords: [...new Map(keywords.map((k) => k.trim().replace(/\s+/g, " ")).filter(Boolean).map((k) => [k.toLowerCase(), k])).values()],
+      }),
+  });
 
   return (
     <div className="grid gap-8 lg:grid-cols-[360px_1fr]">

@@ -145,6 +145,10 @@ export interface StudioImagesInput {
   prompt: string;
   style: "auto" | ArtworkStyle;
   aspect: "square" | "portrait" | "landscape";
+  /** Format du design (main IA) : le brief s'y adapte, flyer = vraie affiche. */
+  format?: string;
+  /** Nombre d'images : 1 = main IA façon Canva, absent = lot Studio. */
+  count?: number;
   /** Couleurs #rrggbb ; par défaut, celles du logo favori. */
   palette?: string[];
 }
