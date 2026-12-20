@@ -1595,19 +1595,684 @@ export const mockClient: ApiClient = {
       const { workspaceId: _w, input: _i, durationMs: _d, materialized: _m, willFail: _f, ...rest } = job;
       return rest;
     },
-    async recentImages(pid, limit = 8) {
+    async recentImages(pid, limit = 8, sort = "recent", style = "all", q = "", favorite = false, aspect = "all", provider = "all", period = "all", withPalette = false, cost = "all", withTitle = false, palette: string[] = [], withoutFavorite = false, withoutTitle = false, withoutPalette = false, withStyle = false, withoutStyle = false, multipleImages = false, singleImage = false, allFavorites = false, allTitled = false, partiallyFavorites = false, partiallyTitled = false, nonSquare = false, nonPortrait = false, nonLandscape = false, richPalette = false, simplePalette = false, detailedPrompt = false, concisePrompt = false, withoutPrompt = false, withPrompt = false, withAspect = false, withoutAspect = false, withDimensions = false, withoutDimensions = false, withDuration = false, withoutDuration = false, withProvider = false, withoutProvider = false, withSize = false, withoutSize = false) {
+      const needle = q
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
       return db()
-        .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES" && j.status === "SUCCEEDED")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .jobs.filter(
+          (j) =>
+            j.projectId === pid &&
+            j.kind === "STUDIO_IMAGES" &&
+            j.status === "SUCCEEDED" &&
+            (style === "all" || (typeof j.input?.style === "string" ? j.input.style : "auto") === style) &&
+            (aspect === "all" || (["square", "portrait", "landscape"].includes(j.input?.aspect as string) ? j.input!.aspect : "square") === aspect) &&
+            (!favorite || (j.result?.images ?? []).some((image) => image.favorite)) &&
+            (!withoutFavorite || !(j.result?.images ?? []).some((image) => image.favorite)) &&
+            (!withTitle ||
+              (j.result?.images ?? []).some(
+                (image) => typeof image.title === "string" && image.title.trim() !== "",
+              )) &&
+            (!withoutTitle ||
+              !(j.result?.images ?? []).some(
+                (image) => typeof image.title === "string" && image.title.trim() !== "",
+              )) &&
+            (palette.length < 2 ||
+              (Array.isArray(j.input?.palette) &&
+                j.input.palette.length === palette.length &&
+                j.input.palette.every(
+                  (color, i) =>
+                    typeof color === "string" && color.toLowerCase() === palette[i].toLowerCase(),
+                ))) &&
+            (!withPalette ||
+              (Array.isArray(j.input?.palette) &&
+                j.input.palette.filter(
+                  (color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+                ).length >= 2)) &&
+            (!withoutPalette ||
+              !(
+                Array.isArray(j.input?.palette) &&
+                j.input.palette.filter(
+                  (color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+                ).length >= 2
+              )) &&
+            (!withStyle ||
+              ["abstract", "gradient", "geometric", "waves", "wax", "bogolan", "confetti"].includes(
+                j.input?.style as string,
+              )) &&
+            (!withoutStyle ||
+              !["abstract", "gradient", "geometric", "waves", "wax", "bogolan", "confetti"].includes(
+                j.input?.style as string,
+              )) &&
+            (!multipleImages || (j.result?.images ?? []).length >= 2) &&
+            (!singleImage || (j.result?.images ?? []).length === 1) &&
+            (!allFavorites || ((j.result?.images ?? []).length > 0 && (j.result?.images ?? []).every((image) => image.favorite))) &&
+            (!allTitled ||
+              ((j.result?.images ?? []).length > 0 &&
+                (j.result?.images ?? []).every(
+                  (image) => typeof image.title === "string" && image.title.trim() !== "",
+                ))) &&
+            (!partiallyFavorites ||
+              ((j.result?.images ?? []).some((image) => image.favorite) &&
+                (j.result?.images ?? []).some((image) => !image.favorite))) &&
+            (!partiallyTitled ||
+              ((j.result?.images ?? []).some(
+                (image) => typeof image.title === "string" && image.title.trim() !== "",
+              ) &&
+                (j.result?.images ?? []).some(
+                  (image) => !(typeof image.title === "string" && image.title.trim() !== ""),
+                ))) &&
+            (!nonSquare || j.input?.aspect === "portrait" || j.input?.aspect === "landscape") &&
+            (!nonPortrait || j.input?.aspect === "square" || j.input?.aspect === "landscape") &&
+            (!nonLandscape || j.input?.aspect === "square" || j.input?.aspect === "portrait") &&
+            (!richPalette ||
+              (Array.isArray(j.input?.palette) &&
+                j.input.palette.filter(
+                  (color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+                ).length >= 4)) &&
+            (!simplePalette ||
+              (Array.isArray(j.input?.palette) &&
+                (() => {
+                  const count = j.input.palette.filter(
+                    (color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+                  ).length;
+                  return count >= 2 && count <= 3;
+                })())) &&
+            (!detailedPrompt ||
+              (typeof j.input?.prompt === "string" && j.input.prompt.trim().length >= 80)) &&
+            (!concisePrompt ||
+              (typeof j.input?.prompt === "string" && j.input.prompt.trim().length > 0 && j.input.prompt.trim().length < 80)) &&
+            (!withoutPrompt ||
+              !(typeof j.input?.prompt === "string" && j.input.prompt.trim().length > 0)) &&
+            (!withPrompt ||
+              (typeof j.input?.prompt === "string" && j.input.prompt.trim().length > 0)) &&
+            (!withAspect ||
+              ["square", "portrait", "landscape"].includes(j.input?.aspect as string)) &&
+            (!withoutAspect ||
+              !["square", "portrait", "landscape"].includes(j.input?.aspect as string)) &&
+            (!withDimensions ||
+              (j.result?.images ?? []).some(
+                (image) =>
+                  Number.isInteger(image.width) && (image.width as number) > 0 && (image.width as number) <= 8192 &&
+                  Number.isInteger(image.height) && (image.height as number) > 0 && (image.height as number) <= 8192,
+              )) &&
+            (!withoutDimensions ||
+              !(j.result?.images ?? []).some(
+                (image) =>
+                  Number.isInteger(image.width) && (image.width as number) > 0 && (image.width as number) <= 8192 &&
+                  Number.isInteger(image.height) && (image.height as number) > 0 && (image.height as number) <= 8192,
+              )) &&
+            (!withDuration || (Number.isInteger(j.durationMs) && j.durationMs >= 0 && j.durationMs <= 3_600_000)) &&
+            (!withoutDuration || !(Number.isInteger(j.durationMs) && j.durationMs >= 0 && j.durationMs <= 3_600_000)) &&
+            (!withProvider || j.provider === "cloudflare-flux" || j.provider === "mock") &&
+            (!withoutProvider || (j.provider !== "cloudflare-flux" && j.provider !== "mock")) &&
+            (!withSize ||
+              (j.result?.images ?? []).some(
+                (image) =>
+                  Number.isInteger(image.sizeBytes) && (image.sizeBytes as number) > 0 && (image.sizeBytes as number) <= 100_000_000,
+              )) &&
+            (!withoutSize ||
+              !(j.result?.images ?? []).some(
+                (image) =>
+                  Number.isInteger(image.sizeBytes) && (image.sizeBytes as number) > 0 && (image.sizeBytes as number) <= 100_000_000,
+              )) &&
+            (provider === "all" || (j.provider ?? "mock") === provider) &&
+            (cost === "all" || (cost === "free" ? j.costCredits === 0 : j.costCredits > 0)) &&
+            (period === "all" ||
+              new Date(j.createdAt).getTime() >=
+                (period === "today"
+                  ? new Date().setUTCHours(0, 0, 0, 0)
+                  : Date.now() - (period === "week" ? 7 : 30) * 24 * 60 * 60 * 1000)) &&
+            (!needle ||
+              (typeof j.input?.prompt === "string" &&
+                j.input.prompt
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .includes(needle)) ||
+              (j.result?.images ?? []).some(
+                (image) =>
+                  typeof image.title === "string" &&
+                  image.title
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+                    .includes(needle),
+              )),
+        )
+        .sort((a, b) => {
+          // « Favoris d'abord » : lots étoilés en tête, récents ensuite.
+          if (sort === "favorites") {
+            const starred = (j: typeof a) =>
+              (j.result?.images ?? []).some((image) => image.favorite) ? 1 : 0;
+            const byStar = starred(b) - starred(a);
+            if (byStar !== 0) return byStar;
+          }
+          if (sort === "cheapest" || sort === "priciest") {
+            const cost = (j: typeof a) =>
+              Number.isInteger(j.costCredits) && j.costCredits >= 0 && j.costCredits <= 1000
+                ? j.costCredits
+                : null;
+            const ca = cost(a);
+            const cb = cost(b);
+            if (ca === null) return cb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return sort === "priciest" ? cb - ca : ca - cb;
+          }
+          if (sort === "largest" || sort === "smallest") {
+            const biggest = (j: typeof a) => {
+              const sizes = (j.result?.images ?? [])
+                .map((image) => image.sizeBytes)
+                .filter(
+                  (size): size is number =>
+                    Number.isInteger(size) && (size as number) > 0 && (size as number) <= 100_000_000,
+                );
+              return sizes.length > 0 ? Math.max(...sizes) : null;
+            };
+            const sa = biggest(a);
+            const sb = biggest(b);
+            if (sa === null) return sb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (sb === null) return -1;
+            if (sa !== sb) return sort === "largest" ? sb - sa : sa - sb;
+          }
+          if (sort === "resolution" || sort === "low-resolution") {
+            const pixels = (j: typeof a) => {
+              const areas = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.width) && image.width > 0 && image.width <= 8192 &&
+                  Number.isInteger(image.height) && image.height > 0 && image.height <= 8192
+                    ? image.width * image.height
+                    : undefined,
+                )
+                .filter((area): area is number => area !== undefined);
+              return areas.length > 0 ? Math.max(...areas) : null;
+            };
+            const pa = pixels(a);
+            const pb = pixels(b);
+            if (pa === null) return pb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (pb === null) return -1;
+            if (pa !== pb) return sort === "low-resolution" ? pa - pb : pb - pa;
+          }
+          if (sort === "widest") {
+            const widest = (j: typeof a) => {
+              const widths = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.width) && image.width > 0 && image.width <= 8192
+                    ? image.width
+                    : undefined,
+                )
+                .filter((width): width is number => width !== undefined);
+              return widths.length > 0 ? Math.max(...widths) : null;
+            };
+            const wa = widest(a);
+            const wb = widest(b);
+            if (wa === null) return wb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (wb === null) return -1;
+            if (wa !== wb) return wb - wa;
+          }
+          if (sort === "tallest") {
+            const tallest = (j: typeof a) => {
+              const heights = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.height) && image.height > 0 && image.height <= 8192
+                    ? image.height
+                    : undefined,
+                )
+                .filter((height): height is number => height !== undefined);
+              return heights.length > 0 ? Math.max(...heights) : null;
+            };
+            const ha = tallest(a);
+            const hb = tallest(b);
+            if (ha === null) return hb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (hb === null) return -1;
+            if (ha !== hb) return hb - ha;
+          }
+          if (sort === "narrowest") {
+            const narrowest = (j: typeof a) => {
+              const widths = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.width) && image.width > 0 && image.width <= 8192
+                    ? image.width
+                    : undefined,
+                )
+                .filter((width): width is number => width !== undefined);
+              return widths.length > 0 ? Math.max(...widths) : null;
+            };
+            const wa = narrowest(a);
+            const wb = narrowest(b);
+            if (wa === null) return wb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (wb === null) return -1;
+            if (wa !== wb) return wa - wb;
+          }
+          if (sort === "shortest") {
+            const shortest = (j: typeof a) => {
+              const heights = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.height) && image.height > 0 && image.height <= 8192
+                    ? image.height
+                    : undefined,
+                )
+                .filter((height): height is number => height !== undefined);
+              return heights.length > 0 ? Math.max(...heights) : null;
+            };
+            const ha = shortest(a);
+            const hb = shortest(b);
+            if (ha === null) return hb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (hb === null) return -1;
+            if (ha !== hb) return ha - hb;
+          }
+          if (sort === "most-square") {
+            const squareness = (j: typeof a) => {
+              const deviations = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.width) && image.width > 0 && image.width <= 8192 &&
+                  Number.isInteger(image.height) && image.height > 0 && image.height <= 8192
+                    ? Math.abs(Math.log(image.width / image.height))
+                    : undefined,
+                )
+                .filter((deviation): deviation is number => deviation !== undefined);
+              return deviations.length > 0 ? Math.min(...deviations) : null;
+            };
+            const da = squareness(a);
+            const db = squareness(b);
+            if (da === null) return db === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (db === null) return -1;
+            if (da !== db) return da - db;
+          }
+          if (sort === "least-square") {
+            const elongation = (j: typeof a) => {
+              const deviations = (j.result?.images ?? [])
+                .map((image) =>
+                  Number.isInteger(image.width) && image.width > 0 && image.width <= 8192 &&
+                  Number.isInteger(image.height) && image.height > 0 && image.height <= 8192
+                    ? Math.abs(Math.log(image.width / image.height))
+                    : undefined,
+                )
+                .filter((deviation): deviation is number => deviation !== undefined);
+              return deviations.length > 0 ? Math.max(...deviations) : null;
+            };
+            const da = elongation(a);
+            const db = elongation(b);
+            if (da === null) return db === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (db === null) return -1;
+            if (da !== db) return db - da;
+          }
+          if (sort === "longest-prompt" || sort === "shortest-prompt") {
+            const length = (j: typeof a) => {
+              const prompt = j.input?.prompt;
+              if (typeof prompt !== "string") return null;
+              const trimmed = prompt.trim();
+              return trimmed.length > 0 ? Math.min(trimmed.length, 10000) : null;
+            };
+            const la = length(a);
+            const lb = length(b);
+            if (la === null) return lb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (lb === null) return -1;
+            if (la !== lb) return sort === "shortest-prompt" ? la - lb : lb - la;
+          }
+          if (sort === "title" || sort === "title-desc") {
+            const label = (j: typeof a) => {
+              const title = (j.result?.images ?? []).find(
+                (image) => typeof image.title === "string" && image.title.trim() !== "",
+              )?.title;
+              const text = title ?? (typeof j.input?.prompt === "string" ? j.input.prompt : "");
+              return text
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .trim();
+            };
+            const la = label(a);
+            const lb = label(b);
+            if (!la) return lb ? 1 : b.createdAt.localeCompare(a.createdAt);
+            if (!lb) return -1;
+            if (la !== lb) return sort === "title-desc" ? lb.localeCompare(la) : la.localeCompare(lb);
+          }
+          if (sort === "most-favorites" || sort === "fewest-favorites") {
+            const count = (j: typeof a) => {
+              const images = j.result?.images;
+              return Array.isArray(images) && images.length > 0
+                ? Math.min(images.filter((image) => image.favorite).length, 100)
+                : null;
+            };
+            const ca = count(a);
+            const cb = count(b);
+            if (ca === null) return cb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return sort === "fewest-favorites" ? ca - cb : cb - ca;
+          }
+          if (sort === "most-titled" || sort === "fewest-titled") {
+            const count = (j: typeof a) => {
+              const images = j.result?.images;
+              return Array.isArray(images) && images.length > 0
+                ? Math.min(images.filter((image) => typeof image.title === "string" && image.title.trim() !== "").length, 100)
+                : null;
+            };
+            const ca = count(a);
+            const cb = count(b);
+            if (ca === null) return cb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return sort === "fewest-titled" ? ca - cb : cb - ca;
+          }
+          if (sort === "most-images" || sort === "fewest-images") {
+            const count = (j: typeof a) => {
+              const images = j.result?.images;
+              return Array.isArray(images) && images.length > 0
+                ? Math.min(images.length, 100)
+                : null;
+            };
+            const ca = count(a);
+            const cb = count(b);
+            if (ca === null) return cb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return sort === "fewest-images" ? ca - cb : cb - ca;
+          }
+          if (sort === "most-colors" || sort === "fewest-colors") {
+            const count = (j: typeof a) => {
+              const colors = Array.isArray(j.input?.palette)
+                ? (j.input.palette as unknown[]).filter(
+                    (c): c is string => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c),
+                  )
+                : [];
+              return colors.length >= 2 ? Math.min(colors.length, 6) : null;
+            };
+            const ca = count(a);
+            const cb = count(b);
+            if (ca === null) return cb === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return sort === "fewest-colors" ? ca - cb : cb - ca;
+          }
+          if (sort === "fastest" || sort === "slowest") {
+            const dur = (j: typeof a) =>
+              Number.isInteger(j.durationMs) && j.durationMs >= 0 && j.durationMs <= 3_600_000
+                ? j.durationMs
+                : null;
+            const da = dur(a);
+            const db = dur(b);
+            if (da === null) return db === null ? b.createdAt.localeCompare(a.createdAt) : 1;
+            if (db === null) return -1;
+            if (da !== db) return sort === "slowest" ? db - da : da - db;
+          }
+          if (sort === "oldest") {
+            const created = (j: typeof a) => {
+              const time = typeof j.createdAt === "string" ? Date.parse(j.createdAt) : NaN;
+              return Number.isFinite(time) ? time : null;
+            };
+            const ca = created(a);
+            const cb = created(b);
+            if (ca === null) return cb === null ? 0 : 1;
+            if (cb === null) return -1;
+            if (ca !== cb) return ca - cb;
+          }
+          return b.createdAt.localeCompare(a.createdAt);
+        })
         .slice(0, Math.min(24, Math.max(1, limit)))
         .map((j) => ({
           id: j.id,
           prompt: typeof j.input?.prompt === "string" ? j.input.prompt : "",
           style: typeof j.input?.style === "string" ? j.input.style : "auto",
+          aspect: ["square", "portrait", "landscape"].includes(j.input?.aspect as string)
+            ? (j.input!.aspect as "square" | "portrait" | "landscape")
+            : "square",
           provider: j.provider ?? "mock",
+          palette: Array.isArray(j.input?.palette)
+            ? (j.input.palette as unknown[]).filter(
+                (c): c is string => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c),
+              )
+            : [],
+          costCredits:
+            Number.isInteger(j.costCredits) && j.costCredits >= 0 && j.costCredits <= 1000
+              ? j.costCredits
+              : null,
+          durationMs:
+            Number.isInteger(j.durationMs) && j.durationMs >= 0 && j.durationMs <= 3_600_000
+              ? j.durationMs
+              : null,
           createdAt: j.createdAt,
           images: j.result?.images ?? [],
         }));
+    },
+    async recentPrompts(pid, limit = 6) {
+      const seen = new Map<string, { prompt: string; style: string; aspect: "square" | "portrait" | "landscape"; palette: string[]; lastUsedAt: string; count: number }>();
+      for (const j of db()
+        .jobs.filter((job) => job.projectId === pid && job.kind === "STUDIO_IMAGES" && job.status === "SUCCEEDED")
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+        const prompt = typeof j.input?.prompt === "string" ? j.input.prompt.trim() : "";
+        if (prompt.length < 3) continue;
+        const key = prompt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const existing = seen.get(key);
+        if (existing) {
+          existing.count += 1;
+          continue;
+        }
+        seen.set(key, {
+          prompt,
+          style: typeof j.input?.style === "string" ? j.input.style : "auto",
+          aspect: ["square", "portrait", "landscape"].includes(j.input?.aspect as string)
+            ? (j.input!.aspect as "square" | "portrait" | "landscape")
+            : "square",
+          palette: Array.isArray(j.input?.palette)
+            ? (j.input.palette as unknown[]).filter(
+                (c): c is string => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c),
+              )
+            : [],
+          lastUsedAt: j.createdAt,
+          count: 1,
+        });
+      }
+      return [...seen.values()].slice(0, Math.min(12, Math.max(1, limit)));
+    },
+    async imageStats(pid) {
+      const lots = db().jobs.filter(
+        (job) => job.projectId === pid && job.kind === "STUDIO_IMAGES" && job.status === "SUCCEEDED",
+      );
+      const failedGenerations = db().jobs.filter(
+        (job) => job.projectId === pid && job.kind === "STUDIO_IMAGES" && job.status === "FAILED",
+      ).length;
+      const images = lots.flatMap((job) => job.result?.images ?? []);
+      return {
+        generations: lots.length,
+        freeGenerations: lots.filter((job) => job.costCredits === 0).length,
+        paidGenerations: lots.filter((job) => job.costCredits > 0).length,
+        creditsSpent: lots.reduce((sum, job) => sum + Math.max(0, job.costCredits), 0),
+        generationsToday: lots.filter(
+          (job) => Date.parse(job.createdAt) >= new Date().setUTCHours(0, 0, 0, 0),
+        ).length,
+        aiGenerations: lots.filter((job) => job.provider === "cloudflare-flux").length,
+        demoGenerations: lots.filter((job) => (job.provider ?? "mock") === "mock").length,
+        failedGenerations,
+        successRatePercent:
+          lots.length + failedGenerations > 0
+            ? Math.round((lots.length / (lots.length + failedGenerations)) * 100)
+            : null,
+        lastGenerationAt:
+          lots.map((job) => job.createdAt).sort().at(-1) ?? null,
+        firstGenerationAt:
+          lots.map((job) => job.createdAt).sort().at(0) ?? null,
+        images: images.length,
+        favorites: images.filter((image) => image.favorite).length,
+        favoriteRatePercent:
+          images.length > 0
+            ? Math.round(
+                (images.filter((image) => image.favorite).length / images.length) * 100,
+              )
+            : null,
+        titled: images.filter((image) => image.title).length,
+        averageDurationMs: (() => {
+          const durations = lots
+            .slice(0, 100)
+            .map((job) => job.durationMs)
+            .filter((ms) => Number.isInteger(ms) && ms >= 0 && ms <= 3_600_000);
+          return durations.length > 0
+            ? Math.round(durations.reduce((sum, ms) => sum + ms, 0) / durations.length)
+            : null;
+        })(),
+        topStyle: (() => {
+          const known = ["abstract", "gradient", "geometric", "waves", "wax", "bogolan", "confetti"];
+          const counts = new Map<string, number>();
+          for (const job of lots.slice(0, 100)) {
+            const style = job.input?.style;
+            if (typeof style === "string" && known.includes(style)) {
+              counts.set(style, (counts.get(style) ?? 0) + 1);
+            }
+          }
+          let best: { style: string; count: number } | null = null;
+          for (const job of lots.slice(0, 100)) {
+            const style = job.input?.style;
+            if (typeof style !== "string") continue;
+            const count = counts.get(style);
+            if (count !== undefined && (best === null || count > best.count)) best = { style, count };
+          }
+          return best;
+        })(),
+        topAspect: (() => {
+          const known = ["square", "portrait", "landscape"];
+          const counts = new Map<string, number>();
+          for (const job of lots.slice(0, 100)) {
+            const aspect = job.input?.aspect;
+            if (typeof aspect === "string" && known.includes(aspect)) {
+              counts.set(aspect, (counts.get(aspect) ?? 0) + 1);
+            }
+          }
+          let best: { aspect: string; count: number } | null = null;
+          for (const job of lots.slice(0, 100)) {
+            const aspect = job.input?.aspect;
+            if (typeof aspect !== "string") continue;
+            const count = counts.get(aspect);
+            if (count !== undefined && (best === null || count > best.count)) best = { aspect, count };
+          }
+          return best;
+        })(),
+        topPalette: (() => {
+          const valid = (value: unknown): string[] =>
+            Array.isArray(value)
+              ? value
+                  .filter((c): c is string => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c))
+                  .map((c) => c.toLowerCase())
+                  .slice(0, 6)
+              : [];
+          const counts = new Map<string, number>();
+          for (const job of lots.slice(0, 100)) {
+            const colors = valid(job.input?.palette);
+            if (colors.length >= 2) counts.set(colors.join(","), (counts.get(colors.join(",")) ?? 0) + 1);
+          }
+          let best: { colors: string[]; count: number } | null = null;
+          for (const job of lots.slice(0, 100)) {
+            const colors = valid(job.input?.palette);
+            if (colors.length < 2) continue;
+            const count = counts.get(colors.join(","));
+            if (count !== undefined && (best === null || count > best.count)) best = { colors, count };
+          }
+          return best;
+        })(),
+        activityTrend: (() => {
+          const start = new Date();
+          start.setUTCHours(0, 0, 0, 0);
+          start.setUTCDate(start.getUTCDate() - 6);
+          const prevStart = new Date(start.getTime() - 7 * 86_400_000);
+          const at = (job: (typeof lots)[number]) => Date.parse(job.createdAt);
+          const last7Days = lots.filter((job) => at(job) >= start.getTime()).length;
+          const previous7Days = lots.filter(
+            (job) => at(job) >= prevStart.getTime() && at(job) < start.getTime(),
+          ).length;
+          return {
+            last7Days,
+            previous7Days,
+            changePercent:
+              previous7Days > 0
+                ? Math.round(((last7Days - previous7Days) / previous7Days) * 100)
+                : null,
+          };
+        })(),
+        activitySummary: (() => {
+          const days = Array.from({ length: 7 }, (_, i) => {
+            const day = new Date();
+            day.setUTCHours(0, 0, 0, 0);
+            day.setUTCDate(day.getUTCDate() - (6 - i));
+            const date = day.toISOString().slice(0, 10);
+            return { date, count: lots.filter((job) => job.createdAt.slice(0, 10) === date).length };
+          });
+          let bestDay: { date: string; count: number } | null = null;
+          for (const day of days) {
+            if (day.count > 0 && (bestDay === null || day.count >= bestDay.count)) bestDay = day;
+          }
+          let currentStreak = 0;
+          for (let i = days.length - 1; i >= 0; i -= 1) {
+            if (days[i].count > 0) currentStreak += 1;
+            else if (i === days.length - 1) continue;
+            else break;
+          }
+          return { activeDays: days.filter((day) => day.count > 0).length, bestDay, currentStreak };
+        })(),
+        activityLast7Days: Array.from({ length: 7 }, (_, i) => {
+          const day = new Date();
+          day.setUTCHours(0, 0, 0, 0);
+          day.setUTCDate(day.getUTCDate() - (6 - i));
+          const date = day.toISOString().slice(0, 10);
+          return {
+            date,
+            count: lots.filter((job) => job.createdAt.slice(0, 10) === date).length,
+          };
+        }),
+        storageBytes: images.reduce(
+          (sum, image) =>
+            sum +
+            (Number.isInteger(image.sizeBytes) &&
+            (image.sizeBytes as number) > 0 &&
+            (image.sizeBytes as number) <= 100_000_000
+              ? (image.sizeBytes as number)
+              : 0),
+          0,
+        ),
+      };
+    },
+    async imageDetail(pid, assetId) {
+      const job = db()
+        .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES")
+        .find((j) => (j.result?.images ?? []).some((img) => img.assetId === assetId));
+      const image = job?.result?.images?.find((img) => img.assetId === assetId);
+      if (!job || !image) throw problem(404, "Image introuvable");
+      const siblings = db()
+        .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES")
+        .flatMap((j) => (j.result?.images ?? []).map((img) => ({ id: img.assetId, at: j.createdAt })))
+        .filter((img): img is { id: string; at: string } => Boolean(img.id))
+        .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+      const at = siblings.findIndex((img) => img.id === assetId);
+      return {
+        id: assetId,
+        url: image.url,
+        downloadUrl: image.downloadUrl ?? image.url,
+        prompt: typeof job.input?.prompt === "string" ? job.input.prompt : "",
+        style: typeof job.input?.style === "string" ? job.input.style : "auto",
+        aspect: ["square", "portrait", "landscape"].includes(job.input?.aspect as string)
+          ? (job.input!.aspect as "square" | "portrait" | "landscape")
+          : "square",
+        palette: Array.isArray(job.input?.palette)
+          ? (job.input.palette as unknown[]).filter(
+              (c): c is string => typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c),
+            )
+          : [],
+        provider: job.provider ?? "mock",
+        favorite: Boolean(image.favorite),
+        title: image.title ?? null,
+        width: image.width ?? null,
+        height: image.height ?? null,
+        sizeBytes: image.sizeBytes ?? null,
+        mimeType: image.mimeType ?? null,
+        createdAt: job.createdAt,
+        olderAssetId: at >= 0 ? (siblings[at + 1]?.id ?? null) : null,
+        newerAssetId: at > 0 ? siblings[at - 1].id : null,
+        position: at >= 0 ? at + 1 : 1,
+        total: Math.max(siblings.length, 1),
+        batch: (job.result?.images ?? [])
+          .filter((img) => img.assetId)
+          .slice(0, 8)
+          .map((img) => ({ id: img.assetId!, url: img.url, favorite: Boolean(img.favorite) })),
+        costCredits: Number.isInteger(job.costCredits) ? job.costCredits : null,
+        durationMs: Number.isInteger(job.durationMs) ? job.durationMs : null,
+      };
     },
     async imageContent(pid, assetId) {
       const image = db()
@@ -1616,6 +2281,36 @@ export const mockClient: ApiClient = {
         .find((img) => img.assetId === assetId);
       if (!image) throw problem(404, "Image introuvable");
       return (await fetch(image.url)).blob();
+    },
+    async exportImagesCsv(pid) {
+      // Même forme que l'API réelle : point-virgule, BOM, formules neutralisées.
+      const cell = (value: string) =>
+        `"${(/^[=+\-@\t\r]/.test(value) ? `'${value}` : value).replace(/"/g, '""')}"`;
+      const rows = [["date", "idee", "titre", "style", "format", "origine", "credits", "favori", "type", "poids_octets"]];
+      const jobs = db()
+        .jobs.filter((j) => j.projectId === pid && j.kind === "STUDIO_IMAGES" && j.status === "SUCCEEDED")
+        .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
+        .slice(0, 200);
+      for (const job of jobs) {
+        for (const image of job.result?.images ?? []) {
+          if (!image.assetId) continue;
+          rows.push([
+            new Date(job.createdAt).toISOString(),
+            typeof job.input?.prompt === "string" ? job.input.prompt.slice(0, 500) : "",
+            image.title ?? "",
+            typeof job.input?.style === "string" ? job.input.style : "auto",
+            ["square", "portrait", "landscape"].includes(job.input?.aspect as string) ? (job.input!.aspect as string) : "square",
+            job.provider ?? "mock",
+            Number.isInteger(job.costCredits) && job.costCredits >= 0 ? String(job.costCredits) : "",
+            image.favorite ? "oui" : "non",
+            ["image/png", "image/jpeg", "image/webp"].includes(image.mimeType as string) ? (image.mimeType as string) : "",
+            Number.isInteger(image.sizeBytes) && (image.sizeBytes as number) >= 0 ? String(image.sizeBytes) : "",
+          ]);
+        }
+      }
+      return new Blob(["\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n"], {
+        type: "text/csv;charset=utf-8",
+      });
     },
     async deleteImage(pid, assetId) {
       const data = db();
@@ -1645,6 +2340,21 @@ export const mockClient: ApiClient = {
       if (!found) throw problem(404, "Image introuvable");
       save();
       return { id: assetId, favorite };
+    },
+    async setTitle(pid, assetId, title) {
+      const data = db();
+      let found = false;
+      for (const job of data.jobs.filter((j) => j.projectId === pid)) {
+        for (const img of job.result?.images ?? []) {
+          if (img.assetId === assetId) {
+            found = true;
+            img.title = title;
+          }
+        }
+      }
+      if (!found) throw problem(404, "Image introuvable");
+      save();
+      return { id: assetId, title };
     },
     async cancel(jid) {
       const job = db().jobs.find((j) => j.id === jid);
