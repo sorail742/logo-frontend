@@ -1596,7 +1596,7 @@ export const mockClient: ApiClient = {
       const { workspaceId: _w, input: _i, durationMs: _d, materialized: _m, willFail: _f, ...rest } = job;
       return rest;
     },
-    async recentImages(pid, limit = 8, sort = "recent", style = "all", q = "", favorite = false, aspect = "all", provider = "all", period = "all", withPalette = false, cost = "all", withTitle = false, palette: string[] = [], withoutFavorite = false, withoutTitle = false, withoutPalette = false, withStyle = false, withoutStyle = false, multipleImages = false, singleImage = false, allFavorites = false, allTitled = false, partiallyFavorites = false, partiallyTitled = false, nonSquare = false, nonPortrait = false, nonLandscape = false, richPalette = false, simplePalette = false, detailedPrompt = false, concisePrompt = false, withoutPrompt = false, withPrompt = false, withAspect = false, withoutAspect = false, withDimensions = false, withoutDimensions = false, withDuration = false, withoutDuration = false, withProvider = false, withoutProvider = false, withSize = false, withoutSize = false, withFinishedAt = false, withoutFinishedAt = false, withStartedAt = false, withoutStartedAt = false, withCreatedAt = false, withoutCreatedAt = false, withCost = false) {
+    async recentImages(pid, limit = 8, sort = "recent", style = "all", q = "", favorite = false, aspect = "all", provider = "all", period = "all", withPalette = false, cost = "all", withTitle = false, palette: string[] = [], withoutFavorite = false, withoutTitle = false, withoutPalette = false, withStyle = false, withoutStyle = false, multipleImages = false, singleImage = false, allFavorites = false, allTitled = false, partiallyFavorites = false, partiallyTitled = false, nonSquare = false, nonPortrait = false, nonLandscape = false, richPalette = false, simplePalette = false, detailedPrompt = false, concisePrompt = false, withoutPrompt = false, withPrompt = false, withAspect = false, withoutAspect = false, withDimensions = false, withoutDimensions = false, withDuration = false, withoutDuration = false, withProvider = false, withoutProvider = false, withSize = false, withoutSize = false, withFinishedAt = false, withoutFinishedAt = false, withStartedAt = false, withoutStartedAt = false, withCreatedAt = false, withoutCreatedAt = false, withCost = false, withoutCost = false, incoherentDates = false, coherentDates = false, withMimeType = false) {
       const needle = q
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
@@ -1726,6 +1726,13 @@ export const mockClient: ApiClient = {
             (!withCreatedAt || (typeof j.createdAt === "string" && Number.isFinite(Date.parse(j.createdAt)))) &&
             (!withoutCreatedAt || !(typeof j.createdAt === "string" && Number.isFinite(Date.parse(j.createdAt)))) &&
             (!withCost || (Number.isInteger(j.costCredits) && j.costCredits >= 0 && j.costCredits <= 1000)) &&
+            (!withoutCost || !(Number.isInteger(j.costCredits) && j.costCredits >= 0 && j.costCredits <= 1000)) &&
+            (!incoherentDates || (typeof j.startedAt === "string" && typeof j.finishedAt === "string" && Number.isFinite(Date.parse(j.startedAt)) && Number.isFinite(Date.parse(j.finishedAt)) && Date.parse(j.finishedAt) < Date.parse(j.startedAt))) &&
+            (!coherentDates || (typeof j.startedAt === "string" && typeof j.finishedAt === "string" && Number.isFinite(Date.parse(j.startedAt)) && Number.isFinite(Date.parse(j.finishedAt)) && Date.parse(j.finishedAt) >= Date.parse(j.startedAt))) &&
+            (!withMimeType ||
+              (j.result?.images ?? []).some((image) =>
+                ["image/png", "image/jpeg", "image/webp"].includes(image.mimeType as string),
+              )) &&
             (provider === "all" || (j.provider ?? "mock") === provider) &&
             (cost === "all" || (cost === "free" ? j.costCredits === 0 : j.costCredits > 0)) &&
             (period === "all" ||
