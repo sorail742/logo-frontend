@@ -226,7 +226,7 @@ function OtpForm({ onBack, onLoggedIn }: { onBack: () => void; onLoggedIn: Retur
         <>
           <p className="text-sm text-muted-foreground">{t("otp.sent", { phone })}</p>
           <Field label={t("otp.code")} htmlFor="code">
-            <Input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
+            <Input id="code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           </Field>
           <Button size="lg" onClick={verify} disabled={busy || code.length !== 6}>
             {t("otp.verify")}

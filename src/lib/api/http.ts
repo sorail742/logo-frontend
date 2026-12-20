@@ -10,6 +10,10 @@ import type { ApparelTemplate, RulePreset } from "@/lib/apparel/types";
 // L'API renvoie les types de src/lib/types.ts : ce client ne gère que le transport
 // (pagination, noms de paramètres) et les modules pas encore livrés.
 
+/** Adresse publique canonique, même règle que le serveur. */
+const normalizeSiteSlug = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
 
 /** Modules servis par l'API ; la phase 6 du planning (paiements) n'est pas encore livrée. */
@@ -166,6 +170,14 @@ function toPlan(plan: ApiPlan): Plan | null {
 /** Libellé textile relu partout (support, taille, zone, préréglage) : blancs réduits comme côté serveur, anciens enregistrements compris. */
 const cleanLabel = (value: string) => value.trim().replace(/\s+/g, " ");
 
+/** Couleur collée (« 0F766E », « #F59E0B ») : forme canonique #rrggbb, comme côté serveur. */
+const cleanHex = (value: string) => {
+  const color = value.trim().toLowerCase();
+  return /^[0-9a-f]{6}$/.test(color) ? `#${color}` : color;
+};
+const cleanPalette = (palette?: string[]) =>
+  palette ? [...new Set(palette.map(cleanHex))] : undefined;
+
 const cleanTemplate = (tpl: ApparelTemplate): ApparelTemplate => ({
   ...tpl,
   name: cleanLabel(tpl.name),
@@ -237,14 +249,15 @@ export const httpClient: ApiClient = {
     },
     google: async (idToken, totpCode) => keep(await publicPost<Session>("/auth/google", { idToken, totpCode })),
     verifyEmail: (token) => publicPost("/auth/email/verify", { token }),
-    requestOtp: (phone) => publicPost("/auth/otp/request", { phone }),
-    verifyOtp: async (phone, code) => keep(await publicPost<Session>("/auth/otp/verify", { phone, code })),
+    requestOtp: (phone) => publicPost("/auth/otp/request", { phone: phone.replace(/[\s.()-]/g, "") }),
+    verifyOtp: async (phone, code) =>
+      keep(await publicPost<Session>("/auth/otp/verify", { phone: phone.replace(/[\s.()-]/g, ""), code: code.replace(/\s/g, "") })),
     forgotPassword: (email) => publicPost("/auth/password/forgot", { email: email.trim().toLowerCase() }),
     resetPassword: (token, password) => publicPost("/auth/password/reset", { token, password }),
     setup2fa: () => post("/auth/2fa/setup"),
     // L'activation ouvre une session marquée 2FA : le nouveau jeton remplace l'ancien.
     verify2fa: async (code) => {
-      const { backupCodes, ...session } = await post<Session & { backupCodes: string[] }>("/auth/2fa/verify", { code });
+      const { backupCodes, ...session } = await post<Session & { backupCodes: string[] }>("/auth/2fa/verify", { code: code.replace(/\s/g, "") });
       keep(session);
       return { backupCodes };
     },
@@ -252,7 +265,15 @@ export const httpClient: ApiClient = {
 
   me: {
     get: () => get("/me"),
-    update: (body) => patch("/me", body),
+    // Locale/pays normalisés comme côté serveur (« fr-FR » → fr, « gn » → GN, espaces = absent).
+    update: (body) =>
+      patch("/me", {
+        ...body,
+        ...(body.locale !== undefined
+          ? { locale: body.locale.trim().toLowerCase().split(/[-_]/)[0] || undefined }
+          : {}),
+        ...(body.country !== undefined ? { country: body.country.trim().toUpperCase() || undefined } : {}),
+      }),
     remove: () => del("/me"),
     // L'API renvoie les données en JSON : elles sont proposées au téléchargement telles quelles.
     exportData: async () => {
@@ -276,7 +297,7 @@ export const httpClient: ApiClient = {
 
   projects: {
     list: (wid, filters = {}) =>
-      items(`/workspaces/${wid}/projects${qs({ q: filters.q, type: filters.entityType, status: filters.status, trash: filters.trash })}`),
+      items(`/workspaces/${wid}/projects${qs({ q: filters.q?.trim().replace(/\s+/g, " ") || undefined, type: filters.entityType, status: filters.status, trash: filters.trash })}`),
     create: (wid, input) => post(`/workspaces/${wid}/projects`, input),
     get: (pid) => get(`/projects/${pid}`),
     update: (pid, body) => patch(`/projects/${pid}`, body),
@@ -298,8 +319,8 @@ export const httpClient: ApiClient = {
   },
 
   logos: {
-    generate: (pid, input, key) => post(`/projects/${pid}/logos/generate`, input, key),
-    importLogo: (pid, input) => post(`/projects/${pid}/logos/import`, input),
+    generate: (pid, input, key) => post(`/projects/${pid}/logos/generate`, { ...input, palette: cleanPalette(input.palette) }, key),
+    importLogo: (pid, input) => post(`/projects/${pid}/logos/import`, { ...input, palette: cleanPalette(input.palette) }),
     list: (pid) => get(`/projects/${pid}/logos`),
     get: (lid) => get(`/logos/${lid}`),
     update: (lid, body) => patch(`/logos/${lid}`, body),
@@ -345,7 +366,7 @@ export const httpClient: ApiClient = {
     duplicate: (sdid) => post(`/studio-designs/${sdid}/duplicate`),
     remove: (sdid) => del(`/studio-designs/${sdid}`),
     requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, input, key),
-    generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, input, key),
+    generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, palette: cleanPalette(input.palette) }, key),
     cutout: (pid, input, key) => post(`/projects/${pid}/studio-cutout`, input, key),
   },
 
@@ -356,9 +377,9 @@ export const httpClient: ApiClient = {
       return { ...data, presets: data.presets.map((preset) => ({ ...preset, name: cleanLabel(preset.name) })) };
     },
     list: (pid) => get(`/projects/${pid}/apparel-designs`),
-    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, input),
+    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, { ...input, garmentColor: cleanHex(input.garmentColor) }),
     get: (did) => get(`/apparel-designs/${did}`),
-    update: (did, input) => patch(`/apparel-designs/${did}`, input),
+    update: (did, input) => patch(`/apparel-designs/${did}`, { ...input, garmentColor: input.garmentColor ? cleanHex(input.garmentColor) : undefined }),
     remove: (did) => del(`/apparel-designs/${did}`),
     // Champs attendus seulement : les identifiants locaux de l'éditeur sont remplacés par l'API.
     saveElements: (did, elements) =>
@@ -376,7 +397,7 @@ export const httpClient: ApiClient = {
   websites: {
     get: async (pid) => (await get<{ website: Website | null }>(`/projects/${pid}/website`)).website,
     create: (pid) => post(`/projects/${pid}/website`),
-    update: (webid, input) => patch(`/websites/${webid}`, input),
+    update: (webid, input) => patch(`/websites/${webid}`, input.slug === undefined ? input : { ...input, slug: normalizeSiteSlug(input.slug) }),
     brand: (webid) => get(`/websites/${webid}/brand`),
     publish: (webid) => post(`/websites/${webid}/publish`),
     unpublish: (webid) => post(`/websites/${webid}/unpublish`),

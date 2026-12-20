@@ -20,6 +20,9 @@ import { qrSvg } from "@/lib/render/qr";
 import type { Website } from "@/lib/types";
 
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])$/;
+const normalizeSiteSlug = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
 
 export function SiteStatus({ website }: { website: Website }) {
   const t = useTranslations("site.status");
@@ -59,7 +62,7 @@ export function SitePublishPanel({
   const demo = API_MODE === "mock";
 
   const saveSlug = useMutation({
-    mutationFn: () => api.websites.update(website.id, { slug }),
+    mutationFn: () => api.websites.update(website.id, { slug: normalizeSiteSlug(slug) }),
     onSuccess: (updated) => {
       onWebsite(updated);
       toast.success(t("slugSaved"));
@@ -94,7 +97,8 @@ export function SitePublishPanel({
 
   const qr = qrSvg(website.url, { level: "M" });
   const open = () => (demo ? openDemo() : window.open(website.url, "_blank", "noopener"));
-  const slugValid = SLUG.test(slug);
+  const normalizedSlug = normalizeSiteSlug(slug);
+  const slugValid = SLUG.test(normalizedSlug);
   const publishLabel = website.published ? t("republish") : t("publish");
 
   return (
@@ -118,14 +122,14 @@ export function SitePublishPanel({
               <Input
                 id="site-slug"
                 value={slug}
-                maxLength={48}
+                maxLength={64}
                 disabled={!canEdit}
                 aria-invalid={!slugValid}
-                onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+                onChange={(e) => setSlug(e.target.value)}
               />
             </div>
           </Field>
-          {canEdit && slug !== website.slug && (
+          {canEdit && normalizedSlug !== website.slug && (
             <Button type="button" variant="outline" size="sm" disabled={!slugValid || saveSlug.isPending} onClick={() => saveSlug.mutate()}>
               {t("saveSlug")}
             </Button>
