@@ -231,7 +231,8 @@
       "info": "Présentation",
       "minimal": "Épuré",
       "card": "Carte",
-      "carousel": "Carrousel"
+      "carousel": "Carrousel",
+      "cv": "CV"
     },
     "names": {
       "bold-announce": "Annonce audacieuse",
@@ -243,7 +244,9 @@
       "key-figures": "Chiffres clés",
       "minimal-logo": "Logo épuré",
       "carousel-tips": "Carrousel de conseils",
-      "business-card": "Carte de visite recto-verso"
+      "business-card": "Carte de visite recto-verso",
+      "cv-sidebar": "CV à colonne couleur",
+      "cv-classic": "CV classique centré"
     },
     "pages": "{count} pages",
     "applied": "Modèle appliqué",
@@ -311,7 +314,49 @@
       "phone": "+224 620 00 00 00",
       "email": "contact@exemple.gn",
       "website": "www.exemple.gn",
-      "address": "Kaloum, Conakry"
+      "address": "Kaloum, Conakry",
+      "cv": {
+        "title": "Votre métier ici",
+        "profile": "Profil",
+        "contact": "Contact",
+        "skills": "Compétences",
+        "skillList": [
+          "Compétence à remplacer",
+          "Autre compétence",
+          "Outil maîtrisé",
+          "Qualité reconnue"
+        ],
+        "languages": "Langues",
+        "languageList": [
+          "Français — courant",
+          "Anglais — à préciser"
+        ],
+        "experience": "Expériences",
+        "jobs": [
+          {
+            "role": "Poste occupé (exemple à remplacer)",
+            "place": "Entreprise · Ville · Années",
+            "body": "Décrivez vos missions et un résultat concret : ce que vous avez fait, pour qui, avec quel effet."
+          },
+          {
+            "role": "Poste précédent (exemple)",
+            "place": "Entreprise · Ville · Années",
+            "body": "Une ou deux lignes suffisent : l'essentiel, sans inventer de chiffres."
+          }
+        ],
+        "education": "Formations",
+        "schools": [
+          {
+            "title": "Diplôme ou formation (exemple)",
+            "place": "Établissement · Année"
+          },
+          {
+            "title": "Certification (exemple)",
+            "place": "Organisme · Année"
+          }
+        ],
+        "note": "Texte d'exemple à remplacer par votre parcours : qui vous êtes, ce que vous savez faire, ce que vous cherchez."
+      }
     }
   },
   "elements": {
@@ -340,7 +385,19 @@
       "frameArch": "Cadre en arche",
       "frameRounded": "Cadre arrondi",
       "frameBlob": "Cadre organique"
-    }
+    },
+    "categoriesLabel": "Catégories d'éléments",
+    "categories": {
+      "all": "Tout",
+      "shapes": "Formes",
+      "frames": "Cadres",
+      "grids": "Grilles",
+      "icons": "Icônes"
+    },
+    "tablesCharts": "Tableaux et graphiques",
+    "grids": "Grilles photo",
+    "gridsHelp": "Posez la grille, puis glissez vos photos dans chaque case.",
+    "gridLabel": "Grille {cols} × {rows}"
   },
   "textPanel": {
     "addTitle": "Ajouter un titre",
@@ -375,6 +432,35 @@
       "arc": "En arc",
       "script": "Manuscrit",
       "label": "Étiquette"
+    },
+    "magicTitle": "Écriture magique",
+    "magicPlaceholder": "Collez ou écrivez votre texte, ou sélectionnez un texte sur la page…",
+    "magicActions": {
+      "rewrite": "Réécrire",
+      "shorten": "Raccourcir",
+      "lengthen": "Allonger",
+      "title": "Titre"
+    },
+    "magicEmpty": "Écrivez d'abord un texte à transformer",
+    "magicLocal": "Repli local — IA non connectée",
+    "magicAi": "Généré par IA",
+    "magicApplySelected": "Remplacer le texte sélectionné",
+    "magicApplyNew": "Poser sur la page",
+    "magicApplied": "Texte appliqué",
+    "dynamicTitle": "Texte dynamique",
+    "dynamicHelp": "Numéro de page, date et nom du projet se mettent à jour tout seuls, à l'écran comme à l'export.",
+    "dynamicInserted": "Texte dynamique ajouté",
+    "dynamic": {
+      "page": "Numéro de page",
+      "pages": "Total de pages",
+      "date": "Date du jour",
+      "project": "Nom du projet"
+    },
+    "dynamicSamples": {
+      "page": "Page {{page}}",
+      "pages": "{{page}} / {{pages}}",
+      "date": "{{date}}",
+      "project": "{{projet}}"
     }
   },
   "brand": {
@@ -510,7 +596,10 @@
     "check": "Vérifier",
     "comments": "Avis",
     "generate": "IA",
-    "photos": "Photos"
+    "photos": "Photos",
+    "tools": "Outils",
+    "projects": "Projets",
+    "apps": "Applis"
   },
   "pages": {
     "label": "Pages",
@@ -523,7 +612,16 @@
     "zoomOut": "Dézoomer",
     "zoomIn": "Zoomer",
     "zoom": "Niveau de zoom",
-    "fit": "Ajuster à l'écran"
+    "fit": "Ajuster à l'écran",
+    "notes": "Notes",
+    "notesForPage": "Notes de la page {number}",
+    "notesPlaceholder": "Ce que vous direz sur cette page…",
+    "notesHelp": "Sauvegardées avec la création, visibles en présentation, jamais dans l'export.",
+    "notesPresent": "Cette page a des notes",
+    "timer": "Minuteur de répétition",
+    "timerStart": "Démarrer le minuteur",
+    "timerPause": "Mettre le minuteur en pause",
+    "timerReset": "Réinitialiser le minuteur"
   },
   "export": {
     "title": "Exporter",
@@ -680,7 +778,16 @@
     "pending": "Modifications non enregistrées",
     "saving": "Enregistrement…",
     "saveError": "Échec de l'enregistrement",
-    "comment": "Commenter"
+    "comment": "Commenter",
+    "file": "Fichier",
+    "share": "Partager",
+    "duplicate": "Dupliquer la création",
+    "duplicated": "Création dupliquée",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié — la personne devra se connecter pour l'ouvrir",
+    "linkFailed": "Copie impossible dans ce navigateur",
+    "shareNote": "Le lien ouvre cette création après connexion : seuls les membres de l'espace y ont accès.",
+    "reviews": "Avis et commentaires"
   },
   "shortcuts": {
     "title": "Raccourcis clavier",
@@ -1082,6 +1189,101 @@
     "exitFullscreen": "Quitter le plein écran",
     "exit": "Quitter la présentation",
     "blank": "Écran masqué",
-    "hint": "← → pour naviguer · G vue d'ensemble · B écran noir · Échap pour quitter"
+    "hint": "← → pour naviguer · G vue d'ensemble · B écran noir · Échap pour quitter",
+    "notes": "Notes du présentateur"
+  },
+  "tools": {
+    "drawTitle": "Dessin libre et signature",
+    "drawHelp": "Dessinez sur l'ardoise, puis posez le dessin sur la page : il reste déplaçable, redimensionnable et exportable.",
+    "padLabel": "Ardoise de dessin",
+    "penColor": "Couleur du stylo",
+    "penWidth": "Épaisseur",
+    "addDrawing": "Poser le dessin",
+    "addSignature": "Poser comme signature",
+    "clear": "Effacer",
+    "drawFirst": "Dessinez d'abord sur l'ardoise",
+    "drawingAdded": "Dessin posé sur la page",
+    "signatureAdded": "Signature posée sur la page",
+    "drawingName": "Dessin libre",
+    "signatureName": "Signature",
+    "stickyTitle": "Note adhésive",
+    "addSticky": "Ajouter une note adhésive",
+    "stickyName": "Note adhésive",
+    "stickySample": "À retenir :\nécrivez votre idée ici.",
+    "tableTitle": "Tableau",
+    "rows": "Lignes",
+    "cols": "Colonnes",
+    "addTable": "Ajouter le tableau",
+    "tableHeader": "Colonne {number}",
+    "tableAdded": "Tableau posé sur la page",
+    "chartTitle": "Graphique en barres",
+    "chartHelp": "Une ligne par barre, au format « Libellé : valeur ». Vos chiffres, vos couleurs de marque — rien n'est inventé.",
+    "chartPlaceholder": "Janvier : 12\nFévrier : 19\nMars : 15",
+    "addChart": "Ajouter le graphique",
+    "chartAdded": "Graphique posé sur la page",
+    "chartInvalid": "Il faut au moins deux lignes « Libellé : valeur » avec des nombres positifs"
+  },
+  "projectsPanel": {
+    "intro": "Vos créations récentes dans ce projet, sans quitter l'éditeur.",
+    "newSameFormat": "Nouvelle création (même format)",
+    "newName": "Nouvelle création",
+    "created": "Création créée",
+    "duplicate": "Dupliquer",
+    "duplicated": "Création dupliquée",
+    "current": "En cours d'édition",
+    "loading": "Chargement des créations",
+    "error": "Impossible de charger les créations du projet.",
+    "empty": "Aucune autre création dans ce projet pour l'instant."
+  },
+  "apps": {
+    "whatsappTitle": "Prêt WhatsApp",
+    "whatsappHelp": "Ici, une création vit sur WhatsApp : on mesure la lisibilité sur un écran de téléphone, après compression.",
+    "whatsappReady": "Lisible sur mobile, prêt à envoyer.",
+    "whatsappAlmost": "Presque prêt : quelques textes sont petits sur mobile.",
+    "whatsappFix": "À corriger avant l'envoi sur WhatsApp.",
+    "whatsappSmallest": "Plus petit texte : {px} px sur mobile (11 px conseillés).",
+    "whatsappExport": "Exporter en JPG WhatsApp",
+    "whatsappExported": "JPG WhatsApp téléchargé",
+    "whatsappFailed": "Export impossible, réessayez",
+    "whatsappIssues": {
+      "tinyText": "Page {page} : texte de {px} px sur mobile, trop petit après compression",
+      "offPage": "Page {page} : un élément est entièrement hors de la page",
+      "manyPages": "Plus de 10 pages : pensez à envoyer un PDF plutôt que des images"
+    },
+    "launchers": "Outils Marka",
+    "items": {
+      "qr": {
+        "title": "QR WhatsApp",
+        "body": "Un code qui ouvre directement votre WhatsApp."
+      },
+      "ai": {
+        "title": "Créer avec l'IA",
+        "body": "Une image par demande, à vos couleurs."
+      },
+      "cutout": {
+        "title": "Détourage et fond",
+        "body": "Importez une photo, retirez son fond."
+      },
+      "resize": {
+        "title": "Redimensionnement magique",
+        "body": "La même création dans tous les formats."
+      },
+      "variations": {
+        "title": "Variations",
+        "body": "D'autres compositions de la même page."
+      },
+      "check": {
+        "title": "Vérification qualité",
+        "body": "Contraste, marges d'impression, marque."
+      },
+      "present": {
+        "title": "Présentation",
+        "body": "Plein écran, notes et minuteur de répétition."
+      },
+      "brand": {
+        "title": "Kit de marque",
+        "body": "Logo, couleurs et polices du projet."
+      }
+    }
   }
 }

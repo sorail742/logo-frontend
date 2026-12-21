@@ -153,6 +153,15 @@ export interface StudioImagesInput {
   palette?: string[];
 }
 
+export type StudioWritingAction = "rewrite" | "shorten" | "lengthen" | "title";
+
+export interface StudioWritingResult {
+  text: string;
+  /** groq = IA réelle ; local = repli déterministe étiqueté. */
+  provider: "groq" | "local";
+  demo: boolean;
+}
+
 export interface StudioExportInput {
   format: "pdf" | "svg";
   /** Indices des pages ; toutes par défaut. */
@@ -311,6 +320,8 @@ export interface ApiClient {
     generateImages(pid: string, input: StudioImagesInput, idempotencyKey: string): Promise<JobAccepted>;
     /** Détourage par IA (1 crédit) : masque PNG en niveaux de gris, blanc = sujet conservé. */
     cutout(pid: string, input: { image: string }, idempotencyKey: string): Promise<{ mask: string; costCredits: number }>;
+    /** « Écriture magique » : réécrire, raccourcir, allonger, titrer (Groq ou repli local étiqueté). */
+    writing(pid: string, input: { text: string; action: StudioWritingAction; language?: "fr" | "en" }): Promise<StudioWritingResult>;
   };
 
   /** Textile (Module 5) : t-shirts, polos, maillots ; BAT validé par le client sans compte. */

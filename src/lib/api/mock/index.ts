@@ -73,6 +73,16 @@ const cleanPalette = (palette?: string[]) =>
 /** Énumération Studio collée (« WAX », « Flyer-A5 ») : minuscules comme côté serveur. */
 const cleanEnum = (value: string) => value.trim().toLowerCase();
 
+/** Code de connexion collé, même règle que le serveur ; renvoie le code canonique ou lève 400 si illisible. */
+const cleanTotpCode = (value: string | undefined): string | undefined => {
+  if (value === undefined) return undefined;
+  const code = value.replace(/\s/g, "").toLowerCase();
+  if (code === "") return undefined;
+  if (!/^(\d{6}|[0-9a-z]{4}-?[0-9a-z]{4})$/.test(code))
+    throw problem(400, "Code de double authentification invalide", "INVALID_TOTP");
+  return code;
+};
+
 function currentUser() {
   const data = db();
   const user = data.users.find((u) => u.id === data.currentUserId);
@@ -589,8 +599,9 @@ export const mockClient: ApiClient = {
       writeLedger(workspaceId, 10, "PROMO", "Crédits de bienvenue");
       return session(userId);
     },
-    async login({ email: rawEmail, password }) {
+    async login({ email: rawEmail, password, totpCode }) {
       await wait(300);
+      cleanTotpCode(totpCode);
       const email = rawEmail.trim().toLowerCase();
       const user = db().users.find((u) => u.email.trim().toLowerCase() === email);
       if (!user || user.password !== password) throw problem(401, "E-mail ou mot de passe incorrect", "INVALID_CREDENTIALS");
@@ -607,11 +618,14 @@ export const mockClient: ApiClient = {
       tokenStore.set(null);
       save();
     },
-    async google() {
+    async google(idToken, totpCode) {
+      if (!idToken.trim()) throw problem(400, "Jeton Google requis", "INVALID_TOKEN");
+      cleanTotpCode(totpCode);
       throw problem(501, "Connexion Google indisponible en mode simulé", "NOT_AVAILABLE");
     },
-    async verifyEmail() {
+    async verifyEmail(token) {
       await wait();
+      if (!token.trim()) throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
     },
     async requestOtp() {
       await wait();
@@ -625,8 +639,9 @@ export const mockClient: ApiClient = {
     async forgotPassword() {
       await wait();
     },
-    async resetPassword() {
+    async resetPassword(token) {
       await wait();
+      if (!token.trim()) throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
     },
     async setup2fa() {
       await wait();
@@ -806,12 +821,19 @@ export const mockClient: ApiClient = {
   projects: {
     async list(wid, filters = {}) {
       await wait(120);
+      // Même règle que le serveur : « TRUE » collé vaut corbeille,
+      // « false » vaut liste active, autre texte refusé.
+      const trashRaw = filters.trash as boolean | string | undefined;
+      const trashNorm = typeof trashRaw === "string" ? trashRaw.trim().toLowerCase() : trashRaw;
+      if (trashNorm !== undefined && trashNorm !== "" && trashNorm !== true && trashNorm !== false && trashNorm !== "true" && trashNorm !== "false")
+        throw problem(400, "Paramètre corbeille illisible", "VALIDATION");
+      const trash = trashNorm === true || trashNorm === "true";
       // La corbeille relève de qui peut supprimer et restaurer : le propriétaire.
-      requireRole(wid, filters.trash ? "OWNER" : "VIEWER");
+      requireRole(wid, trash ? "OWNER" : "VIEWER");
       const q = filters.q?.toLowerCase().trim().replace(/\s+/g, " ");
       return db()
         .projects.filter((p) => p.workspaceId === wid)
-        .filter((p) => (filters.trash ? p.deletedAt && Date.now() - Date.parse(p.deletedAt) < 30 * 864e5 : !p.deletedAt))
+        .filter((p) => (trash ? p.deletedAt && Date.now() - Date.parse(p.deletedAt) < 30 * 864e5 : !p.deletedAt))
         .filter((p) => !filters.entityType?.trim() || p.entityType === filters.entityType.trim().toUpperCase())
         .filter((p) => !filters.status?.trim() || p.status === filters.status.trim().toUpperCase())
         .filter((p) => !q || p.title.toLowerCase().includes(q) || projectName(p).toLowerCase().includes(q))
@@ -1164,6 +1186,27 @@ export const mockClient: ApiClient = {
     },
     async requestExport() {
       throw problem(501, "Bientôt disponible", "NOT_AVAILABLE", "Le PDF d'impression est produit par le serveur de la plateforme.");
+    },
+    async writing(pid, input) {
+      await wait();
+      requireRole(projectOr404(pid).workspaceId, "EDITOR");
+      // Repli local honnête (même esprit que le serveur sans Groq) : mise en
+      // forme du texte fourni, aucune information inventée.
+      const text = input.text.trim().replace(/[ \t]+/g, " ");
+      const sentences = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
+      const cap = (value: string) => (value ? value.charAt(0).toLocaleUpperCase("fr") + value.slice(1) : value);
+      let out = text;
+      if (input.action === "title") {
+        out = cap((sentences[0] ?? text).replace(/[.!?…]+$/, "").split(/\s+/).slice(0, 8).join(" "));
+      } else if (input.action === "shorten") {
+        out = sentences.length > 1 ? sentences.slice(0, Math.max(1, Math.ceil(sentences.length / 2))).join(" ") : text;
+      } else if (input.action === "lengthen" && sentences.length > 1) {
+        out = sentences.map((part, i) => (i === 0 ? cap(part) : `De plus, ${part.charAt(0).toLocaleLowerCase("fr") + part.slice(1)}`)).join(" ");
+      } else {
+        out = sentences.map(cap).join(" ");
+        if (!/[.!?…]$/.test(out)) out += ".";
+      }
+      return { text: out, provider: "local" as const, demo: true };
     },
     async cutout() {
       throw problem(501, "Détourage IA non activé", "NOT_AVAILABLE", "Le détourage par IA est fourni par le serveur de la plateforme : utilisez le fond uni, la baguette ou les pinceaux.");

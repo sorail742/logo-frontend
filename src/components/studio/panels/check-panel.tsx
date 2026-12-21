@@ -2,10 +2,11 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { CircleAlert, CircleCheck, Info, TriangleAlert, Wand2 } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, MessageCircle, TriangleAlert, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { checkDesign, fixAll, qualityScore, type QualityIssue } from "@/lib/studio/quality";
+import { assessWhatsApp } from "@/lib/studio/whatsapp";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { useStudioContext } from "../context";
@@ -38,6 +39,10 @@ export function ScoreRing({ score, size = 56 }: { score: number; size?: number }
 
 export function CheckPanel() {
   const t = useTranslations("studio.check");
+  const tApps = useTranslations("studio.apps");
+  const { openPanel } = useStudioContext();
+  const doc = useStudio((s) => s.doc);
+  const whatsapp = useMemo(() => (doc ? assessWhatsApp(doc) : null), [doc]);
   const issues = useQuality();
   const score = qualityScore(issues);
   const fixable = issues.filter((i) => i.fix);
@@ -64,6 +69,23 @@ export function CheckPanel() {
           <p className="text-[11px] text-muted-foreground">{t("summary", { errors: issues.filter((i) => i.severity === "error").length, warnings: issues.filter((i) => i.severity === "warning").length })}</p>
         </div>
       </div>
+      {whatsapp && (
+        <button
+          type="button"
+          onClick={() => openPanel("apps")}
+          className="flex items-center gap-3 rounded-xl border border-emerald-600/30 bg-gradient-to-br from-emerald-50 to-amber-50 p-3 text-left transition hover:shadow-sm dark:from-emerald-950/40 dark:to-amber-950/30"
+        >
+          <MessageCircle className="size-6 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold">
+              {tApps("whatsappTitle")} · {whatsapp.score}/100
+            </span>
+            <span className="block text-[11px] leading-relaxed text-muted-foreground">
+              {whatsapp.score >= 85 ? tApps("whatsappReady") : tApps("whatsappFix")}
+            </span>
+          </span>
+        </button>
+      )}
       {fixable.length > 1 && (
         <Button
           onClick={() => {

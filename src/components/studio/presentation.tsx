@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, NotebookPen, X } from "lucide-react";
 import { labelSvg } from "@/lib/render/svg";
 import { renderPage } from "@/lib/studio/render";
 import type { DesignDoc } from "@/lib/studio/types";
@@ -85,10 +85,13 @@ function Slide({ svg, label, className }: Readonly<{ svg: string; label: string;
 export function PresentationMode({
   doc,
   start = 0,
+  projectName,
   onClose,
 }: Readonly<{
   doc: DesignDoc;
   start?: number;
+  /** Nom du projet pour le texte dynamique {{projet}}. */
+  projectName?: string;
   onClose(): void;
 }>) {
   const t = useTranslations("studio.presentation");
@@ -105,9 +108,10 @@ export function PresentationMode({
   const [overview, setOverview] = useState(false);
   const [blank, setBlank] = useState<"black" | "white" | null>(null);
   const [controls, setControls] = useState(true);
+  const [showNotes, setShowNotes] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
 
-  const slides = useMemo(() => doc.pages.map((_, i) => fitted(renderPage(doc, i))), [doc]);
+  const slides = useMemo(() => doc.pages.map((_, i) => fitted(renderPage(doc, i, { projectName }))), [doc, projectName]);
   const label = (i: number) => doc.pages[i]?.name ?? t("slide", { number: i + 1 });
 
   const go = useCallback(
@@ -336,6 +340,16 @@ export function PresentationMode({
         <button
           type="button"
           className={button}
+          onClick={() => setShowNotes((value) => !value)}
+          aria-pressed={showNotes}
+          aria-label={t("notes")}
+          title={t("notes")}
+        >
+          <NotebookPen className="size-4" />
+        </button>
+        <button
+          type="button"
+          className={button}
           onClick={() => setOverview((open) => !open)}
           aria-pressed={overview}
           aria-label={t("overview")}
@@ -362,6 +376,15 @@ export function PresentationMode({
           <X className="size-4" />
         </button>
       </div>
+
+      {showNotes && !overview && doc.pages[index]?.notes?.trim() && (
+        <aside
+          className="absolute bottom-16 left-4 max-w-sm rounded-xl bg-neutral-900/85 px-3.5 py-2.5 text-left text-sm leading-relaxed whitespace-pre-wrap text-white shadow-lg backdrop-blur"
+          aria-label={t("notes")}
+        >
+          {doc.pages[index]!.notes}
+        </aside>
+      )}
 
       {controls && index === 0 && !overview && (
         <p className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-full bg-neutral-900/70 px-3 py-1 text-xs text-white/80">
