@@ -1190,17 +1190,25 @@ export const mockClient: ApiClient = {
     async writing(pid, input) {
       await wait();
       requireRole(projectOr404(pid).workspaceId, "EDITOR");
+      // Même validation que le serveur : texte non vide borné, action et
+      // langue connues (forme collée normalisée, « fr-FR » = « fr »).
+      const action = input.action.trim().toLowerCase();
+      const language = input.language?.trim().toLowerCase().split(/[-_]/)[0] || undefined;
+      const rawText = input.text.trim();
+      if (!rawText || rawText.length > 2000) throw problem(400, "Texte requis (2000 caractères maximum)", "BAD_REQUEST");
+      if (!["rewrite", "shorten", "lengthen", "title"].includes(action)) throw problem(400, "Action d’écriture inconnue", "BAD_REQUEST");
+      if (language && !["fr", "en"].includes(language)) throw problem(400, "Langue inconnue", "BAD_REQUEST");
       // Repli local honnête (même esprit que le serveur sans Groq) : mise en
       // forme du texte fourni, aucune information inventée.
-      const text = input.text.trim().replace(/[ \t]+/g, " ");
+      const text = rawText.replace(/[ \t]+/g, " ");
       const sentences = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
       const cap = (value: string) => (value ? value.charAt(0).toLocaleUpperCase("fr") + value.slice(1) : value);
       let out = text;
-      if (input.action === "title") {
+      if (action === "title") {
         out = cap((sentences[0] ?? text).replace(/[.!?…]+$/, "").split(/\s+/).slice(0, 8).join(" "));
-      } else if (input.action === "shorten") {
+      } else if (action === "shorten") {
         out = sentences.length > 1 ? sentences.slice(0, Math.max(1, Math.ceil(sentences.length / 2))).join(" ") : text;
-      } else if (input.action === "lengthen" && sentences.length > 1) {
+      } else if (action === "lengthen" && sentences.length > 1) {
         out = sentences.map((part, i) => (i === 0 ? cap(part) : `De plus, ${part.charAt(0).toLocaleLowerCase("fr") + part.slice(1)}`)).join(" ");
       } else {
         out = sentences.map(cap).join(" ");

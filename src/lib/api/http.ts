@@ -218,6 +218,11 @@ const cleanOptionalUpperEnum = <T extends string>(value?: T) => {
 /** Langues du brief collées (« FR », « fr-FR ») : sous-tag primaire, doublons retirés. */
 const cleanLanguages = (values: string[]) =>
   [...new Set(values.map((v) => v.trim().toLowerCase().split(/[-_]/)[0]).filter(Boolean))];
+/** Langue collée (« FR », « fr-FR ») : sous-tag primaire comme côté serveur. */
+const cleanOptionalLanguage = (value?: string) => {
+  const normalized = value?.trim().toLowerCase().split(/[-_]/)[0];
+  return normalized ? normalized : undefined;
+};
 /** Styles du brief collés : majuscules, vides et doublons retirés. */
 const cleanStyles = <T extends string>(values: T[]) =>
   [...new Set(values.map((v) => v.trim().toUpperCase()).filter(Boolean))] as T[];
@@ -448,7 +453,7 @@ export const httpClient: ApiClient = {
     requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, { ...input, format: cleanEnum(input.format) }, key),
     generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key),
     cutout: (pid, input, key) => post(`/projects/${pid}/studio-cutout`, input, key),
-    writing: (pid, input) => post(`/projects/${pid}/studio-writing`, { ...input, action: cleanEnum(input.action), language: cleanOptionalEnum(input.language) }),
+    writing: (pid, input) => post(`/projects/${pid}/studio-writing`, { ...input, text: input.text.trim(), action: cleanEnum(input.action), language: cleanOptionalLanguage(input.language) }),
   },
 
   apparel: {

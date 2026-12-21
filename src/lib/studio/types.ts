@@ -71,6 +71,8 @@ interface ElementBase {
   flipY?: boolean;
   locked?: boolean;
   hidden?: boolean;
+  /** Groupe d'éléments liés (sélection/déplacement ensemble). */
+  groupId?: string;
   shadow?: Shadow | null;
   blend?: BlendMode;
 }
