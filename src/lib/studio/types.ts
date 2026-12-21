@@ -56,6 +56,14 @@ export type BlendMode = (typeof BLEND_MODES)[number];
 /** Rôle sémantique d'un élément : redimensionnement magique, application de la marque, contrôles. */
 export type ElementRole = "background" | "title" | "subtitle" | "body" | "logo" | "cta" | "photo" | "decor" | "info";
 
+/** Animation d'entrée d'un élément, jouée en présentation (CSS, reduced-motion respecté). */
+export type ElementAnimationKind = "fade" | "rise" | "zoom" | "spin" | "pulse" | "float";
+export const ELEMENT_ANIMATION_KINDS: ElementAnimationKind[] = ["fade", "rise", "zoom", "spin", "pulse", "float"];
+export interface ElementAnimation {
+  kind: ElementAnimationKind;
+  durationMs?: number;
+}
+
 interface ElementBase {
   id: string;
   name?: string;
@@ -73,6 +81,9 @@ interface ElementBase {
   hidden?: boolean;
   /** Groupe d'éléments liés (sélection/déplacement ensemble). */
   groupId?: string;
+  animation?: ElementAnimation;
+  /** Lien de l'élément (http, https ou wa.me), validé à la saisie. */
+  link?: string;
   shadow?: Shadow | null;
   blend?: BlendMode;
 }
@@ -134,6 +145,8 @@ export interface ImageFilters {
 
 export interface ImageElement extends ElementBase {
   type: "image";
+  /** Texte alternatif (accessibilité), 300 caractères maximum. */
+  alt?: string;
   /** data URL PNG ou JPEG (réduite à l'import). */
   src: string;
   naturalWidth: number;
@@ -174,6 +187,10 @@ export interface DesignPage {
   name?: string;
   /** Notes du présentateur pour cette page (jamais rendues dans l'export). */
   notes?: string;
+  /** Page masquée : exclue de la présentation et de l'export navigateur par défaut. */
+  hidden?: boolean;
+  /** Page verrouillée : ses éléments ne sont pas modifiables tant qu'elle l'est. */
+  locked?: boolean;
   background: Paint;
   elements: DesignElement[];
 }
@@ -202,9 +219,32 @@ export interface StudioDesign {
   height: number;
   doc: DesignDoc;
   thumbnail: string | null;
+  isFavorite?: boolean;
+  deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /** Liste : sans le document. */
 export type StudioDesignSummary = Omit<StudioDesign, "doc">;
+
+/**
+ * Lien d'élément accepté : http, https ou « wa.me/… » collé sans schéma
+ * (normalisé en https), 2048 caractères au plus, jamais d'identifiants
+ * dans l'URL — exactement la règle du serveur, sinon la sauvegarde du
+ * document entier échoue alors que l'inspecteur avait accepté le lien.
+ * Retourne la forme canonique (schéma et hôte en minuscules).
+ */
+export function validElementLink(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  const candidate = /^wa\.me\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (!url.hostname || url.username || url.password) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}

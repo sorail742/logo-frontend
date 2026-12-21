@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { clonePage, cloneWithGroups, createPage, expandToGroups, mapElements, mapPage, newId } from "@/lib/studio/doc";
+import { cloneElement, clonePage, createPage, mapElements, mapPage } from "@/lib/studio/doc";
 import { aabb, union, zoomToFitBox, type Guide } from "@/lib/studio/geometry";
 import type { DesignDoc, DesignElement, DesignPage } from "@/lib/studio/types";
 
@@ -10,31 +10,6 @@ import type { DesignDoc, DesignElement, DesignPage } from "@/lib/studio/types";
 
 /** "push" : nouvelle étape d'historique ; "none" : geste en cours ; { merge } : regroupe les retouches successives. */
 export type HistoryMode = "push" | "none" | { merge: string };
-
-/** Libellé d'une étape d'historique (clé traduite par le panneau d'historique). */
-export type HistoryLabel =
-  | "change"
-  | "move"
-  | "resize"
-  | "rotate"
-  | "crop"
-  | "add"
-  | "remove"
-  | "duplicate"
-  | "paste"
-  | "arrange"
-  | "align"
-  | "text"
-  | "page"
-  | "group"
-  | "ungroup";
-
-/** Une étape d'historique : le document avant la modification, son libellé, sa date. */
-export interface HistoryEntry {
-  doc: DesignDoc;
-  label: HistoryLabel;
-  at: number;
-}
 
 const HISTORY_LIMIT = 100;
 const MERGE_WINDOW_MS = 800;
@@ -67,8 +42,8 @@ interface StudioState {
   zoom: number;
   panX: number;
   panY: number;
-  past: HistoryEntry[];
-  future: HistoryEntry[];
+  past: DesignDoc[];
+  future: DesignDoc[];
   /** Incrémenté à chaque modification du document (sauvegarde automatique). */
   revision: number;
   guides: Guide[];
@@ -100,29 +75,18 @@ interface StudioState {
 
   load(meta: StudioMeta, doc: DesignDoc): void;
   rename(name: string): void;
-  change(fn: (doc: DesignDoc) => DesignDoc, history?: HistoryMode, label?: HistoryLabel): void;
-  begin(label?: HistoryLabel): void;
+  change(fn: (doc: DesignDoc) => DesignDoc, history?: HistoryMode): void;
+  begin(): void;
   end(): void;
   /** Abandonne le geste en cours : le document revient à son état de départ. */
   cancel(): void;
   undo(): void;
   redo(): void;
-  /** Saute à une position de l'historique (0 = début, past.length = état actuel). */
-  jumpTo(position: number): void;
   setPage(index: number): void;
-  /**
-   * Sélectionne des éléments ; par défaut, un élément groupé entraîne tout son
-   * groupe (`expandGroups: false` garde la liste telle quelle — duplicata Alt +
-   * glisser, qui ne doit pas reprendre les originaux).
-   */
-  select(ids: string[], options?: { expandGroups?: boolean }): void;
+  select(ids: string[]): void;
   toggle(id: string): void;
-  /** Attribue un groupe commun à la sélection (au moins 2 éléments). */
-  groupSelected(): void;
-  /** Retire les éléments sélectionnés de leurs groupes. */
-  ungroupSelected(): void;
-  updateElements(ids: string[], fn: (el: DesignElement) => DesignElement, history?: HistoryMode, label?: HistoryLabel): void;
-  add(elements: DesignElement[], label?: HistoryLabel): void;
+  updateElements(ids: string[], fn: (el: DesignElement) => DesignElement, history?: HistoryMode): void;
+  add(elements: DesignElement[]): void;
   removeSelected(): void;
   duplicateSelected(): void;
   copy(): void;
@@ -162,13 +126,11 @@ export const MAX_ZOOM = 8;
 const FIT_PADDING = 48;
 
 let gestureBase: DesignDoc | null = null;
-let gestureLabel: HistoryLabel = "change";
-let gestureAt = 0;
 let lastMerge: { key: string; at: number } | null = null;
 
 export const useStudio = create<StudioState>((set, get) => {
   /** Applique un nouveau document en tenant l'historique. */
-  const commit = (next: DesignDoc, history: HistoryMode = "push", label: HistoryLabel = "change") => {
+  const commit = (next: DesignDoc, history: HistoryMode = "push") => {
     const { doc, past } = get();
     if (!doc || next === doc) return;
     if (history === "none") {
@@ -180,7 +142,7 @@ export const useStudio = create<StudioState>((set, get) => {
     lastMerge = typeof history === "object" ? { key: history.merge, at: now } : null;
     set((s) => ({
       doc: next,
-      past: merging ? past : [...past, { doc, label, at: now }].slice(-HISTORY_LIMIT),
+      past: merging ? past : [...past, doc].slice(-HISTORY_LIMIT),
       future: [],
       revision: s.revision + 1,
     }));
@@ -191,6 +153,8 @@ export const useStudio = create<StudioState>((set, get) => {
     const { doc, pageIndex } = get();
     return doc?.pages[pageIndex] ?? null;
   };
+  /** Page verrouillée : les éléments ne sont pas modifiables (déverrouiller la page d'abord). */
+  const pageLocked = () => Boolean(pageOf()?.locked);
 
   return {
     meta: null,
@@ -221,28 +185,24 @@ export const useStudio = create<StudioState>((set, get) => {
 
     load: (meta, doc) => {
       gestureBase = null;
-      gestureLabel = "change";
       lastMerge = null;
       set({ meta, doc, pageIndex: 0, selection: [], editingId: null, cropId: null, past: [], future: [], revision: 0, guides: [], commentMode: false, activeThread: null, draftPin: null, showRulers: true, showGrid: false, snapToGrid: false, gridSize: 20, customGuides: [] });
       get().fit();
     },
     rename: (name) => set((s) => (s.meta ? { meta: { ...s.meta, name }, revision: s.revision + 1 } : s)),
-    change: (fn, history = "push", label = "change") => {
+    change: (fn, history = "push") => {
       const { doc } = get();
-      if (doc) commit(fn(doc), history, label);
+      if (doc) commit(fn(doc), history);
     },
-    begin: (label = "change") => {
+    begin: () => {
       gestureBase = get().doc;
-      gestureLabel = label;
-      gestureAt = Date.now();
     },
     end: () => {
       const { doc, past } = get();
       if (gestureBase && doc && gestureBase !== doc) {
-        set({ past: [...past, { doc: gestureBase, label: gestureLabel, at: gestureAt }].slice(-HISTORY_LIMIT), future: [] });
+        set({ past: [...past, gestureBase].slice(-HISTORY_LIMIT), future: [] });
       }
       gestureBase = null;
-      gestureLabel = "change";
       lastMerge = null;
       set({ guides: [] });
     },
@@ -250,7 +210,6 @@ export const useStudio = create<StudioState>((set, get) => {
       const base = gestureBase;
       if (base && base !== get().doc) set((s) => ({ doc: base, revision: s.revision + 1 }));
       gestureBase = null;
-      gestureLabel = "change";
       lastMerge = null;
       set({ guides: [] });
     },
@@ -260,11 +219,11 @@ export const useStudio = create<StudioState>((set, get) => {
       if (!doc || !previous) return;
       lastMerge = null;
       set((s) => ({
-        doc: previous.doc,
+        doc: previous,
         past: past.slice(0, -1),
-        future: [{ doc, label: previous.label, at: Date.now() }, ...future],
+        future: [doc, ...future],
         revision: s.revision + 1,
-        pageIndex: Math.min(s.pageIndex, previous.doc.pages.length - 1),
+        pageIndex: Math.min(s.pageIndex, previous.pages.length - 1),
         editingId: null,
       }));
     },
@@ -273,75 +232,37 @@ export const useStudio = create<StudioState>((set, get) => {
       const next = future[0];
       if (!doc || !next) return;
       lastMerge = null;
-      set((s) => ({ doc: next.doc, past: [...past, { doc, label: next.label, at: Date.now() }].slice(-HISTORY_LIMIT), future: future.slice(1), revision: s.revision + 1, pageIndex: Math.min(s.pageIndex, next.doc.pages.length - 1) }));
-    },
-    jumpTo: (position) => {
-      const { past, future } = get();
-      const total = past.length + future.length;
-      const target = Math.max(0, Math.min(total, position));
-      let current = past.length;
-      while (current > target) {
-        get().undo();
-        current--;
-      }
-      while (current < target) {
-        get().redo();
-        current++;
-      }
+      set((s) => ({ doc: next, past: [...past, doc], future: future.slice(1), revision: s.revision + 1, pageIndex: Math.min(s.pageIndex, next.pages.length - 1) }));
     },
     setPage: (index) => set({ pageIndex: index, selection: [], editingId: null, cropId: null, draftPin: null }),
-    select: (ids, options) => {
-      const { doc, pageIndex } = get();
-      const expanded = options?.expandGroups === false || !doc ? ids : expandToGroups(doc.pages[pageIndex]?.elements ?? [], ids);
-      set((s) => ({ selection: expanded, editingId: null, cropId: expanded.length === 1 && expanded[0] === s.cropId ? s.cropId : null }));
-    },
+    select: (ids) => set((s) => ({ selection: ids, editingId: null, cropId: ids.length === 1 && ids[0] === s.cropId ? s.cropId : null })),
     toggle: (id) => set((s) => ({ selection: s.selection.includes(id) ? s.selection.filter((x) => x !== id) : [...s.selection, id] })),
-    groupSelected: () => {
-      const { doc, pageIndex, selection } = get();
-      if (!doc || selection.length < 2) return;
-      const page = doc.pages[pageIndex]!;
-      const selected = page.elements.filter((el) => selection.includes(el.id));
-      if (selected.length < 2) return;
-      const existing = [...new Set(selected.map((el) => el.groupId).filter((g): g is string => Boolean(g)))];
-      if (existing.length === 1 && selected.every((el) => el.groupId === existing[0])) return;
-      const groupId = newId();
-      get().updateElements(selection, (el) => ({ ...el, groupId }), "push", "group");
-    },
-    ungroupSelected: () => {
-      const { selection } = get();
-      if (!selection.length) return;
-      const page = pageOf();
-      const grouped = page?.elements.filter((el) => selection.includes(el.id) && el.groupId).map((el) => el.id) ?? [];
-      if (!grouped.length) return;
-      get().updateElements(grouped, (el) => ({ ...el, groupId: undefined }), "push", "ungroup");
-    },
-    updateElements: (ids, fn, history = "push", label = "change") => {
+    updateElements: (ids, fn, history = "push") => {
       const { doc, pageIndex } = get();
-      if (!doc || !ids.length) return;
-      commit(mapElements(doc, pageIndex, new Set(ids), fn), history, label);
+      if (!doc || !ids.length || pageLocked()) return;
+      commit(mapElements(doc, pageIndex, new Set(ids), fn), history);
     },
-    add: (elements, label = "add") => {
+    add: (elements) => {
       const { doc, pageIndex } = get();
-      if (!doc || !elements.length) return;
-      commit(mapPage(doc, pageIndex, (page) => ({ ...page, elements: [...page.elements, ...elements] })), "push", label);
+      if (!doc || !elements.length || pageLocked()) return;
+      commit(mapPage(doc, pageIndex, (page) => ({ ...page, elements: [...page.elements, ...elements] })));
       set({ selection: elements.map((el) => el.id), editingId: null });
     },
     removeSelected: () => {
       const { doc, pageIndex, selection } = get();
-      if (!doc || !selection.length) return;
+      if (!doc || !selection.length || pageLocked()) return;
       const ids = new Set(selection);
       const page = pageOf();
       const removable = new Set(page?.elements.filter((el) => ids.has(el.id) && !el.locked).map((el) => el.id));
       if (!removable.size) return;
-      commit(mapPage(doc, pageIndex, (p) => ({ ...p, elements: p.elements.filter((el) => !removable.has(el.id)) })), "push", "remove");
+      commit(mapPage(doc, pageIndex, (p) => ({ ...p, elements: p.elements.filter((el) => !removable.has(el.id)) })));
       set({ selection: selection.filter((id) => !removable.has(id)), editingId: null });
     },
     duplicateSelected: () => {
       const page = pageOf();
       const ids = new Set(get().selection);
-      const selected = page?.elements.filter((el) => ids.has(el.id)) ?? [];
-      const copies = cloneWithGroups(selected, page?.elements ?? [], 24);
-      get().add(copies, "duplicate");
+      const copies = page?.elements.filter((el) => ids.has(el.id)).map((el) => cloneElement(el, 24)) ?? [];
+      get().add(copies);
     },
     copy: () => {
       const page = pageOf();
@@ -351,13 +272,13 @@ export const useStudio = create<StudioState>((set, get) => {
     paste: () => {
       const { clipboard } = get();
       if (!clipboard.length) return;
-      const copies = cloneWithGroups(clipboard, clipboard, 24);
+      const copies = clipboard.map((el) => cloneElement(el, 24));
       set({ clipboard: copies.map((el) => structuredClone(el)) });
-      get().add(copies, "paste");
+      get().add(copies);
     },
     arrange: (direction) => {
       const { doc, pageIndex, selection } = get();
-      if (!doc || !selection.length) return;
+      if (!doc || !selection.length || pageLocked()) return;
       const ids = new Set(selection);
       commit(
         mapPage(doc, pageIndex, (page) => {
@@ -375,8 +296,6 @@ export const useStudio = create<StudioState>((set, get) => {
           }
           return { ...page, elements: els };
         }),
-        "push",
-        "arrange",
       );
     },
     addPage: (page) => {
@@ -384,20 +303,20 @@ export const useStudio = create<StudioState>((set, get) => {
       if (!doc) return;
       const next = page ?? createPage(doc.pages[get().pageIndex]?.background);
       const index = get().pageIndex + 1;
-      commit({ ...doc, pages: [...doc.pages.slice(0, index), next, ...doc.pages.slice(index)] }, "push", "page");
+      commit({ ...doc, pages: [...doc.pages.slice(0, index), next, ...doc.pages.slice(index)] });
       set({ pageIndex: index, selection: [] });
     },
     duplicatePage: (index) => {
       const { doc } = get();
       const page = doc?.pages[index];
       if (!doc || !page) return;
-      commit({ ...doc, pages: [...doc.pages.slice(0, index + 1), clonePage(page), ...doc.pages.slice(index + 1)] }, "push", "page");
+      commit({ ...doc, pages: [...doc.pages.slice(0, index + 1), clonePage(page), ...doc.pages.slice(index + 1)] });
       set({ pageIndex: index + 1, selection: [] });
     },
     removePage: (index) => {
       const { doc } = get();
       if (!doc || doc.pages.length <= 1) return;
-      commit({ ...doc, pages: doc.pages.filter((_, i) => i !== index) }, "push", "page");
+      commit({ ...doc, pages: doc.pages.filter((_, i) => i !== index) });
       set((s) => ({ pageIndex: Math.min(s.pageIndex, doc.pages.length - 2), selection: [] }));
     },
     movePage: (from, to) => {
@@ -406,12 +325,15 @@ export const useStudio = create<StudioState>((set, get) => {
       const pages = [...doc.pages];
       const [moved] = pages.splice(from, 1);
       pages.splice(to, 0, moved!);
-      commit({ ...doc, pages }, "push", "page");
+      commit({ ...doc, pages });
       set({ pageIndex: to });
     },
     setView: (view) => set({ ...view, autoFit: false }),
     setGuides: (guides) => set({ guides }),
-    setEditing: (id) => set({ editingId: id, cropId: null, selection: id ? [id] : get().selection }),
+    setEditing: (id) => {
+      if (id && pageLocked()) return;
+      set({ editingId: id, cropId: null, selection: id ? [id] : get().selection });
+    },
     setViewport: (viewport) => {
       const { viewport: previous, autoFit, panX, panY } = get();
       set({ viewport });
@@ -446,7 +368,10 @@ export const useStudio = create<StudioState>((set, get) => {
       set({ zoom: fitted.zoom, panX: fitted.panX, panY: fitted.panY, autoFit: false });
       return true;
     },
-    setCrop: (id) => set({ cropId: id, editingId: null, selection: id ? [id] : get().selection }),
+    setCrop: (id) => {
+      if (id && pageLocked()) return;
+      set({ cropId: id, editingId: null, selection: id ? [id] : get().selection });
+    },
     togglePrintGuides: () => set((s) => ({ printGuides: !s.printGuides })),
     toggleRulers: () => set((s) => ({ showRulers: !s.showRulers })),
     toggleGrid: () => set((s) => ({ showGrid: !s.showGrid })),

@@ -6,7 +6,7 @@ import type { IconNode } from "@/lib/render/icons";
 import type { PanelId } from "./side-panel";
 
 /** Dialogues de l'éditeur ouvrables depuis les panneaux (Applis, Fichier…). */
-export type StudioDialog = "export" | "resize" | "variations" | "help";
+export type StudioDialog = "export" | "resize" | "variations" | "help" | "versions" | "find" | "translate" | "pages" | "share";
 
 // Contexte de l'éditeur : identité du projet, droits et bibliothèque d'icônes chargée.
 

@@ -111,7 +111,13 @@ function KitContent() {
   });
   const share = useMutation({
     mutationFn: (enabled: boolean) =>
-      api.brandKits.share(kit!.id, { enabled, password: password.trim() || undefined, expiresAt: expires ? endOfDay(expires) : null }),
+      api.brandKits.share(kit!.id, {
+        enabled,
+        // Révocation : ne rien envoyer des champs du formulaire, couper le
+        // lien ne doit jamais dépendre d'un mot de passe ou d'une date périmés.
+        password: enabled ? password.trim() || undefined : undefined,
+        expiresAt: enabled && expires ? endOfDay(expires) : null,
+      }),
     onSuccess: (updated) => {
       toast.success(t("shareUpdated"));
       setPassword("");
@@ -134,6 +140,10 @@ function KitContent() {
   const name = project?.chosenName?.value ?? project?.title ?? "";
   const isFree = credits.data?.planCode === "FREE";
   const canEdit = can("content.edit");
+  // Le serveur juge le mot de passe trimé (4 à 100) : le bouton aussi,
+  // sinon «  ab  » semble valide puis est refusé à l'envoi.
+  const trimmedPassword = password.trim();
+  const passwordInvalid = trimmedPassword.length > 0 && (trimmedPassword.length < 4 || trimmedPassword.length > 100);
   const shareUrl = kit?.shareToken && typeof window !== "undefined" ? `${window.location.origin}${locale === "fr" ? "" : `/${locale}`}/kit/${kit.shareToken}` : null;
   const today = new Date().toISOString().slice(0, 10);
 
@@ -341,13 +351,13 @@ function KitContent() {
                   </>
                 ) : (
                   <>
-                    <Field label={t("sharePassword")} htmlFor="share-password">
-                      <Input id="share-password" type="password" autoComplete="new-password" minLength={4} value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <Field label={t("sharePassword")} htmlFor="share-password" hint={t("sharePasswordHint")} error={passwordInvalid ? t("sharePasswordHint") : undefined}>
+                      <Input id="share-password" type="password" autoComplete="new-password" aria-invalid={passwordInvalid || undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
                     </Field>
                     <Field label={t("shareExpires")} htmlFor="share-expires">
                       <Input id="share-expires" type="date" min={today} value={expires} onChange={(e) => setExpires(e.target.value)} />
                     </Field>
-                    <Button onClick={() => share.mutate(true)} disabled={share.isPending || (password.length > 0 && password.length < 4)}>
+                    <Button onClick={() => share.mutate(true)} disabled={share.isPending || passwordInvalid}>
                       {t("shareEnable")}
                     </Button>
                   </>

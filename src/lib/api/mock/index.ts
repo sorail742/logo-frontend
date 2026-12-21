@@ -23,7 +23,7 @@ import { FONTS } from "@/lib/render/fonts";
 import { findOfficialTerms, renderStampSvg } from "@/lib/render/stamp";
 import { DEFAULT_SPEC, LOGO_VARIANTS, renderLogoSvg } from "@/lib/render/logo";
 import { hashSeed, renderArtwork, styleFromPrompt } from "@/lib/render/artwork";
-import type { StudioDesign } from "@/lib/studio/types";
+import { validElementLink, type DesignDoc, type StudioDesign } from "@/lib/studio/types";
 import { DEFAULT_TEMPLATES } from "@/lib/apparel/defaults";
 import { checkElements } from "@/lib/apparel/rules";
 import type { ApparelDesign, ApparelIssue, ApparelTemplate, RosterEntry, RulePreset } from "@/lib/apparel/types";
@@ -72,6 +72,18 @@ const cleanPalette = (palette?: string[]) =>
 
 /** Énumération Studio collée (« WAX », « Flyer-A5 ») : minuscules comme côté serveur. */
 const cleanEnum = (value: string) => value.trim().toLowerCase();
+
+/** Identifiant collé : trimé en minuscules comme côté serveur (les identifiants de démo ne sont pas des UUID). */
+const cleanUuid = (value: string) => value.trim().toLowerCase();
+const cleanOptionalUuid = (value?: string | null) => {
+  if (value === null) return null;
+  const normalized = value?.trim().toLowerCase();
+  return normalized ? normalized : undefined;
+};
+
+/** Épingle de commentaire : pageId trimé (casse conservée) comme côté serveur. */
+const cleanCommentAnchor = <T extends { pageId: string }>(anchor?: T) =>
+  anchor ? { ...anchor, pageId: anchor.pageId.trim() } : undefined;
 
 /** Code de connexion collé, même règle que le serveur ; renvoie le code canonique ou lève 400 si illisible. */
 const cleanTotpCode = (value: string | undefined): string | undefined => {
@@ -164,6 +176,63 @@ function studioDesign(sdid: string) {
   return design;
 }
 
+// Versions du Studio (mock, en mémoire) : instantané à la création et à chaque
+// sauvegarde dont le document a changé, 20 dernières conservées par création.
+interface MockStudioVersion { id: string; createdAt: string; name: string; doc: StudioDesign["doc"]; thumbnail: string | null }
+/**
+ * Même règle de lien que le serveur : chaque lien d'élément est stocké en
+ * forme canonique (wa.me sans schéma accepté), un lien illisible ou avec
+ * identifiants refuse la sauvegarde entière (400), comme en production.
+ */
+function cleanStudioDocLinks(doc: DesignDoc): DesignDoc {
+  return {
+    ...doc,
+    pages: doc.pages.map((page) => ({
+      ...page,
+      elements: page.elements.map((element) => {
+        if (element.link === undefined) return element;
+        const link = validElementLink(element.link);
+        if (!link) throw problem(400, "Lien d'élément invalide", "BAD_REQUEST");
+        return { ...element, link };
+      }),
+    })),
+  };
+}
+
+const studioVersions = new Map<string, MockStudioVersion[]>();
+function snapshotStudio(design: StudioDesign) {
+  const list = studioVersions.get(design.id) ?? [];
+  const fingerprint = JSON.stringify(design.doc);
+  if (list[0] && JSON.stringify(list[0].doc) === fingerprint && list[0].name === design.name) return;
+  studioVersions.set(design.id, [{ id: id("sv"), createdAt: now(), name: design.name, doc: structuredClone(design.doc), thumbnail: design.thumbnail }, ...list].slice(0, 20));
+}
+function studioSummary(design: StudioDesign) {
+  const { doc: _doc, ...summary } = structuredClone(design);
+  return { ...summary, isFavorite: Boolean(design.isFavorite), deletedAt: design.deletedAt ?? null };
+}
+
+// Traduction de démonstration : petit dictionnaire FR/EN, repli honnête étiqueté.
+const MOCK_TRANSLATIONS: [string, string][] = [
+  ["bonjour", "hello"], ["merci", "thank you"], ["bienvenue", "welcome"], ["nouveau", "new"], ["nouvelle", "new"],
+  ["offre spéciale", "special offer"], ["promotion", "sale"], ["prix", "price"], ["gratuit", "free"], ["découvrir", "discover"],
+  ["commander", "order now"], ["acheter", "buy"], ["contactez-nous", "contact us"], ["appelez-nous", "call us"],
+  ["ouverture", "opening"], ["qualité", "quality"], ["service", "service"], ["restaurant", "restaurant"], ["boutique", "shop"],
+  ["livraison", "delivery"], ["disponible", "available"], ["maintenant", "now"], ["aujourd'hui", "today"], ["demain", "tomorrow"],
+  ["formation", "training"], ["atelier", "workshop"], ["événement", "event"], ["fête", "celebration"], ["mariage", "wedding"],
+  ["anniversaire", "birthday"], ["solde", "sale"], ["réduction", "discount"], ["meilleur", "best"], ["rapide", "fast"],
+];
+function mockTranslate(text: string, target: "fr" | "en") {
+  let out = text;
+  const pairs = [...MOCK_TRANSLATIONS].sort((a, b) => b[0].length - a[0].length);
+  for (const [fr, en] of pairs) {
+    const [from, to] = target === "en" ? [fr, en] : [en, fr];
+    out = out.replace(new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), (match) =>
+      match[0] === match[0]?.toUpperCase() ? to.charAt(0).toUpperCase() + to.slice(1) : to,
+    );
+  }
+  return out;
+}
+
 const ROSTER_INVALID = "Fichier d’effectif invalide";
 const NAME_NOT_FOUND = "Nom introuvable";
 
@@ -240,7 +309,8 @@ function apparelCheck(design: ApparelDesign) {
 function parseRoster(csv: string): RosterEntry[] {
   const lines = csv.split(/\r?\n/).filter((l) => l.trim());
   const separator = (lines[0] ?? "").includes(";") ? ";" : ",";
-  const header = (lines[0] ?? "").split(separator).map((h) => h.trim().toLowerCase());
+  // En-têtes Excel FR (« Numéro », « Nom imprimé ») : forme canonique comme côté serveur.
+  const header = (lines[0] ?? "").split(separator).map((h) => h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "_"));
   const missing = ["nom", "numero", "taille"].filter((c) => !header.includes(c));
   if (!lines.length || missing.length) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Colonnes manquantes : ${missing.join(", ") || "nom, numero, taille"}`);
   return lines.slice(1).map((line, i) => {
@@ -364,6 +434,9 @@ function projectName(project: DbProject) {
 // ─── Tâches de génération ───
 
 function startJob(project: DbProject, kind: JobKind, cost: number, input: Record<string, unknown>, idempotencyKey: string) {
+  // Même forme canonique que le serveur : une clé collée avec des espaces
+  // aux bords retrouve la même tâche au lieu d'en créer une deuxième.
+  idempotencyKey = idempotencyKey.trim();
   // Même règle que le serveur : retour de relance aux blancs réduits,
   // espaces seuls = aucun retour.
   if (typeof input.feedback === "string") {
@@ -619,13 +692,15 @@ export const mockClient: ApiClient = {
       save();
     },
     async google(idToken, totpCode) {
-      if (!idToken.trim()) throw problem(400, "Jeton Google requis", "INVALID_TOKEN");
+      if (!idToken.trim() || idToken.trim().length > 8192)
+        throw problem(400, "Jeton Google requis", "INVALID_TOKEN");
       cleanTotpCode(totpCode);
       throw problem(501, "Connexion Google indisponible en mode simulé", "NOT_AVAILABLE");
     },
     async verifyEmail(token) {
       await wait();
-      if (!token.trim()) throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
+      if (!token.trim() || token.trim().length > 8192)
+        throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
     },
     async requestOtp() {
       await wait();
@@ -641,7 +716,8 @@ export const mockClient: ApiClient = {
     },
     async resetPassword(token) {
       await wait();
-      if (!token.trim()) throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
+      if (!token.trim() || token.trim().length > 8192)
+        throw problem(400, "Lien invalide ou expiré", "INVALID_TOKEN");
     },
     async setup2fa() {
       await wait();
@@ -687,6 +763,8 @@ export const mockClient: ApiClient = {
           let url: URL | null = null;
           try { url = new URL(trimmed); } catch { url = null; }
           if (!url || url.protocol !== "https:") throw problem(400, "L’URL de l’avatar doit être en https", "VALIDATION");
+          // Même borne que le serveur : 2048 caractères en forme canonique.
+          if (url.href.length > 2048) throw problem(400, "L’URL de l’avatar est trop longue", "VALIDATION");
           cleanPatch.avatarUrl = url.href;
         }
       }
@@ -807,7 +885,7 @@ export const mockClient: ApiClient = {
       await wait();
       const user = currentUser();
       const data = db();
-      const invitation = data.invitations.find((i) => i.token === token);
+      const invitation = data.invitations.find((i) => i.token === token.trim());
       if (!invitation || Date.parse(invitation.expiresAt) < Date.now()) throw problem(410, "Invitation expirée ou invalide", "INVITATION_EXPIRED");
       if (!data.memberships.some((m) => m.userId === user.id && m.workspaceId === invitation.workspaceId)) {
         data.memberships.push({ userId: user.id, workspaceId: invitation.workspaceId, role: invitation.role, joinedAt: now() });
@@ -951,11 +1029,13 @@ export const mockClient: ApiClient = {
       requireRole(project.workspaceId, "EDITOR");
       return { jobId: startJob(project, "NAMES", CREDIT_COSTS.NAMES_BATCH, { ...input }, key).id };
     },
-    async list(pid) {
+    async list(pid, options) {
       await wait(100);
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "VIEWER");
-      return db().names.filter((n) => n.projectId === pid).map(toName);
+      return db().names
+        .filter((n) => n.projectId === pid && (!options?.favorites || n.isFavorite) && (options?.rejected || !n.isRejected))
+        .map(toName);
     },
     async update(nid, patch) {
       const name = db().names.find((n) => n.id === nid);
@@ -1068,11 +1148,11 @@ export const mockClient: ApiClient = {
       save();
       return toLogo(data.logos[0]!);
     },
-    async list(pid) {
+    async list(pid, options) {
       await wait(100);
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "VIEWER");
-      return db().logos.filter((l) => l.projectId === pid).map(toLogo);
+      return db().logos.filter((l) => l.projectId === pid && (!options?.favorites || l.isFavorite)).map(toLogo);
     },
     async get(lid) {
       const logo = db().logos.find((l) => l.id === lid);
@@ -1128,12 +1208,12 @@ export const mockClient: ApiClient = {
   },
 
   studio: {
-    async list(pid) {
+    async list(pid, options) {
       requireRole(projectOr404(pid).workspaceId, "VIEWER");
       return studioDesigns()
-        .filter((d) => d.projectId === pid)
+        .filter((d) => d.projectId === pid && (options?.trash ? Boolean(d.deletedAt) : !d.deletedAt))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .map(({ doc: _doc, ...summary }) => summary);
+        .map(studioSummary);
     },
     async create(pid, input) {
       await wait();
@@ -1146,12 +1226,15 @@ export const mockClient: ApiClient = {
         format: cleanEnum(input.format),
         width: Math.round(input.doc.width),
         height: Math.round(input.doc.height),
-        doc: input.doc,
+        doc: cleanStudioDocLinks(input.doc),
         thumbnail: input.thumbnail ?? null,
+        isFavorite: false,
+        deletedAt: null,
         createdAt: now(),
         updatedAt: now(),
       };
       saveStudioDesigns([design, ...studioDesigns()]);
+      snapshotStudio(design);
       logActivity(pid, `a créé « ${design.name} » dans le Studio`);
       return structuredClone(design);
     },
@@ -1165,24 +1248,87 @@ export const mockClient: ApiClient = {
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
       const normalizedName = patch.name?.trim().replace(/\s+/g, " ");
       if (normalizedName) design.name = normalizedName;
-      if (patch.doc) Object.assign(design, { doc: patch.doc, width: Math.round(patch.doc.width), height: Math.round(patch.doc.height) });
+      if (patch.doc) Object.assign(design, { doc: cleanStudioDocLinks(patch.doc), width: Math.round(patch.doc.width), height: Math.round(patch.doc.height) });
       if (patch.thumbnail) design.thumbnail = patch.thumbnail;
       design.updatedAt = now();
       saveStudioDesigns(studioDesigns());
-      const { doc: _doc, ...summary } = design;
-      return structuredClone(summary);
+      snapshotStudio(design);
+      return studioSummary(design);
     },
     async duplicate(sdid) {
       const source = studioDesign(sdid);
       requireRole(projectOr404(source.projectId).workspaceId, "EDITOR");
-      const copy: StudioDesign = { ...structuredClone(source), id: id("sd"), name: `${source.name} (copie)`.slice(0, 120), createdAt: now(), updatedAt: now() };
+      const copy: StudioDesign = { ...structuredClone(source), id: id("sd"), name: `${source.name} (copie)`.slice(0, 120), isFavorite: false, deletedAt: null, createdAt: now(), updatedAt: now() };
       saveStudioDesigns([copy, ...studioDesigns()]);
+      snapshotStudio(copy);
       return structuredClone(copy);
     },
     async remove(sdid) {
       const design = studioDesign(sdid);
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
-      saveStudioDesigns(studioDesigns().filter((d) => d.id !== sdid));
+      design.deletedAt = now();
+      design.updatedAt = now();
+      saveStudioDesigns(studioDesigns());
+    },
+    async undelete(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      design.deletedAt = null;
+      design.updatedAt = now();
+      saveStudioDesigns(studioDesigns());
+      return studioSummary(design);
+    },
+    async setFavorite(sdid, isFavorite) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      design.isFavorite = Boolean(isFavorite);
+      saveStudioDesigns(studioDesigns());
+      return studioSummary(design);
+    },
+    async versions(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "VIEWER");
+      if (!studioVersions.has(sdid)) snapshotStudio(design);
+      return (studioVersions.get(sdid) ?? []).map((v) => ({ id: v.id, createdAt: v.createdAt, name: v.name, pageCount: v.doc.pages.length }));
+    },
+    async restoreVersion(sdid, vid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      const version = (studioVersions.get(sdid) ?? []).find((v) => v.id === vid);
+      if (!version) throw problem(404, "Version introuvable", "NOT_FOUND");
+      snapshotStudio(design);
+      Object.assign(design, { name: version.name, doc: structuredClone(version.doc), thumbnail: version.thumbnail, width: Math.round(version.doc.width), height: Math.round(version.doc.height), updatedAt: now() });
+      saveStudioDesigns(studioDesigns());
+      return structuredClone(design);
+    },
+    async duplicateVersion(sdid, vid) {
+      const source = studioDesign(sdid);
+      requireRole(projectOr404(source.projectId).workspaceId, "EDITOR");
+      const version = (studioVersions.get(sdid) ?? []).find((v) => v.id === vid);
+      if (!version) throw problem(404, "Version introuvable", "NOT_FOUND");
+      const copy: StudioDesign = { ...structuredClone(source), id: id("sd"), name: `${version.name} (copie)`.slice(0, 120), doc: structuredClone(version.doc), thumbnail: version.thumbnail, width: Math.round(version.doc.width), height: Math.round(version.doc.height), isFavorite: false, deletedAt: null, createdAt: now(), updatedAt: now() };
+      saveStudioDesigns([copy, ...studioDesigns()]);
+      snapshotStudio(copy);
+      return studioSummary(copy);
+    },
+    async translate(pid, input) {
+      await wait();
+      requireRole(projectOr404(pid).workspaceId, "EDITOR");
+      const target = cleanEnum(input.target).split(/[-_]/)[0];
+      if (target !== "fr" && target !== "en") throw problem(400, "Langue cible inconnue", "BAD_REQUEST");
+      // Mêmes bornes que le serveur : 1 à 80 textes, chacun non vide et
+      // de 500 caractères au plus une fois trimé.
+      const texts = Array.isArray(input.texts)
+        ? input.texts.map((text) => (typeof text === "string" ? text.trim() : text))
+        : input.texts;
+      if (
+        !Array.isArray(texts) ||
+        texts.length < 1 ||
+        texts.length > 80 ||
+        texts.some((text) => typeof text !== "string" || text.length < 1 || text.length > 500)
+      )
+        throw problem(400, "Textes requis (1 à 80, 500 caractères maximum chacun)", "BAD_REQUEST");
+      return { texts: (texts as string[]).map((text) => mockTranslate(text, target)), provider: "local", demo: true };
     },
     async requestExport() {
       throw problem(501, "Bientôt disponible", "NOT_AVAILABLE", "Le PDF d'impression est produit par le serveur de la plateforme.");
@@ -1418,10 +1564,14 @@ export const mockClient: ApiClient = {
       const kit = db().brandKits.find((k) => k.id === kid)!;
       requireRole(projectOr404(kit.projectId).workspaceId, "EDITOR");
       const expiry = expiresAt?.trim() || null;
+      // Même borne que le serveur (4 à 100 après trim) ; révocation jamais bloquée.
+      const cleanPassword = password?.trim() || null;
+      if (enabled && cleanPassword && (cleanPassword.length < 4 || cleanPassword.length > 100))
+        throw problem(400, "Le mot de passe doit contenir 4 à 100 caractères", "VALIDATION");
       if (enabled && expiry && (Number.isNaN(Date.parse(expiry)) || Date.parse(expiry) <= Date.now()))
         throw problem(400, "La date d'expiration doit être dans le futur", "VALIDATION");
       kit.shareToken = enabled ? id("share").replace(/-/g, "").slice(0, 24) : null;
-      kit.sharePassword = enabled && password?.trim() ? password.trim() : null;
+      kit.sharePassword = enabled ? cleanPassword : null;
       kit.shareExpiresAt = enabled ? expiry : null;
       save();
       return kitToDto(kit);
@@ -1429,9 +1579,12 @@ export const mockClient: ApiClient = {
     async publicKit(token, password) {
       await wait();
       const data = db();
-      const kit = data.brandKits.find((k) => k.shareToken === token);
+      const kit = data.brandKits.find((k) => k.shareToken === token.trim());
       if (!kit || (kit.shareExpiresAt && Date.parse(kit.shareExpiresAt) < Date.now())) throw problem(404, "Ce lien de partage n'existe pas ou a expiré", "NOT_FOUND");
-      if (kit.sharePassword && kit.sharePassword !== password?.trim()) throw problem(401, "Mot de passe requis", "PASSWORD_REQUIRED");
+      // Comme le serveur : absent = requis, différent (ou plus de 100
+      // caractères, borne de création) = incorrect.
+      if (kit.sharePassword && !password?.trim()) throw problem(401, "Mot de passe requis", "PASSWORD_REQUIRED");
+      if (kit.sharePassword && kit.sharePassword !== password?.trim()) throw problem(401, "Mot de passe incorrect", "PASSWORD_INVALID");
       const project = projectOr404(kit.projectId);
       const name = data.names.find((n) => n.id === project.chosenNameId);
       const dto: PublicKit = { ...kitToDto(kit), projectName: projectName(project), acronym: name?.acronym ?? null, meaning: name?.meaning ?? null, entityType: project.entityType };
@@ -1441,7 +1594,11 @@ export const mockClient: ApiClient = {
 
   apparel: {
     async templates() {
-      return structuredClone(DEFAULT_TEMPLATES);
+      // Même ordre de taille que le seed serveur : position dans la liste (0–49).
+      return structuredClone(DEFAULT_TEMPLATES).map((tpl) => ({
+        ...tpl,
+        sizes: tpl.sizes.map((size, i) => ({ ...size, sortOrder: i })),
+      }));
     },
     async rulePresets() {
       return { disclaimer: RULES_DISCLAIMER, presets: structuredClone(MOCK_PRESETS) };
@@ -1524,7 +1681,7 @@ export const mockClient: ApiClient = {
       const normalized = elements.map((e) => ({ ...e, zoneKey: e.zoneKey.trim().toLowerCase() }));
       const unknown = [...new Set(normalized.filter((e) => !keys.has(e.zoneKey)).map((e) => e.zoneKey))];
       if (unknown.length) throw problem(400, `Zones absentes de ce support : ${unknown.join(", ")}`, "BAD_REQUEST");
-      design.elements = normalized.map((e, i) => ({ ...structuredClone(e), kind: e.kind.trim().toUpperCase() as typeof e.kind, id: id("el"), rotationDeg: e.rotationDeg ?? 0, zIndex: e.zIndex ?? i }));
+      design.elements = normalized.map((e, i) => ({ ...structuredClone(e), kind: e.kind.trim().toUpperCase() as typeof e.kind, id: id("el"), rotationDeg: e.rotationDeg ?? 0, zIndex: e.zIndex !== undefined && Number.isInteger(e.zIndex) && e.zIndex >= 0 && e.zIndex <= 99 ? e.zIndex : i }));
       unlockApparel(design);
       saveApparel(apparelDesigns());
       return structuredClone(design);
@@ -1571,7 +1728,7 @@ export const mockClient: ApiClient = {
     },
     async publicProof(token) {
       await wait();
-      const design = apparelDesigns().find((d) => d.proofToken === token);
+      const design = apparelDesigns().find((d) => d.proofToken === token.trim());
       if (!design) throw problem(404, "BAT introuvable ou révoqué", "NOT_FOUND");
       const template = apparelTemplate(design.templateId);
       return structuredClone({
@@ -1588,7 +1745,7 @@ export const mockClient: ApiClient = {
     async approveProof(token, approverName) {
       await wait();
       if (approverName.trim().replace(/\s+/g, " ").length < 2) throw problem(400, "Nom du signataire trop court", "VALIDATION");
-      const design = apparelDesigns().find((d) => d.proofToken === token);
+      const design = apparelDesigns().find((d) => d.proofToken === token.trim());
       if (!design) throw problem(404, "BAT introuvable ou révoqué", "NOT_FOUND");
       if (design.status === "APPROVED") return { status: design.status, approvedAt: design.approvedAt };
       if (design.status !== "PROOF_SENT") throw problem(410, "Ce BAT n’est plus en attente d’approbation", "GONE");
@@ -1668,7 +1825,7 @@ export const mockClient: ApiClient = {
         if (mockSites().some((s) => s.slug === slug && s.id !== webid)) throw problem(409, "Cette adresse est déjà prise", "SLUG_TAKEN");
         site.slug = slug;
       }
-      if (input.logoId !== undefined) site.logoId = input.logoId;
+      if (input.logoId !== undefined) { const logoId = cleanOptionalUuid(input.logoId); if (logoId !== undefined) site.logoId = logoId; }
       site.updatedAt = now();
       saveMockSites(mockSites());
       return siteDto(site);
@@ -1785,7 +1942,16 @@ export const mockClient: ApiClient = {
       return rest;
     },
     async recentImages(pid, limit = 8, sort = "recent", style = "all", q = "", favorite = false, aspect = "all", provider = "all", period = "all", withPalette = false, cost = "all", withTitle = false, palette: string[] = [], withoutFavorite = false, withoutTitle = false, withoutPalette = false, withStyle = false, withoutStyle = false, multipleImages = false, singleImage = false, allFavorites = false, allTitled = false, partiallyFavorites = false, partiallyTitled = false, nonSquare = false, nonPortrait = false, nonLandscape = false, richPalette = false, simplePalette = false, detailedPrompt = false, concisePrompt = false, withoutPrompt = false, withPrompt = false, withAspect = false, withoutAspect = false, withDimensions = false, withoutDimensions = false, withDuration = false, withoutDuration = false, withProvider = false, withoutProvider = false, withSize = false, withoutSize = false, withFinishedAt = false, withoutFinishedAt = false, withStartedAt = false, withoutStartedAt = false, withCreatedAt = false, withoutCreatedAt = false, withCost = false, withoutCost = false, incoherentDates = false, coherentDates = false, withMimeType = false) {
+      // Même normalisation que le serveur : valeurs collées ramenées à leur forme canonique.
+      sort = (sort.trim().toLowerCase() || "recent") as typeof sort;
+      style = style.trim().toLowerCase() || "all";
+      aspect = aspect.trim().toLowerCase() || "all";
+      provider = provider.trim().toLowerCase() || "all";
+      period = period.trim().toLowerCase() || "all";
+      cost = cost.trim().toLowerCase() || "all";
+      palette = palette.map((color) => color.trim().toLowerCase()).filter(Boolean);
       const needle = q
+        .replace(/\s+/g, " ")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
@@ -2587,15 +2753,17 @@ export const mockClient: ApiClient = {
 
   comments: {
     async list(pid, filter) {
-      return db().comments.filter((c) => c.projectId === pid && (!filter || (c.targetType === filter.targetType.trim().toUpperCase() && c.targetId === filter.targetId)));
+      return db().comments.filter((c) => c.projectId === pid && (!filter || (c.targetType === filter.targetType.trim().toUpperCase() && c.targetId === cleanUuid(filter.targetId))));
     },
     async create(pid, input) {
       const user = currentUser();
       requireRole(projectOr404(pid).workspaceId, "VIEWER");
       const data = db();
       if (!input.body.trim()) throw problem(400, "Le commentaire ne peut pas être vide");
-      const parent = input.parentId ? data.comments.find((c) => c.id === input.parentId && c.projectId === pid && !c.parentId) : null;
-      if (input.parentId && !parent) throw problem(400, "Ce fil de discussion n'existe pas sur cet élément");
+      if (input.anchor && !input.anchor.pageId.trim()) throw problem(400, "La page de l’épingle est introuvable");
+      const parentId = cleanOptionalUuid(input.parentId);
+      const parent = parentId ? data.comments.find((c) => c.id === parentId && c.projectId === pid && !c.parentId) : null;
+      if (parentId && !parent) throw problem(400, "Ce fil de discussion n'existe pas sur cet élément");
       // Une réponse rouvre un fil résolu.
       if (parent) Object.assign(parent, { resolvedAt: null, resolvedById: null });
       const comment = {
@@ -2605,9 +2773,9 @@ export const mockClient: ApiClient = {
         authorName: user.fullName,
         mentions: [],
         targetType: input.targetType.trim().toUpperCase() as typeof input.targetType,
-        targetId: input.targetId,
+        targetId: cleanUuid(input.targetId),
         body: input.body.trim(),
-        anchor: parent ? null : (input.anchor ?? null),
+        anchor: parent ? null : (cleanCommentAnchor(input.anchor) ?? null),
         parentId: parent?.id ?? null,
         resolvedAt: null,
         resolvedById: null,
@@ -2773,12 +2941,14 @@ export const mockClient: ApiClient = {
     async photos(input) {
       await wait(120);
       // Même normalisation que le serveur : recherche aux blancs réduits,
-      // orientation/locale en minuscules, espaces seuls = filtre absent.
+      // orientation en minuscules, locale en sous-tag primaire (« fr-FR »),
+      // espaces seuls = filtre absent, page entière de 1 à 50.
       const q = input.q?.trim().replace(/\s+/g, " ") || undefined;
       const orientation = input.orientation?.trim().toLowerCase() || undefined;
-      const locale = input.locale?.trim().toLowerCase() || undefined;
+      const locale = input.locale?.trim().toLowerCase().split(/[-_]/)[0] || undefined;
       if (
         (q && q.length > 80) ||
+        (input.page !== undefined && (!Number.isInteger(input.page) || input.page < 1 || input.page > 50)) ||
         (orientation && !["landscape", "portrait", "square"].includes(orientation)) ||
         (locale && !["fr", "en"].includes(locale))
       ) {
@@ -2838,7 +3008,8 @@ export const mockClient: ApiClient = {
     async adjustCredits({ workspaceId, delta, reason }) {
       requirePlatform("ADMIN");
       const normalizedReason = reason.trim().replace(/\s+/g, " ");
-      if (normalizedReason.length < 5) throw problem(400, "Le motif est obligatoire", "VALIDATION");
+      if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 2_147_483_647) throw problem(400, "Le nombre de crédits doit être un entier non nul", "VALIDATION");
+      if (normalizedReason.length < 5 || normalizedReason.length > 500) throw problem(400, "Le motif est obligatoire (5 à 500 caractères)", "VALIDATION");
       writeLedger(workspaceId, delta, "ADMIN_ADJUSTMENT", normalizedReason);
       audit("credits.adjust", "Workspace", workspaceId);
       save();
@@ -2849,7 +3020,8 @@ export const mockClient: ApiClient = {
       const workspace = data.workspaces.find((w) => w.id === workspaceId);
       if (!workspace) throw problem(404, "Espace introuvable", "NOT_FOUND");
       const normalizedReason = reason.trim().replace(/\s+/g, " ");
-      if (normalizedReason.length < 5) throw problem(400, "Le motif est obligatoire", "VALIDATION");
+      if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 2_147_483_647) throw problem(400, "Le nombre de crédits doit être un entier non nul", "VALIDATION");
+      if (normalizedReason.length < 5 || normalizedReason.length > 500) throw problem(400, "Le motif est obligatoire (5 à 500 caractères)", "VALIDATION");
       const request = {
         id: id("cr"),
         workspaceId,

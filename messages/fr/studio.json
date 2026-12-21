@@ -357,7 +357,11 @@
         ],
         "note": "Texte d'exemple à remplacer par votre parcours : qui vous êtes, ce que vous savez faire, ce que vous cherchez."
       }
-    }
+    },
+    "colorFilter": "Couleur dominante",
+    "allColors": "Toutes",
+    "color": "Couleur {color}",
+    "noColorMatch": "Aucun modèle dans cette couleur pour cette catégorie. Essayez une autre couleur de la marque."
   },
   "elements": {
     "shapes": "Formes",
@@ -392,12 +396,28 @@
       "shapes": "Formes",
       "frames": "Cadres",
       "grids": "Grilles",
-      "icons": "Icônes"
+      "icons": "Icônes",
+      "backgrounds": "Fonds",
+      "stickers": "Autocollants"
     },
     "tablesCharts": "Tableaux et graphiques",
     "grids": "Grilles photo",
     "gridsHelp": "Posez la grille, puis glissez vos photos dans chaque case.",
-    "gridLabel": "Grille {cols} × {rows}"
+    "gridLabel": "Grille {cols} × {rows}",
+    "backgrounds": "Arrière-plans de marque",
+    "backgroundNames": {
+      "brandGradient": "Dégradé de marque",
+      "deepGradient": "Dégradé profond",
+      "warmGradient": "Dégradé chaud",
+      "softRadial": "Halo doux"
+    },
+    "patterns": {
+      "dots": "Pois",
+      "stripes": "Rayures",
+      "rings": "Anneaux"
+    },
+    "stickers": "Autocollants",
+    "sticker": "Autocollant {name}"
   },
   "textPanel": {
     "addTitle": "Ajouter un titre",
@@ -411,7 +431,9 @@
       "subtitle": "Un sous-titre accrocheur",
       "body": "Écrivez ici votre texte : une ou deux phrases suffisent souvent.",
       "pairTitle": "Un titre qui marque",
-      "pairBody": "Un texte courant lisible et élégant, assorti au titre."
+      "pairBody": "Un texte courant lisible et élégant, assorti au titre.",
+      "comboTitle": "Votre grand titre",
+      "comboSubtitle": "Un sous-titre qui donne envie de lire"
     },
     "styles": {
       "outline": "Contour",
@@ -461,7 +483,9 @@
       "pages": "{{page}} / {{pages}}",
       "date": "{{date}}",
       "project": "{{projet}}"
-    }
+    },
+    "combos": "Combinaisons titre + sous-titre",
+    "combosHelp": "Un titre et son sous-titre assortis, posés ensemble."
   },
   "brand": {
     "none": "L'identité du projet se charge…",
@@ -644,7 +668,13 @@
     "working": "Préparation…",
     "download": "Télécharger",
     "done": "Export prêt",
-    "failed": "L'export n'a pas abouti."
+    "failed": "L'export n'a pas abouti.",
+    "selectPages": "Pages à inclure",
+    "pageNumber": "Page {number}",
+    "hiddenPage": "masquée",
+    "noPageSelected": "Sélectionnez au moins une page.",
+    "includeNotes": "Inclure les notes du présentateur",
+    "separateFiles": "Fichiers séparés (sinon archive ZIP)"
   },
   "resize": {
     "title": "Redimensionnement magique",
@@ -741,6 +771,15 @@
     },
     "avatar": {
       "name": "Avatar / Photo de profil"
+    },
+    "whatsapp-status": {
+      "name": "Statut WhatsApp"
+    },
+    "whatsapp-post": {
+      "name": "Publication WhatsApp"
+    },
+    "whatsapp-card": {
+      "name": "Carte WhatsApp / lien"
     }
   },
   "variations": {
@@ -894,7 +933,22 @@
     "aiBody": "Décrivez votre visuel : l'IA génère des propositions, vous les posez sur le canevas puis vous modifiez tout, comme sur Canva.",
     "aiPlaceholder": "Ex. : affiche pour notre festival, couleurs de la marque…",
     "aiButton": "Générer",
-    "aiName": "Création IA"
+    "aiName": "Création IA",
+    "search": "Chercher une création…",
+    "sort": "Trier",
+    "sortRecent": "Récents",
+    "sortName": "Nom",
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris",
+    "trash": "Corbeille",
+    "trashed": "Création envoyée à la corbeille",
+    "trashTitle": "Envoyer à la corbeille ?",
+    "trashBody": "« {name} » partira à la corbeille. Vous pourrez la restaurer depuis la vue Corbeille.",
+    "restore": "Restaurer",
+    "restored": "Création restaurée",
+    "trashEmpty": "La corbeille est vide",
+    "trashEmptyBody": "Les créations supprimées arrivent ici et peuvent être restaurées.",
+    "noResults": "Aucune création ne correspond à la recherche."
   },
   "comments": {
     "sendHint": "Ctrl + Entrée pour envoyer",
@@ -1190,7 +1244,16 @@
     "exit": "Quitter la présentation",
     "blank": "Écran masqué",
     "hint": "← → pour naviguer · G vue d'ensemble · B écran noir · Échap pour quitter",
-    "notes": "Notes du présentateur"
+    "notes": "Notes du présentateur",
+    "presenterView": "Vue présentateur",
+    "currentSlide": "Diapositive courante",
+    "nextSlide": "Suivante",
+    "noNextSlide": "Dernière diapositive",
+    "noNotes": "Aucune note pour cette page.",
+    "timerReset": "Réinitialiser le minuteur",
+    "autoplayPlay": "Lecture automatique",
+    "autoplayPause": "Mettre la lecture automatique en pause",
+    "autoplayDuration": "Durée par page"
   },
   "tools": {
     "drawTitle": "Dessin libre et signature",
@@ -1233,7 +1296,10 @@
     "current": "En cours d'édition",
     "loading": "Chargement des créations",
     "error": "Impossible de charger les créations du projet.",
-    "empty": "Aucune autre création dans ce projet pour l'instant."
+    "empty": "Aucune autre création dans ce projet pour l'instant.",
+    "search": "Chercher une création…",
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris"
   },
   "apps": {
     "whatsappTitle": "Prêt WhatsApp",
@@ -1284,6 +1350,143 @@
         "title": "Kit de marque",
         "body": "Logo, couleurs et polices du projet."
       }
+    }
+  },
+  "wave2": {
+    "file": {
+      "versions": "Historique des versions",
+      "find": "Chercher / remplacer",
+      "translate": "Traduire le design",
+      "pages": "Vue grille des pages",
+      "shareWhatsappQr": "WhatsApp et QR code"
+    },
+    "pageLocked": "Page verrouillée : ses éléments ne sont pas modifiables. Déverrouillez-la pour les retoucher.",
+    "pageHidden": "Page masquée : elle est exclue de la présentation et de l'export par défaut.",
+    "versions": {
+      "title": "Historique des versions",
+      "description": "Restaurez une version précédente ou dupliquez-la en nouvelle création. La version actuelle est conservée avant restauration.",
+      "loading": "Chargement des versions…",
+      "error": "Impossible de charger l'historique des versions.",
+      "empty": "Aucune version enregistrée pour l'instant. Enregistrez la création pour créer un premier instantané.",
+      "latest": "Actuelle",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "duplicate": "Dupliquer",
+      "restore": "Restaurer",
+      "confirmBody": "Restaurer cette version remplacera le contenu actuel de l'éditeur. La version actuelle reste dans l'historique.",
+      "cancel": "Annuler",
+      "confirmRestore": "Oui, restaurer",
+      "restored": "Version restaurée",
+      "duplicated": "Version dupliquée en nouvelle création"
+    },
+    "find": {
+      "title": "Chercher / remplacer",
+      "description": "Recherche dans les textes de toutes les pages. Suivant et précédent sélectionnent la page et l'élément.",
+      "search": "Chercher",
+      "searchPlaceholder": "Texte à chercher…",
+      "replaceWith": "Remplacer par",
+      "replacePlaceholder": "Nouveau texte…",
+      "caseSensitive": "Respecter la casse",
+      "count": "{current} / {total} occurrence(s)",
+      "typeToSearch": "Tapez un texte pour chercher",
+      "page": "Page {number}",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "replaceOne": "Remplacer",
+      "replaceAll": "Tout remplacer",
+      "replacedOne": "Occurrence remplacée",
+      "replacedAll": "{count} occurrence(s) remplacée(s)",
+      "noneReplaced": "Aucune occurrence remplacée (pages verrouillées ignorées)",
+      "lockedPage": "Cette page est verrouillée : déverrouillez-la pour remplacer."
+    },
+    "translate": {
+      "title": "Traduire le design",
+      "description": "Tous les textes sont traduits, avec un aperçu avant / après. Rien n'est appliqué avant votre validation.",
+      "target": "Langue cible",
+      "toFrench": "Vers le français",
+      "toEnglish": "Vers l'anglais",
+      "preview": "Traduire et prévisualiser",
+      "working": "Traduction…",
+      "noText": "Aucun texte à traduire dans cette création.",
+        "textTooLong": "Un texte dépasse 500 caractères : raccourcissez-le avant de traduire.",
+      "previewTitle": "Aperçu ({count} texte(s))",
+      "aiBadge": "Traduit par IA ({provider})",
+      "fallbackBadge": "Repli local (démonstration)",
+      "before": "Avant",
+      "after": "Après",
+      "page": "Page {number}",
+      "undoHint": "L'application est annulable avec Ctrl+Z. Les pages verrouillées ne sont pas modifiées.",
+      "back": "Retour",
+      "apply": "Appliquer la traduction",
+      "applied": "Traduction appliquée (Ctrl+Z pour annuler)"
+    },
+    "pagesGrid": {
+      "title": "Pages",
+      "description": "Glissez une vignette pour réorganiser, ou utilisez les flèches. Renommez, masquez ou verrouillez chaque page.",
+      "hidden": "Masquée",
+      "locked": "Verrouillée",
+      "hide": "Masquer la page",
+      "show": "Afficher la page",
+      "lock": "Verrouiller la page",
+      "unlock": "Déverrouiller la page",
+      "pageTitle": "Titre de la page {number}",
+      "visibilityHelp": "Masquée : exclue de la présentation et de l'export par défaut. Verrouillée : éléments non modifiables."
+    },
+    "share": {
+      "whatsapp": "Envoyer sur WhatsApp",
+      "whatsappHelp": "La page courante est téléchargée en JPG et WhatsApp s'ouvre avec un texte prêt : joignez ensuite l'image téléchargée à la conversation (WhatsApp ne permet pas la pièce jointe automatique).",
+      "whatsappText": "Voici ma création « {name} » réalisée avec Marka. Je vous joins l'image juste après.",
+      "whatsappReady": "Image téléchargée : joignez-la dans WhatsApp",
+      "whatsappFailed": "L'export pour WhatsApp a échoué.",
+      "qrTitle": "Ouvrir sur le téléphone",
+      "qrHelp": "Scannez ce QR code avec votre téléphone pour ouvrir cette création. Connexion requise : seuls les membres de l'espace y ont accès.",
+      "qrLabel": "QR code du lien de la création"
+    },
+    "inspector": {
+      "info": "Informations",
+      "infoType": "Type",
+      "infoSize": "Dimensions",
+      "infoPosition": "Position",
+      "animation": "Animation",
+      "animationKind": "Effet d'entrée",
+      "animations": {
+        "none": "Aucune",
+        "fade": "Fondu",
+        "rise": "Montée",
+        "zoom": "Zoom",
+        "spin": "Balancement",
+        "pulse": "Pulsation",
+        "float": "Flottement"
+      },
+      "animationDuration": "Durée",
+      "replay": "Rejouer",
+      "animationHelp": "Jouée en présentation. Respecte le réglage « réduire les animations » du système.",
+      "linkAndStyle": "Lien et style",
+      "link": "Lien de l'élément",
+      "linkApply": "Valider",
+      "linkInvalid": "Lien refusé : utilisez une adresse http, https ou wa.me complète.",
+      "linkSaved": "Lien enregistré",
+      "linkRemoved": "Lien retiré",
+      "copyStyle": "Copier le style",
+      "pasteStyle": "Coller le style",
+      "styleCopied": "Style copié",
+      "stylePasted": "Style appliqué",
+      "styleSameType": "Le style copié vient d'un autre type d'élément",
+      "setBackground": "Définir comme arrière-plan",
+      "backgroundSet": "Posé en arrière-plan plein page",
+      "alt": "Texte alternatif (accessibilité)",
+      "altPlaceholder": "Décrivez l'image pour les lecteurs d'écran…",
+      "altHelp": "{count} / 300 caractères. Lu par les lecteurs d'écran et vérifié dans le contrôle d'accessibilité."
+    },
+    "accessibility": {
+      "title": "Accessibilité",
+      "help": "Contraste du texte sur son fond, taille minimale et textes alternatifs des images. Cliquez un point pour sélectionner l'élément.",
+      "issues": "{count} à corriger",
+      "allOk": "Tout est conforme",
+      "contrast": "Contraste {ratio}:1, seuil {threshold}:1 · page {page}",
+      "tinyText": "Texte de {size} px, minimum conseillé {minimum} px · page {page}",
+      "missingAlt": "Image sans texte alternatif · page {page}",
+      "missingAltLabel": "Image sans description",
+      "readingOrder": "Ordre de lecture (page courante)"
     }
   }
 }

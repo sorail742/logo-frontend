@@ -113,6 +113,15 @@ export function TextPanel() {
     addCentered([top, bottom]);
   };
 
+  const addCombo = async ([h, b]: (typeof FONT_PAIRINGS)[number]) => {
+    const title = await makeText(t("samples.comboTitle"), h, Math.round(pageUnit() * 0.09), { role: "title", fill: solid(ink) });
+    const subtitle = await makeText(t("samples.comboSubtitle"), b, Math.round(pageUnit() * 0.04), { role: "subtitle", fill: solid(primary), fontWeight: 600 });
+    const width = Math.max(title.width, subtitle.width);
+    const top = relayout({ ...title, width });
+    const bottom = relayout({ ...subtitle, width, y: top.height + pageUnit() * 0.018 });
+    addCentered([top, bottom]);
+  };
+
   const insertToken = async (token: string, sample: string) => {
     const state = useStudio.getState();
     if (selectedText) {
@@ -247,6 +256,23 @@ export function TextPanel() {
               title={t(`styleNames.${style.id}`)}
             >
               <StylePreview id={style.id} primary={primary} secondary={secondary} ink={ink} heading={heading.fontId} label={t(`styleNames.${style.id}`)} />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="text-xs font-semibold">{t("combos")}</h3>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{t("combosHelp")}</p>
+        <div className="grid gap-1.5">
+          {FONT_PAIRINGS.slice(0, 6).map((pair) => (
+            <button key={`combo-${pair[0].fontId}-${pair[1].fontId}`} type="button" onClick={() => addCombo(pair)} className="grid gap-0.5 rounded-xl border bg-gradient-to-br from-primary/5 to-amber-400/10 px-3 py-2.5 text-left transition hover:border-primary hover:shadow-sm">
+              <span className="truncate text-xl leading-tight font-bold" style={{ fontFamily: cssFontFamily(pair[0].fontId), fontWeight: pair[0].fontWeight }}>
+                {t("samples.comboTitle")}
+              </span>
+              <span className="truncate text-xs font-medium text-primary" style={{ fontFamily: cssFontFamily(pair[1].fontId) }}>
+                {t("samples.comboSubtitle")}
+              </span>
             </button>
           ))}
         </div>

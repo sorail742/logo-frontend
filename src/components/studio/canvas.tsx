@@ -296,6 +296,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const startMove = (start: Point, alt: boolean) => {
     const state = useStudio.getState();
     const current = state.doc!.pages[state.pageIndex]!;
+    if (current.locked) return null;
     let ids = state.selection.filter((id) => !current.elements.find((el) => el.id === id)?.locked);
     if (!ids.length) return null;
     state.begin();
@@ -370,7 +371,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
 
     const handle = (event.target as Element).closest("[data-handle]")?.getAttribute("data-handle");
     const current = state.doc!.pages[state.pageIndex]!;
-    const chosen = current.elements.filter((el) => state.selection.includes(el.id) && !el.locked);
+    const chosen = current.locked ? [] : current.elements.filter((el) => state.selection.includes(el.id) && !el.locked);
 
     if (handle && chosen.length) {
       state.begin();
@@ -388,7 +389,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     }
 
     // Recadrage d'une photo : glisser déplace l'image dans son masque.
-    if (state.cropId) {
+    if (state.cropId && !current.locked) {
       const target = current.elements.find((el) => el.id === state.cropId);
       if (target?.type === "image" && hitTest([target], p, 0)) {
         state.begin();
@@ -636,7 +637,9 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     }
     if (state.commentMode) return;
     const p = toPage(event.clientX, event.clientY);
-    const hit = hitTest(state.doc!.pages[state.pageIndex]!.elements, p, 4 / state.zoom);
+    const currentPage = state.doc!.pages[state.pageIndex]!;
+    if (currentPage.locked) return;
+    const hit = hitTest(currentPage.elements, p, 4 / state.zoom);
     if (!hit || hit.locked) return;
     if (hit.type === "text") state.setEditing(hit.id);
     else if (hit.type === "image") state.setCrop(hit.id);
@@ -658,6 +661,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     if (frame !== dropFrame) setDropFrame(frame);
   };
   const onDrop = (event: DragEvent<SVGSVGElement>) => {
+    if (page.locked) return;
     const files = [...event.dataTransfer.files].filter((f) => f.type.startsWith("image/"));
     setDropFrame(null);
     if (!files.length) return;
@@ -690,7 +694,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const selectionBox = selectedEls.length > 1 ? union(selectedEls.map(aabb)) : null;
   const single = selectedEls.length === 1 ? selectedEls[0]! : null;
   const showHandles = !busy || active === "resize" || active === "rotate";
-  const allLocked = selectedEls.length > 0 && selectedEls.every((el) => el.locked);
+  const allLocked = Boolean(page.locked) || (selectedEls.length > 0 && selectedEls.every((el) => el.locked));
 
   const renderHandles = (box: Box, rotation: number, handles: Handle[]) => {
     const c = center(box);

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { checkDesign, fixAll, qualityScore, type QualityIssue } from "@/lib/studio/quality";
 import { assessWhatsApp } from "@/lib/studio/whatsapp";
+import { accessibilityAudit, readingOrder } from "@/lib/studio/wave2";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { useStudioContext } from "../context";
@@ -42,7 +43,9 @@ export function CheckPanel() {
   const tApps = useTranslations("studio.apps");
   const { openPanel } = useStudioContext();
   const doc = useStudio((s) => s.doc);
+  const pageIndex = useStudio((s) => s.pageIndex);
   const whatsapp = useMemo(() => (doc ? assessWhatsApp(doc) : null), [doc]);
+  const audit = useMemo(() => (doc ? accessibilityAudit(doc) : []), [doc]);
   const issues = useQuality();
   const score = qualityScore(issues);
   const fixable = issues.filter((i) => i.fix);
@@ -53,6 +56,7 @@ export function CheckPanel() {
     if (issue.elementId) state.select([issue.elementId]);
   };
   const fix = (issue: QualityIssue) => {
+    if (doc?.pages[issue.pageIndex]?.locked) return;
     state.change((d) => issue.fix!(d));
     toast.success(t("fixed"));
   };
@@ -86,6 +90,7 @@ export function CheckPanel() {
           </span>
         </button>
       )}
+      <AccessibilitySection audit={audit} page={doc?.pages[pageIndex]} onShow={(page, elementId) => { if (state.pageIndex !== page) state.setPage(page); state.select([elementId]); }} />
       {fixable.length > 1 && (
         <Button
           onClick={() => {
@@ -135,5 +140,68 @@ export function CheckPanel() {
         </ul>
       )}
     </div>
+  );
+}
+
+
+function AccessibilitySection({
+  audit,
+  page,
+  onShow,
+}: Readonly<{
+  audit: ReturnType<typeof accessibilityAudit>;
+  page: { elements: import("@/lib/studio/types").DesignElement[] } | undefined;
+  onShow(pageIndex: number, elementId: string): void;
+}>) {
+  const t = useTranslations("studio.wave2.accessibility");
+  const ti = useTranslations("studio.inspector.types");
+  const failures = audit.filter((item) => !item.ok);
+  const order = page ? readingOrder(page as never) : [];
+  const label = (el: import("@/lib/studio/types").DesignElement) =>
+    el.name || (el.type === "text" ? el.text.split("\n")[0]!.slice(0, 36) || ti("text") : el.type === "image" ? el.alt?.slice(0, 36) || ti("image") : ti(el.type));
+  return (
+    <section className="grid gap-2 rounded-xl border p-3" aria-label={t("title")}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold">{t("title")}</h3>
+        <span className={failures.length ? "rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300" : "rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"}>
+          {failures.length ? t("issues", { count: failures.length }) : t("allOk")}
+        </span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{t("help")}</p>
+      {failures.length > 0 && (
+        <ul className="grid gap-1.5">
+          {failures.slice(0, 12).map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onShow(item.pageIndex, item.elementId)} className="grid w-full gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2 text-left transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                <span className="truncate text-xs font-medium">{item.label || t("missingAltLabel")}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {item.kind === "contrast"
+                    ? t("contrast", { ratio: item.value, threshold: item.threshold, page: item.pageIndex + 1 })
+                    : item.kind === "tinyText"
+                      ? t("tinyText", { size: item.value, minimum: item.threshold, page: item.pageIndex + 1 })
+                      : t("missingAlt", { page: item.pageIndex + 1 })}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {order.length > 0 && (
+        <div className="grid gap-1.5">
+          <h4 className="text-[11px] font-semibold">{t("readingOrder")}</h4>
+          <ol className="grid gap-1">
+            {order.map((el, i) => (
+              <li key={el.id}>
+                <button type="button" onClick={() => onShow(useStudio.getState().pageIndex, el.id)} className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary tabular-nums">{i + 1}</span>
+                  <span className="truncate">{label(el)}</span>
+                  <span className="ml-auto shrink-0 text-muted-foreground">{ti(el.type)}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
   );
 }

@@ -168,6 +168,22 @@ export interface StudioExportInput {
   pages?: number[];
   /** Traits de coupe (formats imprimés). */
   cropMarks?: boolean;
+  includeNotes?: boolean;
+  /** Qualité JPG côté serveur, de 40 à 100. */
+  quality?: number;
+}
+
+export interface StudioDesignVersion {
+  id: string;
+  createdAt: string;
+  name: string;
+  pageCount: number;
+}
+
+export interface StudioTranslateResult {
+  texts: string[];
+  provider: string;
+  demo: boolean;
 }
 
 /** Déclinaison d'un logo produite par le serveur (texte vectorisé). */
@@ -251,7 +267,7 @@ export interface ApiClient {
 
   names: {
     generate(pid: string, input: NameGenerationInput, idempotencyKey: string): Promise<JobAccepted>;
-    list(pid: string): Promise<NameSuggestion[]>;
+    list(pid: string, options?: { favorites?: boolean; rejected?: boolean }): Promise<NameSuggestion[]>;
     update(nid: string, patch: { isFavorite?: boolean; isRejected?: boolean }): Promise<NameSuggestion>;
     check(nid: string): Promise<AvailabilityCheck[]>;
     vote(nid: string, value: -1 | 1): Promise<NameSuggestion>;
@@ -262,7 +278,7 @@ export interface ApiClient {
   logos: {
     generate(pid: string, input: LogoGenerationInput, idempotencyKey: string): Promise<JobAccepted>;
     importLogo(pid: string, input: { svg?: string; pngDataUrl?: string; palette: string[] }): Promise<Logo>;
-    list(pid: string): Promise<Logo[]>;
+    list(pid: string, options?: { favorites?: boolean }): Promise<Logo[]>;
     get(lid: string): Promise<Logo>;
     update(lid: string, patch: { isFavorite?: boolean }): Promise<Logo>;
     versions(lid: string): Promise<LogoVersion[]>;
@@ -307,13 +323,20 @@ export interface ApiClient {
   };
 
   studio: {
-    list(pid: string): Promise<StudioDesignSummary[]>;
+    list(pid: string, options?: { trash?: boolean }): Promise<StudioDesignSummary[]>;
     create(pid: string, input: StudioDesignInput): Promise<StudioDesign>;
     get(sdid: string): Promise<StudioDesign>;
     /** Sauvegarde (automatique) : nom, document, aperçu. */
     save(sdid: string, patch: Partial<Pick<StudioDesignInput, "name" | "doc" | "thumbnail">>): Promise<StudioDesignSummary>;
     duplicate(sdid: string): Promise<StudioDesign>;
+    /** Suppression douce : la création part à la corbeille. */
     remove(sdid: string): Promise<void>;
+    undelete(sdid: string): Promise<StudioDesignSummary>;
+    setFavorite(sdid: string, isFavorite: boolean): Promise<StudioDesignSummary>;
+    versions(sdid: string): Promise<StudioDesignVersion[]>;
+    restoreVersion(sdid: string, vid: string): Promise<StudioDesign>;
+    duplicateVersion(sdid: string, vid: string): Promise<StudioDesignSummary>;
+    translate(pid: string, input: { texts: string[]; target: "fr" | "en" }): Promise<StudioTranslateResult>;
     /** PDF d'impression ou SVG vectorisé produit par le worker (lien dans le résultat de la tâche). */
     requestExport(sdid: string, input: StudioExportInput, idempotencyKey: string): Promise<JobAccepted>;
     /** Lot de 4 images (1 crédit), produit par le worker ; URL dans le résultat de la tâche. */
