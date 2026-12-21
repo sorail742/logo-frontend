@@ -27,6 +27,13 @@ const normalizeAvatarUrl = (value: string | null): string | null | undefined => 
   }
 };
 
+/** Code de connexion collé, même règle que le serveur : blancs retirés, minuscules, vide = absent. */
+const normalizeTotpCode = (value: string | undefined): string | undefined => {
+  if (value === undefined) return undefined;
+  const code = value.replace(/\s/g, "").toLowerCase();
+  return code === "" ? undefined : code;
+};
+
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
 
 /** Modules servis par l'API ; la phase 6 du planning (paiements) n'est pas encore livrée. */
@@ -278,19 +285,26 @@ export const httpClient: ApiClient = {
     register: async (input) =>
       keep(await publicPost<Session>("/auth/register", { ...input, email: input.email.trim().toLowerCase() })),
     login: async (input) =>
-      keep(await publicPost<Session>("/auth/login", { ...input, email: input.email.trim().toLowerCase() })),
+      keep(
+        await publicPost<Session>("/auth/login", {
+          ...input,
+          email: input.email.trim().toLowerCase(),
+          totpCode: normalizeTotpCode(input.totpCode),
+        }),
+      ),
     refresh: refreshSession,
     logout: async () => {
       await post("/auth/logout").catch(() => undefined);
       tokenStore.set(null);
     },
-    google: async (idToken, totpCode) => keep(await publicPost<Session>("/auth/google", { idToken, totpCode })),
-    verifyEmail: (token) => publicPost("/auth/email/verify", { token }),
+    google: async (idToken, totpCode) =>
+      keep(await publicPost<Session>("/auth/google", { idToken: idToken.trim(), totpCode: normalizeTotpCode(totpCode) })),
+    verifyEmail: (token) => publicPost("/auth/email/verify", { token: token.trim() }),
     requestOtp: (phone) => publicPost("/auth/otp/request", { phone: phone.replace(/[\s.()-]/g, "") }),
     verifyOtp: async (phone, code) =>
       keep(await publicPost<Session>("/auth/otp/verify", { phone: phone.replace(/[\s.()-]/g, ""), code: code.replace(/\s/g, "") })),
     forgotPassword: (email) => publicPost("/auth/password/forgot", { email: email.trim().toLowerCase() }),
-    resetPassword: (token, password) => publicPost("/auth/password/reset", { token, password }),
+    resetPassword: (token, password) => publicPost("/auth/password/reset", { token: token.trim(), password }),
     setup2fa: () => post("/auth/2fa/setup"),
     // L'activation ouvre une session marquée 2FA : le nouveau jeton remplace l'ancien.
     verify2fa: async (code) => {
@@ -336,7 +350,7 @@ export const httpClient: ApiClient = {
   projects: {
     // Type/statut canoniques comme côté serveur (trim + majuscules, espaces = aucun filtre).
     list: (wid, filters = {}) =>
-      items(`/workspaces/${wid}/projects${qs({ q: filters.q?.trim().replace(/\s+/g, " ") || undefined, type: cleanOptionalUpperEnum(filters.entityType || undefined), status: cleanOptionalUpperEnum(filters.status), trash: filters.trash })}`),
+      items(`/workspaces/${wid}/projects${qs({ q: filters.q?.trim().replace(/\s+/g, " ") || undefined, type: cleanOptionalUpperEnum(filters.entityType || undefined), status: cleanOptionalUpperEnum(filters.status), trash: filters.trash === true ? true : undefined })}`),
     create: (wid, input) => post(`/workspaces/${wid}/projects`, { ...input, entityType: cleanUpperEnum(input.entityType) }),
     get: (pid) => get(`/projects/${pid}`),
     update: (pid, body) =>
@@ -434,6 +448,7 @@ export const httpClient: ApiClient = {
     requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, { ...input, format: cleanEnum(input.format) }, key),
     generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key),
     cutout: (pid, input, key) => post(`/projects/${pid}/studio-cutout`, input, key),
+    writing: (pid, input) => post(`/projects/${pid}/studio-writing`, { ...input, action: cleanEnum(input.action), language: cleanOptionalEnum(input.language) }),
   },
 
   apparel: {

@@ -51,7 +51,7 @@ function withoutBackground(doc: DesignDoc): DesignDoc {
 export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(open: boolean): void }) {
   const t = useTranslations("studio.export");
   const onError = useApiErrorToast();
-  const { flush } = useStudioContext();
+  const { flush, brand } = useStudioContext();
   const doc = useStudio((s) => s.doc);
   const meta = useStudio((s) => s.meta);
   const pageIndex = useStudio((s) => s.pageIndex);
@@ -78,7 +78,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         const type = format === "png" ? "image/png" : "image/jpeg";
         const files: ZipEntry[] = [];
         for (const index of pages) {
-          const svg = renderPage(source, index);
+          const svg = renderPage(source, index, { projectName: brand?.name });
           const blob = await svgToPngBlob(svg, { size: Math.round(Math.max(doc.width, doc.height) * scale), type, quality: quality / 100, background: format === "png" && transparent ? null : undefined });
           files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.${format}`, data: blob });
         }
@@ -87,7 +87,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       } else if (format === "svg" && !server) {
         await ensureFonts(documentFonts(doc));
         const files: ZipEntry[] = [];
-        for (const index of pages) files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.svg`, data: await svgToStandalone(renderPage(doc, index)) });
+        for (const index of pages) files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.svg`, data: await svgToStandalone(renderPage(doc, index, { projectName: brand?.name })) });
         if (files.length === 1) downloadBlob(new Blob([files[0]!.data as string], { type: "image/svg+xml" }), files[0]!.path);
         else downloadBlob(await buildZip(files), `${base}-svg.zip`);
       } else {

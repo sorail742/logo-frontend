@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search } from "lucide-react";
+import { BarChart3, LayoutGrid, Search } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { contrastRatio } from "@/lib/render/color";
 import { ICONS, type IconNode } from "@/lib/render/icons";
@@ -165,7 +166,8 @@ function ShapePreview({ preset, color, frame }: { preset: ShapePreset; color: st
 
 export function ElementsPanel() {
   const t = useTranslations("studio.elements");
-  const { brand, icons } = useStudioContext();
+  const { brand, icons, openPanel } = useStudioContext();
+  const [category, setCategory] = useState<"all" | "shapes" | "frames" | "grids" | "icons">("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(96);
   const { accent: color, background } = useInkColors(brand);
@@ -184,6 +186,31 @@ export function ElementsPanel() {
       .map(([id, node]) => ({ id, node, tags: [] as string[] }));
   }, [icons, query]);
 
+  const addGrid = (cols: number, rows: number) => {
+    const unit = pageUnit();
+    const width = Math.min(unit * 0.72, useStudio.getState().doc!.width * 0.84);
+    const gap = unit * 0.018;
+    const cellW = (width - gap * (cols - 1)) / cols;
+    const cellH = cellW * 0.82;
+    const elements = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        elements.push(
+          createShape("rect", {
+            x: c * (cellW + gap),
+            y: r * (cellH + gap),
+            width: cellW,
+            height: cellH,
+            radius: unit * 0.014,
+            fill: solid(frameColor),
+            role: "photo",
+          }),
+        );
+      }
+    }
+    addCentered(elements);
+  };
+
   const addIcon = (id: string, node: IconNode) => {
     releaseFocus();
     const state = useStudio.getState();
@@ -198,8 +225,36 @@ export function ElementsPanel() {
     state.add([centered(createIcon(id, node, { width: size, height: size, color, strokeWidth: 2 }))]);
   };
 
+  const categories = ["all", "shapes", "frames", "grids", "icons"] as const;
+  const show = (id: (typeof categories)[number]) => category === "all" || category === id;
+
   return (
     <div className="grid gap-4">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("categoriesLabel")}>
+        {categories.map((id) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setCategory(id)}
+            aria-pressed={category === id}
+            className={cn(
+              "rounded-full border px-2.5 py-1 text-[11px] transition",
+              category === id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+            )}
+          >
+            {t(`categories.${id}`)}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => openPanel("tools")}
+          className="flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-[11px] transition hover:border-primary hover:bg-muted"
+        >
+          <BarChart3 className="size-3" aria-hidden="true" />
+          {t("tablesCharts")}
+        </button>
+      </div>
+      {show("shapes") && (
       <section className="grid gap-2">
         <h3 className="text-xs font-semibold">{t("shapes")}</h3>
         <div className="grid grid-cols-4 gap-1.5">
@@ -210,6 +265,8 @@ export function ElementsPanel() {
           ))}
         </div>
       </section>
+      )}
+      {show("frames") && (
       <section className="grid gap-2">
         <h3 className="text-xs font-semibold">{t("frames")}</h3>
         <p className="text-[11px] leading-relaxed text-muted-foreground">{t("framesHelp")}</p>
@@ -221,6 +278,41 @@ export function ElementsPanel() {
           ))}
         </div>
       </section>
+      )}
+      {show("grids") && (
+        <section className="grid gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+            <LayoutGrid className="size-3.5 text-primary" aria-hidden="true" />
+            {t("grids")}
+          </h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">{t("gridsHelp")}</p>
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              { cols: 2, rows: 1 },
+              { cols: 2, rows: 2 },
+              { cols: 3, rows: 2 },
+              { cols: 3, rows: 3 },
+              { cols: 1, rows: 3 },
+              { cols: 4, rows: 2 },
+            ].map(({ cols, rows }) => (
+              <button
+                key={`${cols}x${rows}`}
+                type="button"
+                onClick={() => addGrid(cols, rows)}
+                aria-label={t("gridLabel", { cols, rows })}
+                title={t("gridLabel", { cols, rows })}
+                className="grid aspect-[4/3] gap-1 rounded-lg border p-1.5 transition hover:border-primary hover:bg-muted"
+                style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+              >
+                {Array.from({ length: cols * rows }, (_, i) => (
+                  <span key={i} className="rounded-[3px]" style={{ background: frameColor }} />
+                ))}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {show("icons") && (
       <section className="grid gap-2">
         <div className="flex items-baseline justify-between">
           <h3 className="text-xs font-semibold">{t("icons")}</h3>
@@ -263,6 +355,7 @@ export function ElementsPanel() {
           </button>
         )}
       </section>
+      )}
     </div>
   );
 }

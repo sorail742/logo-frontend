@@ -2,34 +2,42 @@
 
 import { useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { ImageUp, Images, Layers, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
+import { FolderOpen, ImageUp, Images, Layers, LayoutGrid, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, PenTool, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CommentsListPanel, useDesignThreads } from "./comments";
+import { AppsPanel } from "./panels/apps-panel";
 import { BrandPanel } from "./panels/brand-panel";
 import { CheckPanel, useQuality } from "./panels/check-panel";
 import { ElementsPanel } from "./panels/elements-panel";
 import { GeneratePanel } from "./panels/generate-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { PhotosPanel } from "./panels/photos-panel";
+import { ProjectsPanel } from "./panels/projects-panel";
 import { QrPanel } from "./panels/qr-panel";
 import { TemplatesPanel } from "./panels/templates-panel";
 import { TextPanel } from "./panels/text-panel";
+import { ToolsPanel } from "./panels/tools-panel";
 import { UploadsPanel } from "./panels/uploads-panel";
 
 // Barre latérale : rail d'onglets et panneau correspondant (repliable).
 
-export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "layers" | "check" | "comments";
+export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "tools" | "projects" | "apps" | "layers" | "check" | "comments";
 
+// Ordre inspiré des éditeurs connus (IA, Modèles, Éléments, Texte, Marque,
+// Importer, Outils, Projets, Applis), identité Marka ; rien n'est retiré.
 const TABS: { id: PanelId; icon: ComponentType<{ className?: string }>; Panel: ComponentType }[] = [
-  { id: "templates", icon: LayoutTemplate, Panel: TemplatesPanel },
   { id: "generate", icon: WandSparkles, Panel: GeneratePanel },
+  { id: "templates", icon: LayoutTemplate, Panel: TemplatesPanel },
   { id: "elements", icon: Shapes, Panel: ElementsPanel },
-  { id: "photos", icon: Images, Panel: PhotosPanel },
   { id: "text", icon: Type, Panel: TextPanel },
   { id: "brand", icon: Palette, Panel: BrandPanel },
-  { id: "qr", icon: QrCode, Panel: QrPanel },
   { id: "uploads", icon: ImageUp, Panel: UploadsPanel },
+  { id: "tools", icon: PenTool, Panel: ToolsPanel },
+  { id: "projects", icon: FolderOpen, Panel: ProjectsPanel },
+  { id: "apps", icon: LayoutGrid, Panel: AppsPanel },
+  { id: "photos", icon: Images, Panel: PhotosPanel },
+  { id: "qr", icon: QrCode, Panel: QrPanel },
   { id: "layers", icon: Layers, Panel: LayersPanel },
   { id: "check", icon: ShieldCheck, Panel: CheckPanel },
   { id: "comments", icon: MessageSquare, Panel: CommentsListPanel },

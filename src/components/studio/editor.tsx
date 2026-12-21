@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Check, CloudOff, Download, Keyboard, Loader2, MessageSquarePlus, Play, Redo2, SlidersHorizontal, Sparkles, Undo2, Wand2 } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, Copy, Download, FolderOpen, Keyboard, Link2, Loader2, MessageSquare, MessageSquarePlus, Play, Redo2, Share2, SlidersHorizontal, Sparkles, Undo2, Wand2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlatformLogo } from "@/components/brand/platform-logo";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { api } from "@/lib/api";
 import { can } from "@/lib/permissions";
@@ -69,6 +70,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const presentLabel = t("presentation.present");
   const onError = useApiErrorToast();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { workspaces } = useWorkspace();
   const design = useQuery({ queryKey: qk.studioDesign(sdid), queryFn: () => api.studio.get(sdid), staleTime: Infinity, refetchOnWindowFocus: false });
   const pid = design.data?.projectId;
@@ -100,6 +102,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const fileInput = useRef<HTMLInputElement>(null);
   const frameTarget = useRef<string | null>(null);
   const savedRevision = useRef(0);
+  const brandNameRef = useRef<string | undefined>(undefined);
   const saving = useRef<Promise<void> | null>(null);
 
   const role = workspaces.find((w) => w.id === project.data?.workspaceId)?.role;
@@ -137,6 +140,10 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     [projectData, sloganText, spec, brandLogos],
   );
 
+  useEffect(() => {
+    brandNameRef.current = brand?.name;
+  }, [brand?.name]);
+
   // ─── Sauvegarde automatique ───
 
   const save = useCallback(async () => {
@@ -146,7 +153,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     if (target === savedRevision.current) return;
     setSaveState("saving");
     try {
-      const thumbnail = await svgToPngDataUrl(renderPage(state.doc, 0), { size: THUMBNAIL_SIZE }).catch(() => undefined);
+      const thumbnail = await svgToPngDataUrl(renderPage(state.doc, 0, { projectName: brandNameRef.current }), { size: THUMBNAIL_SIZE }).catch(() => undefined);
       await api.studio.save(state.meta.id, { name: state.meta.name, doc: state.doc, thumbnail });
       savedRevision.current = target;
       setSaveState(useStudio.getState().revision === target ? "saved" : "pending");
@@ -218,7 +225,20 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const handlers = useMemo(() => ({ onExport: () => setDialog("export"), onHelp: () => setDialog("help"), onPresent: () => setPresenting(useStudio.getState().pageIndex) }), []);
   useStudioShortcuts(handlers);
 
-  const context = useMemo<StudioContextValue>(() => ({ projectId: pid ?? "", brand, canEdit, icons, pickImages, flush }), [pid, brand, canEdit, icons, pickImages, flush]);
+  const context = useMemo<StudioContextValue>(
+    () => ({
+      projectId: pid ?? "",
+      brand,
+      canEdit,
+      icons,
+      pickImages,
+      flush,
+      openPanel: (next) => setPanel(next),
+      openDialog: (next) => setDialog(next),
+      present: () => setPresenting(useStudio.getState().pageIndex),
+    }),
+    [pid, brand, canEdit, icons, pickImages, flush],
+  );
 
   if (design.error) {
     return (
@@ -243,6 +263,27 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
       </div>
     );
   }
+
+  const duplicateDesign = async () => {
+    try {
+      await flush();
+      const copy = await api.studio.duplicate(meta.id);
+      queryClient.invalidateQueries({ queryKey: qk.studio(meta.projectId) });
+      toast.success(t("editor.duplicated"));
+      router.push(`/studio/${copy.id}`);
+    } catch (error) {
+      onError(error);
+    }
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success(t("editor.linkCopied"));
+    } catch {
+      toast.error(t("editor.linkFailed"));
+    }
+  };
 
   const commitName = () => {
     const trimmed = (nameDraft ?? "").trim().replace(/\s+/g, " ").slice(0, 120).trimEnd();
@@ -271,6 +312,38 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
             aria-label={t("editor.name")}
           />
           <SaveIndicator state={canEdit ? saveState : "saved"} readOnly={!canEdit} />
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-sm:hidden" />}>
+              {t("editor.file")}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => void duplicateDesign()} disabled={!canEdit}>
+                <Copy />
+                {t("editor.duplicate")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog("export")}>
+                <Download />
+                {t("editor.export")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPresenting(useStudio.getState().pageIndex)}>
+                <Play />
+                {presentLabel}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog("resize")} disabled={!canEdit}>
+                <Wand2 />
+                {t("editor.resize")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setPanel("projects")}>
+                <FolderOpen />
+                {t("panels.projects")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPanel("comments")}>
+                <MessageSquare />
+                {t("editor.reviews")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="ml-auto flex items-center gap-1">
             <Button variant="ghost" size="icon" onClick={() => useStudio.getState().undo()} disabled={!canUndo} aria-label={t("editor.undo")} title={`${t("editor.undo")} (Ctrl+Z)`}>
               <Undo2 />
@@ -309,6 +382,32 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
               <Play />
               <span className="max-md:hidden">{presentLabel}</span>
             </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" aria-label={t("editor.share")} />}>
+                <Share2 />
+                <span className="max-md:hidden">{t("editor.share")}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => void copyLink()}>
+                  <Link2 />
+                  {t("editor.copyLink")}
+                </DropdownMenuItem>
+                <p className="max-w-56 px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">{t("editor.shareNote")}</p>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setPanel("comments")}>
+                  <MessageSquare />
+                  {t("editor.reviews")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPresenting(useStudio.getState().pageIndex)}>
+                  <Play />
+                  {presentLabel}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDialog("export")}>
+                  <Download />
+                  {t("editor.export")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button onClick={() => setDialog("export")} aria-label={t("editor.export")}>
               <Download />
               <span className="max-sm:hidden">{t("editor.export")}</span>
@@ -348,7 +447,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
         <VariationsDialog open={dialog === "variations"} onOpenChange={(open) => setDialog(open ? "variations" : null)} />
         <OpenLinkedThread />
         <OpenPresentation onOpen={() => setPresenting(0)} />
-        {presenting !== null && <PresentationMode doc={doc} start={presenting} onClose={() => setPresenting(null)} />}
+        {presenting !== null && <PresentationMode doc={doc} start={presenting} projectName={brand?.name} onClose={() => setPresenting(null)} />}
         <ShortcutsDialog open={dialog === "help"} onOpenChange={(open) => setDialog(open ? "help" : null)} />
         {canEdit && (
           <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>

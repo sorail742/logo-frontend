@@ -1,8 +1,8 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Copy, Focus, Group, Lock, LockOpen, Maximize, Trash2, Ungroup, ZoomIn, ZoomOut } from "lucide-react";
+import { Copy, Focus, Lock, LockOpen, Maximize, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cssFontFamily } from "@/lib/render/fonts";
 import { cloneElement, mapPage, scaleElement } from "@/lib/studio/doc";
@@ -35,6 +35,8 @@ import type { DesignElement, DesignPage, ImageElement, TextElement } from "@/lib
 import { MAX_ZOOM, MIN_ZOOM, useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { CommentLayer } from "./comments";
+import { StudioContext } from "./context";
+import type { DynamicTextContext } from "@/lib/studio/dynamic";
 
 // Zone de travail du Studio : la page est dessinée en SVG (repère de la page, zoom et
 // déplacement par transformation), les poignées et repères par-dessus, en px écran pour
@@ -92,8 +94,11 @@ type Gesture =
   /** Deux doigts : écartement et milieu au départ (repère de l'écran), vue de départ. */
   | { type: "pinch"; distance: number; mid: Point; zoom: number; panX: number; panY: number };
 
-const ElementLayer = memo(function ElementLayer({ el }: Readonly<{ el: DesignElement }>) {
-  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el) }} />;
+const ElementLayer = memo(function ElementLayer({
+  el,
+  dynamic,
+}: Readonly<{ el: DesignElement; dynamic: DynamicTextContext }>) {
+  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, dynamic) }} />;
 });
 
 const BackgroundLayer = memo(function BackgroundLayer({ page, width, height }: Readonly<{ page: DesignPage; width: number; height: number }>) {
@@ -180,6 +185,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const customGuides = useStudio((s) => s.customGuides);
   const viewport = useStudio((s) => s.viewport);
   const commentMode = useStudio((s) => s.commentMode);
+  const studioContext = useContext(StudioContext);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -292,14 +298,13 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const current = state.doc!.pages[state.pageIndex]!;
     let ids = state.selection.filter((id) => !current.elements.find((el) => el.id === id)?.locked);
     if (!ids.length) return null;
-    state.begin("move");
+    state.begin();
     if (alt) {
       // Alt + glisser : déplace une copie.
       const copies = current.elements.filter((el) => ids.includes(el.id)).map((el) => cloneElement(el));
       state.change((d) => mapPage(d, state.pageIndex, (p) => ({ ...p, elements: [...p.elements, ...copies] })), "none");
       ids = copies.map((el) => el.id);
-      // Sélection brute : ne pas ré-étendre aux groupes des originaux.
-      state.select(ids, { expandGroups: false });
+      state.select(ids);
     }
     const fresh = useStudio.getState().doc!.pages[state.pageIndex]!;
     const set = new Set(ids);
@@ -368,7 +373,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const chosen = current.elements.filter((el) => state.selection.includes(el.id) && !el.locked);
 
     if (handle && chosen.length) {
-      state.begin(handle === "rotate" ? "rotate" : "resize");
+      state.begin();
       const originals: Originals = new Map(chosen.map((el) => [el.id, el]));
       const others = current.elements.filter((el) => !originals.has(el.id));
       if (handle === "rotate") {
@@ -386,7 +391,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     if (state.cropId) {
       const target = current.elements.find((el) => el.id === state.cropId);
       if (target?.type === "image" && hitTest([target], p, 0)) {
-        state.begin("crop");
+        state.begin();
         gesture.current = { type: "crop", start: p, original: target };
         setActive("crop");
         return;
@@ -686,10 +691,6 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
   const single = selectedEls.length === 1 ? selectedEls[0]! : null;
   const showHandles = !busy || active === "resize" || active === "rotate";
   const allLocked = selectedEls.length > 0 && selectedEls.every((el) => el.locked);
-  const selectedGroupIds = [...new Set(selectedEls.map((el) => el.groupId).filter((g): g is string => Boolean(g)))];
-  const isSingleGroup = selectedEls.length > 1 && selectedGroupIds.length === 1 && selectedEls.every((el) => el.groupId === selectedGroupIds[0]);
-  const canGroup = selectedEls.length >= 2 && !isSingleGroup;
-  const canUngroup = selectedGroupIds.length > 0;
 
   const renderHandles = (box: Box, rotation: number, handles: Handle[]) => {
     const c = center(box);
@@ -804,7 +805,15 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
         <g transform={`translate(${panX} ${panY}) scale(${zoom})`}>
           <BackgroundLayer page={page} width={doc.width} height={doc.height} />
           {showGrid && <rect x={0} y={0} width={doc.width} height={doc.height} fill="url(#studio-grid)" className="pointer-events-none" />}
-          {page.elements.map((el) => (el.id === editingId ? null : <ElementLayer key={el.id} el={el} />))}
+          {page.elements.map((el) =>
+            el.id === editingId ? null : (
+              <ElementLayer
+                key={el.id}
+                el={el}
+                dynamic={{ page: pageIndex + 1, pages: doc.pages.length, projectName: studioContext?.brand?.name }}
+              />
+            ),
+          )}
         </g>
         {/* Hors page : estompé (fond perdu plus légèrement pour l'impression). */}
         {viewport.width > 0 && (
@@ -890,16 +899,6 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           <Button variant="ghost" size="icon-sm" onClick={() => state.removeSelected()} disabled={allLocked} aria-label={t("delete")} title={`${t("delete")} (⌫)`}>
             <Trash2 />
           </Button>
-          {canGroup && (
-            <Button variant="ghost" size="icon-sm" onClick={() => state.groupSelected()} aria-label={t("group")} title={`${t("group")} (Ctrl+G)`}>
-              <Group />
-            </Button>
-          )}
-          {canUngroup && (
-            <Button variant="ghost" size="icon-sm" onClick={() => state.ungroupSelected()} aria-label={t("ungroup")} title={`${t("ungroup")} (Ctrl+Maj+G)`}>
-              <Ungroup />
-            </Button>
-          )}
         </div>
       )}
 
@@ -1058,7 +1057,7 @@ function TextEditor({ el, zoom, panX, panY }: Readonly<{ el: TextElement; zoom: 
       onChange={(event) => {
         const text = event.target.value;
         const doc = useStudio.getState().doc!;
-        useStudio.getState().updateElements([id], (e) => (e.type === "text" ? relayout(autoWidth(e, text, doc.width)) : e), { merge: `text-${id}` }, "text");
+        useStudio.getState().updateElements([id], (e) => (e.type === "text" ? relayout(autoWidth(e, text, doc.width)) : e), { merge: `text-${id}` });
       }}
       onBlur={finish}
       onKeyDown={(event) => {

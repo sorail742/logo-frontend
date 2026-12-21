@@ -1,6 +1,7 @@
 import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@/lib/render/photo";
 import { escapeXml } from "@/lib/render/svg";
+import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
 import type {
   DesignDoc,
   DesignElement,
@@ -23,6 +24,10 @@ const n = (value: number) => Math.round(value * 100) / 100;
 export interface RenderOptions {
   /** Éléments à ne pas dessiner (texte en cours d'édition). */
   skip?: ReadonlySet<string>;
+  /** Nom du projet pour le texte dynamique {{projet}}. */
+  projectName?: string;
+  /** Date du rendu pour {{date}} (défaut : aujourd'hui). */
+  date?: Date;
 }
 
 // ─── Peintures, contours, ombres ───
@@ -161,8 +166,10 @@ export function displayText(el: Pick<TextElement, "text" | "uppercase">) {
   return el.uppercase ? el.text.toLocaleUpperCase("fr") : el.text;
 }
 
-export function textLines(el: TextElement) {
-  return el.lines?.length ? el.lines : displayText(el).split("\n");
+export function textLines(el: TextElement, ctx: DynamicTextContext = {}) {
+  return el.lines?.length
+    ? el.lines.map((line) => substituteDynamicText(line, ctx))
+    : substituteDynamicText(displayText(el), ctx).split("\n");
 }
 
 /** Hauteur d'une ligne et position de la ligne de base dans cette hauteur. */
@@ -182,7 +189,7 @@ export function curveGeometry(el: TextElement) {
   return { bend, theta, radius, sagitta };
 }
 
-function renderText(el: TextElement, pid: string, defs: string[]) {
+function renderText(el: TextElement, pid: string, defs: string[], ctx: DynamicTextContext = {}) {
   const size = el.fontSize;
   const spacing = el.letterSpacing * size;
   const fill = paintValue(el.fill, `${pid}-f`, defs);
@@ -199,7 +206,7 @@ function renderText(el: TextElement, pid: string, defs: string[]) {
 
   if (el.curve) {
     const { bend, radius, sagitta } = curveGeometry(el);
-    const line = textLines(el).join(" ");
+    const line = textLines(el, ctx).join(" ");
     const y = bend > 0 ? baseline + sagitta : baseline;
     const sweep = bend > 0 ? 1 : 0;
     defs.push(`<path id="${pid}-arc" d="M0 ${n(y)}A${n(radius)} ${n(radius)} 0 0 ${sweep} ${n(el.width)} ${n(y)}"/>`);
@@ -210,7 +217,7 @@ function renderText(el: TextElement, pid: string, defs: string[]) {
   // L'espacement des lettres s'ajoute aussi après le dernier caractère : compensé pour centrer.
   const x = el.align === "center" ? el.width / 2 + spacing / 2 : el.align === "right" ? el.width + spacing : 0;
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
-  const tspans = textLines(el)
+  const tspans = textLines(el, ctx)
     .map((line, i) => `<tspan x="${n(x)}" y="${n(i * box + baseline)}">${escapeXml(line) || " "}</tspan>`)
     .join("");
   parts.push(`<text ${attrs} text-anchor="${anchor}">${tspans}</text>`);
@@ -343,14 +350,14 @@ export function svgId(id: string) {
   return `s${id.replace(/[^\w-]/g, "")}`;
 }
 
-export function renderElement(el: DesignElement) {
+export function renderElement(el: DesignElement, ctx: DynamicTextContext = {}) {
   if (el.hidden) return "";
   const pid = svgId(el.id);
   const defs: string[] = [];
   let body: string;
   switch (el.type) {
     case "text":
-      body = renderText(el, pid, defs);
+      body = renderText(el, pid, defs, ctx);
       break;
     case "shape":
       body = renderShape(el, pid, defs);
@@ -401,7 +408,14 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
   const outH = (outW * height) / width;
   const elements = page.elements
     .filter((el) => !options.skip?.has(el.id))
-    .map(renderElement)
+    .map((el) =>
+      renderElement(el, {
+        page: pageIndex + 1,
+        pages: doc.pages.length,
+        projectName: options.projectName,
+        date: options.date,
+      }),
+    )
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${renderBackground(page, doc, bleed)}${elements}</svg>`;
 }

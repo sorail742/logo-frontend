@@ -42,6 +42,20 @@ export interface TemplateCopy {
   carouselEnd: string;
   person: string;
   role: string;
+  cv: {
+    title: string;
+    profile: string;
+    contact: string;
+    skills: string;
+    skillList: string[];
+    languages: string;
+    languageList: string[];
+    experience: string;
+    jobs: { role: string; place: string; body: string }[];
+    education: string;
+    schools: { title: string; place: string }[];
+    note: string;
+  };
   phone: string;
   email: string;
   website: string;
@@ -56,7 +70,7 @@ export interface TemplateContext {
   copy: TemplateCopy;
 }
 
-export type TemplateCategory = "announce" | "promo" | "event" | "quote" | "hiring" | "info" | "minimal" | "card" | "carousel";
+export type TemplateCategory = "announce" | "promo" | "event" | "quote" | "hiring" | "info" | "minimal" | "card" | "carousel" | "cv";
 
 export interface StudioTemplate {
   id: string;
@@ -758,14 +772,152 @@ const carouselTips: StudioTemplate = {
   },
 };
 
-export const TEMPLATES: StudioTemplate[] = [boldAnnounce, splitPromo, eventGradient, quoteSerif, hiringList, photoFrame, keyFigures, minimalLogo, carouselTips, businessCard];
 
-export const TEMPLATE_CATEGORIES: TemplateCategory[] = ["announce", "promo", "event", "quote", "hiring", "info", "minimal", "carousel", "card"];
+// ─── CV à la marque (A4 / portrait) ───
+// Textes d'exemple clairement modifiables ; le nom vient du projet quand il
+// existe, les coordonnées restent des exemples à remplacer (exemple.gn).
+
+function cvSection(title: string, style: TextStyle, width: number, accent: string): Block {
+  const heading = label(title, { ...style, align: "left", uppercase: true, letterSpacing: 0.14 });
+  const rule = createShape("rect", { width: Math.min(width, heading.width + style.size * 2), height: Math.max(2, style.size * 0.14), fill: solid(accent), role: "decor" });
+  return {
+    items: [
+      { ...heading, x: 0, y: 0 },
+      { ...rule, x: 0, y: heading.height + style.size * 0.35 },
+    ],
+    width,
+    height: heading.height + style.size * 0.6,
+  };
+}
+
+const cvSidebar: StudioTemplate = {
+  id: "cv-sidebar",
+  category: "cv",
+  build(ctx) {
+    const f = frame(ctx);
+    const { brand, copy } = ctx;
+    const primary = brand.colors.primary;
+    const light = brand.colors.background;
+    const ink = readableFrom([brand.colors.text, "#111827"], light);
+    const onPrimary = readableFrom([light, "#ffffff"], primary);
+    const accent = accentOn(brand, light);
+    const sideW = f.w * 0.36;
+    const sidePad = f.m * 0.7;
+    const mainX = sideW + f.m * 0.8;
+    const mainW = f.w - mainX - f.m * 0.8;
+    const elements: DesignElement[] = [
+      createShape("rect", { x: 0, y: 0, width: sideW, height: f.h, fill: solid(primary), role: "background" }),
+      createShape("rect", { x: sideW, y: 0, width: f.u * 0.7, height: f.h, fill: solid(accent), role: "decor" }),
+    ];
+    const sideText = (content: string, size: number, weight = 400) =>
+      text(content, { font: { ...brand.body, fontWeight: weight }, size, color: onPrimary, lineHeight: 1.35, role: "info" }, sideW - sidePad * 2);
+    elements.push(
+      ...column(
+        (k) => [
+          single(logo(brand, primary, 9 * f.u * k, sideW - sidePad * 2, "icon")),
+          single(fitLines(text(brand.name, { font: brand.heading, size: 6.4 * f.u * k, color: onPrimary, lineHeight: 1.05, role: "title" }, sideW - sidePad * 2), 3)),
+          single(text(copy.cv.title, { font: brand.body, size: 3.4 * f.u * k, color: accentOn(brand, primary), uppercase: true, letterSpacing: 0.12, role: "subtitle" }, sideW - sidePad * 2)),
+          cvSection(copy.cv.contact, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary }, sideW - sidePad * 2, accentOn(brand, primary)),
+          iconRow("phone", copy.phone, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary, role: "info" }, sideW - sidePad * 2, onPrimary),
+          iconRow("mail", copy.email, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary, role: "info" }, sideW - sidePad * 2, onPrimary),
+          iconRow("map-pin", copy.address, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary, role: "info" }, sideW - sidePad * 2, onPrimary),
+          cvSection(copy.cv.skills, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary }, sideW - sidePad * 2, accentOn(brand, primary)),
+          single(sideText(copy.cv.skillList.map((skill) => `• ${skill}`).join("\n"), 3.3 * f.u * k)),
+          cvSection(copy.cv.languages, { font: brand.body, size: 3.2 * f.u * k, color: onPrimary }, sideW - sidePad * 2, accentOn(brand, primary)),
+          single(sideText(copy.cv.languageList.join("\n"), 3.3 * f.u * k)),
+        ],
+        { x: sidePad, width: sideW - sidePad * 2, top: f.m * 0.8, bottom: f.h - f.m * 0.8 },
+        { gap: 2.6 * f.u, valign: "start" },
+      ),
+    );
+    const jobBlocks = (k: number) =>
+      copy.cv.jobs.flatMap((job) => [
+        single(fitLines(text(job.role, { font: brand.heading, size: 4.2 * f.u * k, color: ink, role: "subtitle" }, mainW), 2)),
+        single(text(job.place, { font: brand.body, size: 3.1 * f.u * k, color: accent, uppercase: true, letterSpacing: 0.08, role: "info" }, mainW)),
+        single(text(job.body, { font: brand.body, size: 3.4 * f.u * k, color: mix(ink, light, 0.2), lineHeight: 1.4, role: "body" }, mainW)),
+      ]);
+    elements.push(
+      ...column(
+        (k) => [
+          cvSection(copy.cv.profile, { font: brand.body, size: 3.4 * f.u * k, color: ink }, mainW, accent),
+          single(text(copy.cv.note, { font: brand.body, size: 3.5 * f.u * k, color: mix(ink, light, 0.15), lineHeight: 1.45, role: "body" }, mainW)),
+          cvSection(copy.cv.experience, { font: brand.body, size: 3.4 * f.u * k, color: ink }, mainW, accent),
+          ...jobBlocks(k),
+          cvSection(copy.cv.education, { font: brand.body, size: 3.4 * f.u * k, color: ink }, mainW, accent),
+          ...copy.cv.schools.flatMap((school) => [
+            single(fitLines(text(school.title, { font: brand.heading, size: 4 * f.u * k, color: ink, role: "subtitle" }, mainW), 2)),
+            single(text(school.place, { font: brand.body, size: 3.2 * f.u * k, color: mix(ink, light, 0.3), role: "info" }, mainW)),
+          ]),
+        ],
+        { x: mainX, width: mainW, top: f.m * 0.8, bottom: f.h - f.m * 0.8 },
+        { gap: 2.2 * f.u, valign: "start" },
+      ),
+    );
+    return [page(solid(light), elements)];
+  },
+};
+
+const cvClassic: StudioTemplate = {
+  id: "cv-classic",
+  category: "cv",
+  build(ctx) {
+    const f = frame(ctx);
+    const { brand, copy } = ctx;
+    const light = brand.colors.background;
+    const primary = brand.colors.primary;
+    const ink = readableFrom([brand.colors.text, "#111827"], light);
+    const accent = accentOn(brand, light);
+    const width = f.w - 2 * f.m;
+    const elements: DesignElement[] = [
+      createShape("rect", { x: 0, y: 0, width: f.w, height: f.u * 2.2, fill: solid(primary), role: "decor" }),
+    ];
+    elements.push(
+      ...column(
+        (k) => [
+          single(fitLines(text(brand.name, { font: brand.heading, size: 8.5 * f.u * k, color: ink, align: "center", lineHeight: 1.02, role: "title" }, width), 2)),
+          single(label(copy.cv.title, { font: brand.body, size: 3.8 * f.u * k, color: accent, uppercase: true, letterSpacing: 0.22, role: "subtitle" })),
+          single(
+            text(`${copy.phone} · ${copy.email} · ${copy.address}`, {
+              font: brand.body,
+              size: 3.2 * f.u * k,
+              color: mix(ink, light, 0.3),
+              align: "center",
+              role: "info",
+            }, width),
+          ),
+          single(createShape("line", { width: width * 0.24, height: f.u, stroke: { color: accent, width: f.u * 0.55, dash: "solid" }, role: "decor" })),
+          cvSection(copy.cv.experience, { font: brand.body, size: 3.6 * f.u * k, color: ink }, width, accent),
+          ...copy.cv.jobs.flatMap((job) => [
+            single(fitLines(text(`${job.role} — ${job.place}`, { font: brand.heading, size: 4.3 * f.u * k, color: ink, role: "subtitle" }, width), 2)),
+            single(text(job.body, { font: brand.body, size: 3.5 * f.u * k, color: mix(ink, light, 0.2), lineHeight: 1.42, role: "body" }, width)),
+          ]),
+          cvSection(copy.cv.education, { font: brand.body, size: 3.6 * f.u * k, color: ink }, width, accent),
+          ...copy.cv.schools.map((school) =>
+            single(text(`${school.title} — ${school.place}`, { font: brand.body, size: 3.5 * f.u * k, color: ink, role: "body" }, width)),
+          ),
+          cvSection(copy.cv.skills, { font: brand.body, size: 3.6 * f.u * k, color: ink }, width, accent),
+          single(text(copy.cv.skillList.join(" · "), { font: brand.body, size: 3.5 * f.u * k, color: mix(ink, light, 0.15), lineHeight: 1.45, role: "body" }, width)),
+          cvSection(copy.cv.languages, { font: brand.body, size: 3.6 * f.u * k, color: ink }, width, accent),
+          single(text(copy.cv.languageList.join(" · "), { font: brand.body, size: 3.5 * f.u * k, color: mix(ink, light, 0.15), role: "body" }, width)),
+        ],
+        { x: f.m, width, top: f.m * 0.9, bottom: f.h - f.m * 0.8 },
+        { align: "center", gap: 2.4 * f.u, valign: "start" },
+      ),
+    );
+    return [page(solid(light), elements)];
+  },
+};
+
+export const TEMPLATES: StudioTemplate[] = [boldAnnounce, splitPromo, eventGradient, quoteSerif, hiringList, photoFrame, keyFigures, minimalLogo, carouselTips, businessCard, cvSidebar, cvClassic];
+
+export const TEMPLATE_CATEGORIES: TemplateCategory[] = ["announce", "promo", "event", "quote", "hiring", "info", "minimal", "carousel", "card", "cv"];
 
 /** Modèles conseillés en premier pour un format. */
 export function suggestedTemplates(formatId: string) {
   if (formatId === "business-card") return ["business-card", "minimal-logo"];
   if (formatId.startsWith("post") || formatId === "story") return ["bold-announce", "carousel-tips", "split-promo", "event-gradient"];
+  if (formatId === "flyer-a4") return ["cv-sidebar", "cv-classic", "event-gradient", "split-promo"];
+  if (formatId === "post-portrait" || formatId === "pinterest-pin") return ["cv-sidebar", "bold-announce", "split-promo"];
   if (formatId.startsWith("flyer") || formatId === "poster-a3") return ["event-gradient", "split-promo", "photo-frame"];
   return [];
 }

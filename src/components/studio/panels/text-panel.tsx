@@ -1,6 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useApiErrorToast } from "@/hooks/use-api-error";
+import { api, type StudioWritingAction } from "@/lib/api";
+import { DYNAMIC_TOKENS } from "@/lib/studio/dynamic";
 import { mix } from "@/lib/render/color";
 import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { FONT_PAIRINGS, type FontChoice } from "@/lib/studio/brand";
@@ -8,6 +15,7 @@ import { createText, solid } from "@/lib/studio/doc";
 import { ensureFonts, naturalWidth, relayout } from "@/lib/studio/text";
 import type { TextElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
+import { selectedElements } from "@/stores/studio";
 import { useStudioContext } from "../context";
 import { addCentered, pageUnit, useInkColors } from "../placement";
 
@@ -30,7 +38,23 @@ async function makeText(content: string, font: FontChoice, size: number, patch: 
 
 export function TextPanel() {
   const t = useTranslations("studio.textPanel");
-  const { brand } = useStudioContext();
+  const locale = useLocale();
+  const onError = useApiErrorToast();
+  const { brand, projectId } = useStudioContext();
+  const selectedText = useStudio((state) => {
+    const picked = selectedElements(state);
+    return picked.length === 1 && picked[0]!.type === "text" ? (picked[0] as TextElement) : null;
+  });
+  const [magicText, setMagicText] = useState("");
+  const [magicResult, setMagicResult] = useState<{ text: string; provider: "groq" | "local"; demo: boolean } | null>(null);
+  const [magicBusy, setMagicBusy] = useState<StudioWritingAction | null>(null);
+
+  // Le champ suit le texte sélectionné sur le canevas (ajustement au rendu).
+  const [magicSourceId, setMagicSourceId] = useState<string | null>(null);
+  if (selectedText && selectedText.id !== magicSourceId) {
+    setMagicSourceId(selectedText.id);
+    setMagicText(selectedText.text);
+  }
   const heading = brand?.heading ?? { fontId: "montserrat", fontWeight: 800 };
   const body = brand?.body ?? { fontId: "inter", fontWeight: 400 };
   const { accent: primary, secondary, ink } = useInkColors(brand);
@@ -89,8 +113,116 @@ export function TextPanel() {
     addCentered([top, bottom]);
   };
 
+  const insertToken = async (token: string, sample: string) => {
+    const state = useStudio.getState();
+    if (selectedText) {
+      const next = selectedText.text.trim() ? `${selectedText.text} ${token}` : token;
+      state.updateElements([selectedText.id], (el) => (el.type === "text" ? relayout({ ...el, text: next }) : el));
+      toast.success(t("dynamicInserted"));
+      return;
+    }
+    const el = await makeText(sample, body, Math.round(pageUnit() * 0.034), { role: "info", fill: solid(ink) });
+    addCentered([el]);
+  };
+
+  const runMagic = async (action: StudioWritingAction) => {
+    const text = magicText.trim();
+    if (!text) {
+      toast.error(t("magicEmpty"));
+      return;
+    }
+    setMagicBusy(action);
+    try {
+      const result = await api.studio.writing(projectId, {
+        text,
+        action,
+        language: locale === "en" ? "en" : "fr",
+      });
+      setMagicResult(result);
+    } catch (error) {
+      onError(error);
+    } finally {
+      setMagicBusy(null);
+    }
+  };
+
+  const applyMagic = async () => {
+    if (!magicResult) return;
+    const state = useStudio.getState();
+    if (selectedText) {
+      state.updateElements([selectedText.id], (el) =>
+        el.type === "text" ? relayout({ ...el, text: magicResult.text }) : el,
+      );
+      toast.success(t("magicApplied"));
+      return;
+    }
+    const el = await makeText(magicResult.text, body, Math.round(pageUnit() * 0.04), { role: "body", fill: solid(ink) });
+    addCentered([el]);
+    toast.success(t("magicApplied"));
+  };
+
   return (
     <div className="grid gap-4">
+      <section className="grid gap-2 rounded-xl border border-primary/25 bg-gradient-to-br from-primary/5 to-amber-400/10 p-3">
+        <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+          <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+          {t("magicTitle")}
+        </h3>
+        <textarea
+          value={magicText}
+          onChange={(event) => setMagicText(event.target.value)}
+          placeholder={t("magicPlaceholder")}
+          rows={3}
+          maxLength={2000}
+          aria-label={t("magicTitle")}
+          className="w-full rounded-md border bg-background px-2.5 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          {(["rewrite", "shorten", "lengthen", "title"] as StudioWritingAction[]).map((action) => (
+            <Button key={action} size="xs" variant="outline" disabled={magicBusy !== null} onClick={() => void runMagic(action)}>
+              {magicBusy === action && <Loader2 className="animate-spin" />}
+              {t(`magicActions.${action}`)}
+            </Button>
+          ))}
+        </div>
+        {magicResult && (
+          <div className="grid gap-1.5 rounded-lg bg-background/80 p-2.5">
+            <p className="text-xs leading-relaxed whitespace-pre-wrap">{magicResult.text}</p>
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={
+                  magicResult.demo
+                    ? "rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                    : "rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                }
+              >
+                {magicResult.demo ? t("magicLocal") : t("magicAi")}
+              </span>
+              <Button size="xs" onClick={() => void applyMagic()}>
+                {selectedText ? t("magicApplySelected") : t("magicApplyNew")}
+              </Button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="text-xs font-semibold">{t("dynamicTitle")}</h3>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{t("dynamicHelp")}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {DYNAMIC_TOKENS.map(({ id, token }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => void insertToken(token, t(`dynamicSamples.${id}`))}
+              className="rounded-full border px-2.5 py-1 text-[11px] transition hover:border-primary hover:bg-muted"
+            >
+              {t(`dynamic.${id}`)}
+            </button>
+          ))}
+        </div>
+      </section>
+
       <div className="grid gap-1.5">
         <button type="button" onClick={() => addLevel("title")} className="rounded-lg border px-3 py-2.5 text-left text-2xl font-bold transition hover:border-primary hover:bg-muted" style={{ fontFamily: cssFontFamily(heading.fontId) }}>
           {t("addTitle")}
