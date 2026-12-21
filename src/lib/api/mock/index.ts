@@ -70,6 +70,9 @@ const cleanHex = (value: string) => {
 const cleanPalette = (palette?: string[]) =>
   palette ? [...new Set(palette.map(cleanHex))] : undefined;
 
+/** Énumération Studio collée (« WAX », « Flyer-A5 ») : minuscules comme côté serveur. */
+const cleanEnum = (value: string) => value.trim().toLowerCase();
+
 function currentUser() {
   const data = db();
   const user = data.users.find((u) => u.id === data.currentUserId);
@@ -661,6 +664,17 @@ export const mockClient: ApiClient = {
         if (country === "") delete cleanPatch.country;
         else cleanPatch.country = country;
       }
+      // Avatar normalisé comme côté serveur ; espaces seuls = absent, non-https refusé.
+      if (cleanPatch.avatarUrl !== undefined && cleanPatch.avatarUrl !== null) {
+        const trimmed = cleanPatch.avatarUrl.trim();
+        if (trimmed === "") delete cleanPatch.avatarUrl;
+        else {
+          let url: URL | null = null;
+          try { url = new URL(trimmed); } catch { url = null; }
+          if (!url || url.protocol !== "https:") throw problem(400, "L’URL de l’avatar doit être en https", "VALIDATION");
+          cleanPatch.avatarUrl = url.href;
+        }
+      }
       Object.assign(currentUser(), cleanPatch);
       save();
       return toUser(currentUser());
@@ -749,6 +763,7 @@ export const mockClient: ApiClient = {
       requireRole(wid, "OWNER");
       const token = id("inv");
       const normalizedEmail = email?.trim().toLowerCase() || undefined;
+      role = role.trim().toUpperCase() as typeof role;
       const invitation = { id: id("i"), workspaceId: wid, email: asLink || !normalizedEmail ? "lien d'invitation" : normalizedEmail, role, token, expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() };
       db().invitations.push(invitation);
       save();
@@ -757,7 +772,7 @@ export const mockClient: ApiClient = {
     async updateMember(wid, uid, role) {
       requireRole(wid, "OWNER");
       const membership = db().memberships.find((m) => m.workspaceId === wid && m.userId === uid);
-      if (membership) membership.role = role;
+      if (membership) membership.role = role.trim().toUpperCase() as typeof role;
       save();
     },
     async removeMember(wid, uid) {
@@ -797,8 +812,8 @@ export const mockClient: ApiClient = {
       return db()
         .projects.filter((p) => p.workspaceId === wid)
         .filter((p) => (filters.trash ? p.deletedAt && Date.now() - Date.parse(p.deletedAt) < 30 * 864e5 : !p.deletedAt))
-        .filter((p) => !filters.entityType || p.entityType === filters.entityType)
-        .filter((p) => !filters.status || p.status === filters.status)
+        .filter((p) => !filters.entityType?.trim() || p.entityType === filters.entityType.trim().toUpperCase())
+        .filter((p) => !filters.status?.trim() || p.status === filters.status.trim().toUpperCase())
         .filter((p) => !q || p.title.toLowerCase().includes(q) || projectName(p).toLowerCase().includes(q))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
         .map(toProject);
@@ -810,7 +825,7 @@ export const mockClient: ApiClient = {
       const cleanTitle = title.trim().replace(/\s+/g, " ");
       if (!cleanTitle) throw problem(400, "Le titre est requis", "VALIDATION");
       const cleanName = existingName?.trim().replace(/\s+/g, " ");
-      const project: DbProject = { id: id("p"), workspaceId: wid, entityType, status: "DRAFT", title: cleanTitle, chosenNameId: null, brief: null, createdAt: now(), updatedAt: now(), deletedAt: null };
+      const project: DbProject = { id: id("p"), workspaceId: wid, entityType: entityType.trim().toUpperCase() as typeof entityType, status: "DRAFT", title: cleanTitle, chosenNameId: null, brief: null, createdAt: now(), updatedAt: now(), deletedAt: null };
       data.projects.push(project);
       if (cleanName) {
         // Parcours « J'ai déjà un nom »
@@ -833,6 +848,8 @@ export const mockClient: ApiClient = {
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
       const cleanPatch = { ...patch };
+      if (cleanPatch.entityType !== undefined) cleanPatch.entityType = cleanPatch.entityType.trim().toUpperCase() as typeof cleanPatch.entityType;
+      if (cleanPatch.status !== undefined) cleanPatch.status = cleanPatch.status.trim().toUpperCase() as typeof cleanPatch.status;
       if (cleanPatch.title !== undefined) {
         cleanPatch.title = cleanPatch.title.trim().replace(/\s+/g, " ");
         if (!cleanPatch.title) throw problem(400, "Le titre est requis", "VALIDATION");
@@ -888,6 +905,8 @@ export const mockClient: ApiClient = {
         mustInclude: tags(brief.mustInclude),
         mustAvoid: tags(brief.mustAvoid),
         tone: text(brief.tone),
+        languages: [...new Set(brief.languages.map((v) => v.trim().toLowerCase().split(/[-_]/)[0]).filter(Boolean))],
+        nameStyles: [...new Set(brief.nameStyles.map((v) => v.trim().toUpperCase()).filter(Boolean))] as typeof brief.nameStyles,
       };
       if (normalized.sector === "") throw problem(400, "Le secteur est requis", "VALIDATION");
       if (normalized.mission.length > 500) throw problem(400, "La mission est limitée à 500 caractères", "VALIDATION");
@@ -984,7 +1003,7 @@ export const mockClient: ApiClient = {
       const names = generateNames({
         brief: { sector, mission: "", values: keywords, audience: "", languages: ["fr"], nameStyles: [], maxLength: 16, mustInclude: keywords, mustAvoid: [], tone: "" },
         title: sector,
-        entityType: input.entityType,
+        entityType: input.entityType.trim().toUpperCase() as typeof input.entityType,
         exclude: new Set(),
         seed: Date.now() % 100000,
       });
@@ -997,8 +1016,15 @@ export const mockClient: ApiClient = {
       await wait();
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
-      const cost = input.engine === "IMAGE_VECTORIZE" ? CREDIT_COSTS.LOGOS_IMAGE_VECTORIZE : CREDIT_COSTS.LOGOS_SVG_COMPOSER;
-      return { jobId: startJob(project, "LOGOS", cost, { ...input, palette: cleanPalette(input.palette) }, key).id };
+      // Type, style et moteur canoniques comme côté serveur (trim + majuscules).
+      const clean = {
+        ...input,
+        type: input.type.trim().toUpperCase() as typeof input.type,
+        style: input.style.trim().toUpperCase() as typeof input.style,
+        engine: input.engine.trim().toUpperCase() as typeof input.engine,
+      };
+      const cost = clean.engine === "IMAGE_VECTORIZE" ? CREDIT_COSTS.LOGOS_IMAGE_VECTORIZE : CREDIT_COSTS.LOGOS_SVG_COMPOSER;
+      return { jobId: startJob(project, "LOGOS", cost, { ...clean, palette: cleanPalette(input.palette) }, key).id };
     },
     async importLogo(pid, { palette }) {
       await wait();
@@ -1095,7 +1121,7 @@ export const mockClient: ApiClient = {
         id: id("sd"),
         projectId: pid,
         name: input.name.trim().replace(/\s+/g, " "),
-        format: input.format,
+        format: cleanEnum(input.format),
         width: Math.round(input.doc.width),
         height: Math.round(input.doc.height),
         doc: input.doc,
@@ -1142,10 +1168,19 @@ export const mockClient: ApiClient = {
     async cutout() {
       throw problem(501, "Détourage IA non activé", "NOT_AVAILABLE", "Le détourage par IA est fourni par le serveur de la plateforme : utilisez le fond uni, la baguette ou les pinceaux.");
     },
-    async generateImages(pid, input, key) {
+    async generateImages(pid, rawInput, key) {
       await wait();
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
+      // Même normalisation que le serveur : style/ratio/format canoniques,
+      // format fait d'espaces = image libre.
+      const format = rawInput.format?.trim().toLowerCase();
+      const input = {
+        ...rawInput,
+        style: cleanEnum(rawInput.style) as typeof rawInput.style,
+        aspect: cleanEnum(rawInput.aspect) as typeof rawInput.aspect,
+        format: format ? format : undefined,
+      };
       const job = startJob(project, "STUDIO_IMAGES", CREDIT_COSTS.STUDIO_IMAGES, { ...input }, key);
       // Même générateur que le fournisseur de démonstration de l'API.
       const ratio = input.aspect === "square" ? 1 : input.aspect === "portrait" ? 4 / 5 : 16 / 9;
@@ -1175,7 +1210,14 @@ export const mockClient: ApiClient = {
       await wait();
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
-      return { jobId: startJob(project, "SLOGANS", CREDIT_COSTS.SLOGANS_BATCH, { ...input }, key).id };
+      // Même normalisation que côté serveur : ton/type majuscules, langue primaire.
+      const normalized = {
+        ...input,
+        tone: input.tone.trim().toUpperCase() as typeof input.tone,
+        kind: input.kind.trim().toUpperCase() as typeof input.kind,
+        language: (input.language.trim().toLowerCase().split(/[-_]/)[0] || "fr") as typeof input.language,
+      };
+      return { jobId: startJob(project, "SLOGANS", CREDIT_COSTS.SLOGANS_BATCH, normalized, key).id };
     },
     async list(pid) {
       return db().slogans.filter((s) => s.projectId === pid);
@@ -1200,6 +1242,7 @@ export const mockClient: ApiClient = {
       const project = projectOr404(pid);
       requireRole(project.workspaceId, "EDITOR");
       const data = db();
+      input = { ...input, kind: input.kind.trim().toUpperCase() as typeof input.kind };
       if (input.kind !== "EMAIL" && !input.attested) throw problem(400, "Vous devez certifier être habilité à représenter la structure", "ATTESTATION_REQUIRED");
       let status: "ACTIVE" | "PENDING_REVIEW" = "ACTIVE";
       if (input.kind === "STAMP") {
@@ -1323,9 +1366,12 @@ export const mockClient: ApiClient = {
       await wait();
       const kit = db().brandKits.find((k) => k.id === kid)!;
       requireRole(projectOr404(kit.projectId).workspaceId, "EDITOR");
+      const expiry = expiresAt?.trim() || null;
+      if (enabled && expiry && (Number.isNaN(Date.parse(expiry)) || Date.parse(expiry) <= Date.now()))
+        throw problem(400, "La date d'expiration doit être dans le futur", "VALIDATION");
       kit.shareToken = enabled ? id("share").replace(/-/g, "").slice(0, 24) : null;
       kit.sharePassword = enabled && password?.trim() ? password.trim() : null;
-      kit.shareExpiresAt = enabled ? expiresAt ?? null : null;
+      kit.shareExpiresAt = enabled ? expiry : null;
       save();
       return kitToDto(kit);
     },
@@ -1379,7 +1425,7 @@ export const mockClient: ApiClient = {
         templateId: template.id,
         rulePresetId: preset?.id ?? null,
         name: input.name.trim().replace(/\s+/g, " "),
-        technique: input.technique,
+        technique: input.technique.trim().toUpperCase() as typeof input.technique,
         garmentColor: cleanHex(input.garmentColor),
         status: "DRAFT",
         proofToken: null,
@@ -1409,7 +1455,7 @@ export const mockClient: ApiClient = {
         Object.assign(design, { rulePresetId: preset?.id ?? null, rulePreset: preset ?? null });
       }
       if (patch.name !== undefined) { const n = patch.name.trim().replace(/\s+/g, " "); if (!n) throw problem(400, "Le nom est requis", "VALIDATION"); design.name = n; }
-      if (patch.technique) design.technique = patch.technique;
+      if (patch.technique?.trim()) design.technique = patch.technique.trim().toUpperCase() as typeof patch.technique;
       if (patch.garmentColor) design.garmentColor = cleanHex(patch.garmentColor);
       unlockApparel(design);
       saveApparel(apparelDesigns());
@@ -1424,9 +1470,10 @@ export const mockClient: ApiClient = {
       const design = apparelDesign(did);
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
       const keys = new Set(apparelTemplate(design.templateId).zones.map((z) => z.key));
-      const unknown = [...new Set(elements.filter((e) => !keys.has(e.zoneKey)).map((e) => e.zoneKey))];
+      const normalized = elements.map((e) => ({ ...e, zoneKey: e.zoneKey.trim().toLowerCase() }));
+      const unknown = [...new Set(normalized.filter((e) => !keys.has(e.zoneKey)).map((e) => e.zoneKey))];
       if (unknown.length) throw problem(400, `Zones absentes de ce support : ${unknown.join(", ")}`, "BAD_REQUEST");
-      design.elements = elements.map((e, i) => ({ ...structuredClone(e), id: id("el"), rotationDeg: e.rotationDeg ?? 0, zIndex: e.zIndex ?? i }));
+      design.elements = normalized.map((e, i) => ({ ...structuredClone(e), kind: e.kind.trim().toUpperCase() as typeof e.kind, id: id("el"), rotationDeg: e.rotationDeg ?? 0, zIndex: e.zIndex ?? i }));
       unlockApparel(design);
       saveApparel(apparelDesigns());
       return structuredClone(design);
@@ -2489,7 +2536,7 @@ export const mockClient: ApiClient = {
 
   comments: {
     async list(pid, filter) {
-      return db().comments.filter((c) => c.projectId === pid && (!filter || (c.targetType === filter.targetType && c.targetId === filter.targetId)));
+      return db().comments.filter((c) => c.projectId === pid && (!filter || (c.targetType === filter.targetType.trim().toUpperCase() && c.targetId === filter.targetId)));
     },
     async create(pid, input) {
       const user = currentUser();
@@ -2506,7 +2553,7 @@ export const mockClient: ApiClient = {
         authorId: user.id,
         authorName: user.fullName,
         mentions: [],
-        targetType: input.targetType,
+        targetType: input.targetType.trim().toUpperCase() as typeof input.targetType,
         targetId: input.targetId,
         body: input.body.trim(),
         anchor: parent ? null : (input.anchor ?? null),
@@ -2672,8 +2719,20 @@ export const mockClient: ApiClient = {
       await wait(80);
       return { aiImages: { provider: "demo", demo: true }, photos: false, cutout: false };
     },
-    async photos() {
+    async photos(input) {
       await wait(120);
+      // Même normalisation que le serveur : recherche aux blancs réduits,
+      // orientation/locale en minuscules, espaces seuls = filtre absent.
+      const q = input.q?.trim().replace(/\s+/g, " ") || undefined;
+      const orientation = input.orientation?.trim().toLowerCase() || undefined;
+      const locale = input.locale?.trim().toLowerCase() || undefined;
+      if (
+        (q && q.length > 80) ||
+        (orientation && !["landscape", "portrait", "square"].includes(orientation)) ||
+        (locale && !["fr", "en"].includes(locale))
+      ) {
+        throw problem(400, "Recherche de photos invalide", "VALIDATION");
+      }
       throw problem(501, "Banque de photos non activée", "NOT_AVAILABLE");
     },
     async photoFile() {
@@ -2763,7 +2822,8 @@ export const mockClient: ApiClient = {
     },
     async creditRequests(status) {
       requirePlatform("SUPPORT");
-      return (db().creditRequests ?? []).filter((r) => !status || r.status === status).map(({ requestedById: _requester, ...dto }): CreditRequest => dto);
+      const normalizedStatus = status?.trim().toUpperCase();
+      return (db().creditRequests ?? []).filter((r) => !normalizedStatus || r.status === normalizedStatus).map(({ requestedById: _requester, ...dto }): CreditRequest => dto);
     },
     async decideCreditRequest(requestId, approve, note) {
       const actor = requirePlatform("ADMIN");
@@ -2815,9 +2875,10 @@ export const mockClient: ApiClient = {
     },
     async review(sid, decision) {
       requirePlatform("SUPPORT");
+      const normalizedDecision = decision.trim().toUpperCase() as typeof decision;
       const signature = db().signatures.find((s) => s.id === sid);
-      if (signature) signature.status = decision === "APPROVE" ? "ACTIVE" : "REJECTED";
-      audit(`moderation.${decision.toLowerCase()}`, "Signature", sid);
+      if (signature) signature.status = normalizedDecision === "APPROVE" ? "ACTIVE" : "REJECTED";
+      audit(`moderation.${normalizedDecision.toLowerCase()}`, "Signature", sid);
       save();
     },
     async auditLogs() {

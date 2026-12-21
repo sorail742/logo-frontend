@@ -14,6 +14,19 @@ import type { ApparelTemplate, RulePreset } from "@/lib/apparel/types";
 const normalizeSiteSlug = (value: string) =>
   value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+/** URL d'avatar canonique, même règle que le serveur (espaces seuls = absent, https seulement). */
+const normalizeAvatarUrl = (value: string | null): string | null | undefined => {
+  if (value === null) return null; // null = retirer l’avatar, comme côté serveur
+  const trimmed = value.trim();
+  if (trimmed === "") return undefined;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" ? url.href : trimmed;
+  } catch {
+    return trimmed;
+  }
+};
+
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
 
 /** Modules servis par l'API ; la phase 6 du planning (paiements) n'est pas encore livrée. */
@@ -169,6 +182,10 @@ function toPlan(plan: ApiPlan): Plan | null {
 
 /** Libellé textile relu partout (support, taille, zone, préréglage) : blancs réduits comme côté serveur, anciens enregistrements compris. */
 const cleanLabel = (value: string) => value.trim().replace(/\s+/g, " ");
+const cleanOptionalLabel = (value?: string) => {
+  const normalized = value ? cleanLabel(value) : "";
+  return normalized ? normalized : undefined;
+};
 
 /** Couleur collée (« 0F766E », « #F59E0B ») : forme canonique #rrggbb, comme côté serveur. */
 const cleanHex = (value: string) => {
@@ -177,6 +194,26 @@ const cleanHex = (value: string) => {
 };
 const cleanPalette = (palette?: string[]) =>
   palette ? [...new Set(palette.map(cleanHex))] : undefined;
+
+/** Énumération Studio collée (« WAX », « Flyer-A5 ») : minuscules comme côté serveur. */
+const cleanEnum = (value: string) => value.trim().toLowerCase();
+const cleanOptionalEnum = (value?: string) => {
+  const normalized = value?.trim().toLowerCase();
+  return normalized ? normalized : undefined;
+};
+
+/** Énumération projet collée (« association », « draft ») : majuscules comme côté serveur. */
+const cleanUpperEnum = <T extends string>(value: T) => value.trim().toUpperCase() as T;
+const cleanOptionalUpperEnum = <T extends string>(value?: T) => {
+  const normalized = value?.trim().toUpperCase();
+  return normalized ? (normalized as T) : undefined;
+};
+/** Langues du brief collées (« FR », « fr-FR ») : sous-tag primaire, doublons retirés. */
+const cleanLanguages = (values: string[]) =>
+  [...new Set(values.map((v) => v.trim().toLowerCase().split(/[-_]/)[0]).filter(Boolean))];
+/** Styles du brief collés : majuscules, vides et doublons retirés. */
+const cleanStyles = <T extends string>(values: T[]) =>
+  [...new Set(values.map((v) => v.trim().toUpperCase()).filter(Boolean))] as T[];
 
 const cleanTemplate = (tpl: ApparelTemplate): ApparelTemplate => ({
   ...tpl,
@@ -265,10 +302,11 @@ export const httpClient: ApiClient = {
 
   me: {
     get: () => get("/me"),
-    // Locale/pays normalisés comme côté serveur (« fr-FR » → fr, « gn » → GN, espaces = absent).
+    // Locale/pays/avatar normalisés comme côté serveur (« fr-FR » → fr, « gn » → GN, espaces = absent).
     update: (body) =>
       patch("/me", {
         ...body,
+        ...(body.avatarUrl !== undefined ? { avatarUrl: normalizeAvatarUrl(body.avatarUrl) } : {}),
         ...(body.locale !== undefined
           ? { locale: body.locale.trim().toLowerCase().split(/[-_]/)[0] || undefined }
           : {}),
@@ -289,22 +327,28 @@ export const httpClient: ApiClient = {
     remove: (wid, confirm) => request<void>(`/workspaces/${wid}`, { method: "DELETE", body: { confirm } }),
     members: (wid) => get(`/workspaces/${wid}/members`),
     invitations: (wid) => get(`/workspaces/${wid}/invitations`),
-    invite: (wid, input) => post(`/workspaces/${wid}/invitations`, { ...input, email: input.email?.trim().toLowerCase() || undefined }),
-    updateMember: (wid, uid, role) => patch(`/workspaces/${wid}/members/${uid}`, { role }),
+    invite: (wid, input) => post(`/workspaces/${wid}/invitations`, { ...input, email: input.email?.trim().toLowerCase() || undefined, role: cleanUpperEnum(input.role) }),
+    updateMember: (wid, uid, role) => patch(`/workspaces/${wid}/members/${uid}`, { role: cleanUpperEnum(role) }),
     removeMember: (wid, uid) => del(`/workspaces/${wid}/members/${uid}`),
     acceptInvitation: (token) => post(`/invitations/${token}/accept`),
   },
 
   projects: {
+    // Type/statut canoniques comme côté serveur (trim + majuscules, espaces = aucun filtre).
     list: (wid, filters = {}) =>
-      items(`/workspaces/${wid}/projects${qs({ q: filters.q?.trim().replace(/\s+/g, " ") || undefined, type: filters.entityType, status: filters.status, trash: filters.trash })}`),
-    create: (wid, input) => post(`/workspaces/${wid}/projects`, input),
+      items(`/workspaces/${wid}/projects${qs({ q: filters.q?.trim().replace(/\s+/g, " ") || undefined, type: cleanOptionalUpperEnum(filters.entityType || undefined), status: cleanOptionalUpperEnum(filters.status), trash: filters.trash })}`),
+    create: (wid, input) => post(`/workspaces/${wid}/projects`, { ...input, entityType: cleanUpperEnum(input.entityType) }),
     get: (pid) => get(`/projects/${pid}`),
-    update: (pid, body) => patch(`/projects/${pid}`, body),
+    update: (pid, body) =>
+      patch(`/projects/${pid}`, {
+        ...body,
+        ...(body.entityType !== undefined ? { entityType: cleanOptionalUpperEnum(body.entityType) } : {}),
+        ...(body.status !== undefined ? { status: cleanOptionalUpperEnum(body.status) } : {}),
+      }),
     remove: (pid) => del(`/projects/${pid}`),
     restore: (pid) => post(`/projects/${pid}/restore`),
     duplicate: (pid) => post(`/projects/${pid}/duplicate`),
-    saveBrief: (pid, brief) => put(`/projects/${pid}/brief`, brief),
+    saveBrief: (pid, brief) => put(`/projects/${pid}/brief`, { ...brief, languages: cleanLanguages(brief.languages), nameStyles: cleanStyles(brief.nameStyles) }),
     activity: (pid) => get(`/projects/${pid}/activity`),
   },
 
@@ -315,23 +359,45 @@ export const httpClient: ApiClient = {
     check: async (nid) => (await post<{ checks: Awaited<ReturnType<ApiClient["names"]["check"]>> }>(`/names/${nid}/checks`)).checks,
     vote: (nid, value) => post(`/names/${nid}/votes`, { value }),
     choose: (pid, nameId) => post(`/projects/${pid}/chosen-name`, { nameId }),
-    tryPublic: (input) => publicPost("/public/names/try", input),
+    // Type d'entité canonique comme côté serveur (trim + majuscules).
+    tryPublic: (input) => publicPost("/public/names/try", { ...input, entityType: input.entityType.trim().toUpperCase() as typeof input.entityType }),
   },
 
   logos: {
-    generate: (pid, input, key) => post(`/projects/${pid}/logos/generate`, { ...input, palette: cleanPalette(input.palette) }, key),
+    // Type, style et moteur canoniques comme côté serveur (trim + majuscules).
+    generate: (pid, input, key) =>
+      post(`/projects/${pid}/logos/generate`, {
+        ...input,
+        type: input.type.trim().toUpperCase() as typeof input.type,
+        style: input.style.trim().toUpperCase() as typeof input.style,
+        engine: input.engine.trim().toUpperCase() as typeof input.engine,
+        palette: cleanPalette(input.palette),
+      }, key),
     importLogo: (pid, input) => post(`/projects/${pid}/logos/import`, { ...input, palette: cleanPalette(input.palette) }),
     list: (pid) => get(`/projects/${pid}/logos`),
     get: (lid) => get(`/logos/${lid}`),
     update: (lid, body) => patch(`/logos/${lid}`, body),
     versions: (lid) => get(`/logos/${lid}/versions`),
     saveVersion: (lid, input) => post(`/logos/${lid}/versions`, input),
-    requestExport: (lid, input) => post(`/logos/${lid}/export`, input),
+    // Formats canoniques comme côté serveur : minuscules, doublons retirés.
+    requestExport: (lid, input) =>
+      post(`/logos/${lid}/export`, {
+        ...input,
+        formats: [...new Set(input.formats.map((f) => f.trim().toLowerCase()).filter(Boolean))] as typeof input.formats,
+        sizes: input.sizes ? [...new Set(input.sizes.map(Number))] : undefined,
+      }),
     variants: (lid, options) => post(`/logos/${lid}/variants`, { transparent: options?.transparent }),
   },
 
   slogans: {
-    generate: (pid, input, key) => post(`/projects/${pid}/slogans/generate`, input, key),
+    // Ton, type et langue canoniques comme côté serveur.
+    generate: (pid, input, key) =>
+      post(`/projects/${pid}/slogans/generate`, {
+        ...input,
+        tone: input.tone.trim().toUpperCase() as typeof input.tone,
+        kind: input.kind.trim().toUpperCase() as typeof input.kind,
+        language: input.language.trim().toLowerCase().split(/[-_]/)[0] as typeof input.language,
+      }, key),
     list: (pid) => get(`/projects/${pid}/slogans`),
     update: (sid, body) => patch(`/slogans/${sid}`, body),
   },
@@ -339,7 +405,7 @@ export const httpClient: ApiClient = {
   signatures: {
     list: (pid) => get(`/projects/${pid}/signatures`),
     // Clé de modèle canonique comme côté serveur : trimée, minuscules, espaces seuls = défaut.
-    create: (pid, input) => post(`/projects/${pid}/signatures`, { ...input, templateId: input.templateId?.trim().toLowerCase() || undefined }),
+    create: (pid, input) => post(`/projects/${pid}/signatures`, { ...input, kind: cleanUpperEnum(input.kind), templateId: input.templateId?.trim().toLowerCase() || undefined }),
     update: (sid, body) => patch(`/signatures/${sid}`, { ...body, templateId: body.templateId?.trim().toLowerCase() || undefined }),
     html: (sid) => get(`/signatures/${sid}/html`),
     fileUrl: (sid) => get(`/signatures/${sid}/file`),
@@ -352,7 +418,7 @@ export const httpClient: ApiClient = {
     restore: (kid) => post(`/brand-kits/${kid}/restore`),
     generateGuide: (kid, key) => post(`/brand-kits/${kid}/guide`, {}, key),
     generateZip: (kid) => post(`/brand-kits/${kid}/zip`),
-    share: (kid, input) => post(`/brand-kits/${kid}/share`, input),
+    share: (kid, input) => post(`/brand-kits/${kid}/share`, { ...input, password: input.password?.trim() || undefined, expiresAt: input.expiresAt?.trim() || null }),
     // Mot de passe en en-tête : il n'apparaît ni dans l'URL ni dans les journaux.
     publicKit: (token, password) =>
       request(`/public/kits/${encodeURIComponent(token)}`, { auth: false, headers: password?.trim() ? { "X-Kit-Password": password.trim() } : {} }),
@@ -360,13 +426,13 @@ export const httpClient: ApiClient = {
 
   studio: {
     list: (pid) => get(`/projects/${pid}/studio-designs`),
-    create: (pid, input) => post(`/projects/${pid}/studio-designs`, input),
+    create: (pid, input) => post(`/projects/${pid}/studio-designs`, { ...input, format: cleanEnum(input.format) }),
     get: (sdid) => get(`/studio-designs/${sdid}`),
     save: (sdid, patch) => put(`/studio-designs/${sdid}`, patch),
     duplicate: (sdid) => post(`/studio-designs/${sdid}/duplicate`),
     remove: (sdid) => del(`/studio-designs/${sdid}`),
-    requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, input, key),
-    generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, palette: cleanPalette(input.palette) }, key),
+    requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, { ...input, format: cleanEnum(input.format) }, key),
+    generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key),
     cutout: (pid, input, key) => post(`/projects/${pid}/studio-cutout`, input, key),
   },
 
@@ -377,14 +443,14 @@ export const httpClient: ApiClient = {
       return { ...data, presets: data.presets.map((preset) => ({ ...preset, name: cleanLabel(preset.name) })) };
     },
     list: (pid) => get(`/projects/${pid}/apparel-designs`),
-    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, { ...input, garmentColor: cleanHex(input.garmentColor) }),
+    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, { ...input, technique: cleanUpperEnum(input.technique), garmentColor: cleanHex(input.garmentColor) }),
     get: (did) => get(`/apparel-designs/${did}`),
-    update: (did, input) => patch(`/apparel-designs/${did}`, { ...input, garmentColor: input.garmentColor ? cleanHex(input.garmentColor) : undefined }),
+    update: (did, input) => patch(`/apparel-designs/${did}`, { ...input, technique: cleanOptionalUpperEnum(input.technique), garmentColor: input.garmentColor ? cleanHex(input.garmentColor) : undefined }),
     remove: (did) => del(`/apparel-designs/${did}`),
     // Champs attendus seulement : les identifiants locaux de l'éditeur sont remplacés par l'API.
     saveElements: (did, elements) =>
       put(`/apparel-designs/${did}/elements`, {
-        elements: elements.map(({ zoneKey, kind, content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex }) => ({ zoneKey, kind, content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex })),
+        elements: elements.map(({ zoneKey, kind, content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex }) => ({ zoneKey: cleanEnum(zoneKey), kind: cleanUpperEnum(kind), content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex })),
       }),
     check: (did, input) => post(`/apparel-designs/${did}/check`, input ?? {}),
     importRoster: (did, csv, name) => post(`/apparel-designs/${did}/roster/import`, { csv, name }),
@@ -495,8 +561,8 @@ export const httpClient: ApiClient = {
   },
 
   comments: {
-    list: (pid, filter) => get(`/projects/${pid}/comments${filter ? `?targetType=${filter.targetType}&targetId=${filter.targetId}` : ""}`),
-    create: (pid, input) => post(`/projects/${pid}/comments`, input),
+    list: (pid, filter) => get(`/projects/${pid}/comments${filter ? `?targetType=${cleanUpperEnum(filter.targetType)}&targetId=${filter.targetId}` : ""}`),
+    create: (pid, input) => post(`/projects/${pid}/comments`, { ...input, targetType: cleanUpperEnum(input.targetType) }),
     resolve: (cid, resolved) => patch(`/comments/${cid}`, { resolved }),
     remove: (cid) => del(`/comments/${cid}`),
   },
@@ -522,7 +588,10 @@ export const httpClient: ApiClient = {
   library: {
     fonts: () => get("/library/fonts"),
     capabilities: () => get("/library/capabilities"),
-    photos: ({ q, page, orientation, locale }) => get(`/library/photos${qs({ q, page, orientation, locale })}`),
+    photos: ({ q, page, orientation, locale }) =>
+      get(
+        `/library/photos${qs({ q: cleanOptionalLabel(q), page, orientation: cleanOptionalEnum(orientation), locale: cleanOptionalEnum(locale) })}`,
+      ),
     photoFile: (id) => request<Blob>(`/library/photos/${encodeURIComponent(id)}/file`, { blob: true, headers: { Accept: "image/*" } }),
   },
 
@@ -532,12 +601,12 @@ export const httpClient: ApiClient = {
     updateUser: (uid, { suspended, reset2fa }) => patch(`/admin/users/${uid}`, { suspended, resetTwoFactor: reset2fa }),
     adjustCredits: (input) => post("/admin/credits/adjust", input),
     requestCredits: (input) => post("/admin/credits/requests", input),
-    creditRequests: (status) => get(`/admin/credits/requests${qs({ status })}`),
+    creditRequests: (status) => get(`/admin/credits/requests${qs({ status: cleanOptionalUpperEnum(status) })}`),
     decideCreditRequest: (id, approve, note) => patch(`/admin/credits/requests/${id}`, { approve, note }),
     payments: none,
     refund: unavailable,
     moderation: () => get("/admin/moderation"),
-    review: (id, decision, note) => patch(`/admin/signatures/${id}/review`, { decision, note: note || undefined }),
+    review: (id, decision, note) => patch(`/admin/signatures/${id}/review`, { decision: cleanUpperEnum(decision), note: note || undefined }),
     auditLogs: () => items("/admin/audit-logs"),
   },
 };
