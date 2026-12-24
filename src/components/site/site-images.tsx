@@ -16,6 +16,9 @@ const MAX_BYTES = 4 * 1024 * 1024;
 /** Au-delà, la photo est réduite dans le navigateur avant l'envoi. */
 const MAX_SIDE = 1600;
 const LIGHT_BYTES = 1.5 * 1024 * 1024;
+/** Bornes d'entrée avant décodage, alignées sur le Studio : au-delà, l'onglet gèlerait pour une photo réduite à 1 600 px. */
+const MAX_INPUT_BYTES = 25 * 1024 * 1024;
+const MAX_PIXELS = 64_000_000;
 
 const thumbnails = new WeakMap<BrandAssets, Map<string, string>>();
 
@@ -47,7 +50,12 @@ function readAsDataUrl(file: Blob) {
 
 /** Photo prête à l'envoi : gardée telle quelle si elle est légère, sinon réduite en JPEG. */
 export async function prepareImage(file: File): Promise<string> {
+  if (!file.size || file.size > MAX_INPUT_BYTES) throw new Error("Image trop lourde");
   const bitmap = await createImageBitmap(file);
+  if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > MAX_PIXELS) {
+    bitmap.close();
+    throw new Error("Image trop lourde");
+  }
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   if (scale === 1 && file.size <= LIGHT_BYTES) {
     bitmap.close();
@@ -171,7 +179,14 @@ export function ImagePicker({
     }
     setUploading(true);
     try {
-      const dataUrl = await prepareImage(file);
+      let dataUrl: string;
+      try {
+        dataUrl = await prepareImage(file);
+      } catch {
+        // Fichier illisible ou démesuré : dit en clair, pas de rejet muet.
+        toast.error(t(file.size > MAX_INPUT_BYTES ? "tooLarge" : "badType"));
+        return;
+      }
       if (dataUrl.length * 0.75 > MAX_BYTES) toast.error(t("tooLarge"));
       else await onUpload(dataUrl, file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 160));
     } finally {

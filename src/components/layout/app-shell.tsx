@@ -197,11 +197,13 @@ function UserMenu() {
   const t = useTranslations("app.nav");
   const user = useSessionStore((s) => s.user);
   const setUser = useSessionStore((s) => s.setUser);
+  const clearWorkspace = useSessionStore((s) => s.clearWorkspace);
   const router = useRouter();
   const queryClient = useQueryClient();
   const logout = async () => {
     await api.auth.logout();
     queryClient.clear();
+    clearWorkspace();
     setUser(null);
     router.replace("/connexion");
   };

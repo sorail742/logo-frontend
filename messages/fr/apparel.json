@@ -183,7 +183,8 @@
     "columns": "Colonnes : nom, nom_imprime, numero, taille, poste (facultatif), quantite (facultatif). Séparateur virgule ou point-virgule.",
     "result": "{players, plural, one {# joueur} other {# joueurs}} · {garments, plural, one {# tenue} other {# tenues}} à produire",
     "close": "Fermer",
-    "imported": "{count, plural, one {# joueur importé} other {# joueurs importés}}"
+    "imported": "{count, plural, one {# joueur importé} other {# joueurs importés}}",
+    "fileTooLarge": "Fichier trop grand : 200 Ko maximum (500 lignes au plus)."
   },
   "checks": {
     "title": "Contrôles",

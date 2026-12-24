@@ -1,6 +1,7 @@
 "use client";
 
 import { FONTS } from "./fonts";
+import { readLimitedBlob } from "@/lib/limited-response";
 
 // Exports réalisés dans le navigateur pour l'aperçu et le mode simulé.
 // En production, les fichiers définitifs (texte en tracés, SVGO, PDF, ZIP) sont produits par les workers.
@@ -50,8 +51,12 @@ async function embedFonts(svg: string) {
         const range = rule.style.getPropertyValue("unicode-range");
         if (!match || (range && !range.includes("U+0000"))) continue;
         try {
-          const response = await fetch(new URL(match[1]!, sheet.href ?? location.href));
-          const dataUrl = await blobToDataUrl(await response.blob());
+          const response = await fetch(new URL(match[1]!, sheet.href ?? location.href), {
+            signal: AbortSignal.timeout(15_000),
+          });
+          if (!response.ok) continue;
+          // Sous-ensemble latin : quelques centaines de Ko, jamais des Mo.
+          const dataUrl = await blobToDataUrl(await readLimitedBlob(response, 2 * 1024 * 1024));
           rules.push(
             `@font-face{font-family:'${font.name}';src:url(${dataUrl});font-weight:${rule.style.getPropertyValue("font-weight") || "400"};}`,
           );
@@ -66,11 +71,33 @@ async function embedFonts(svg: string) {
   return resolved.replace(/(<svg[^>]*>)/, `$1<defs><style>${rules.join("")}</style></defs>`);
 }
 
+/**
+ * Nom de fichier téléchargeable sûr, aligné sur le serveur : dernier segment
+ * seulement (un chemin d'archive comme « logo/png/logo.png » ne doit pas
+ * devenir le nom), caractères interdits par les systèmes de fichiers et
+ * caractères de contrôle retirés, points/espaces de fin supprimés, longueur
+ * bornée en gardant l'extension. Les accents et l'apostrophe restent.
+ */
+export function cleanDownloadFilename(filename: string): string {
+  const base = (filename.split(/[\\/]/).pop() ?? "")
+    .split("")
+    .filter((c) => c.charCodeAt(0) > 0x1f && c.charCodeAt(0) !== 0x7f)
+    .join("")
+    .replace(/[<>:"|?*]/g, "-")
+    .trim()
+    .replace(/[. ]+$/, "");
+  const clean = base && base !== "." ? base : "creation";
+  if (clean.length <= 180) return clean;
+  const dot = clean.lastIndexOf(".");
+  const ext = dot > 0 && clean.length - dot <= 10 ? clean.slice(dot) : "";
+  return `${clean.slice(0, 180 - ext.length).replace(/[. ]+$/, "")}${ext}`;
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = filename;
+  link.download = cleanDownloadFilename(filename);
   document.body.appendChild(link);
   link.click();
   link.remove();

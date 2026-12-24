@@ -11,11 +11,19 @@ import { sanitizeSvg } from "@/lib/render/svg";
 
 // Limites de l'API (§14.1) : SVG nettoyé côté serveur, PNG transmis en data URL.
 const MAX_BYTES = { svg: 1_000_000, png: 2_000_000 } as const;
+// Même borne que l'API et prepareImage : un PNG de 2 Mo peut annoncer des
+// dimensions énormes ; rejeté sur l'en-tête IHDR, avant tout décodage.
+const MAX_PIXELS = 64_000_000;
 
 /** Vérifie le type réel par signature binaire (pas seulement l'extension, §14.1). */
 async function sniffType(file: File): Promise<"png" | "svg" | null> {
   const head = new Uint8Array(await file.slice(0, 512).arrayBuffer());
-  if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) return "png";
+  if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) {
+    const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+    const width = head.length >= 24 ? view.getUint32(16) : 0;
+    const height = head.length >= 24 ? view.getUint32(20) : 0;
+    return width && height && width * height <= MAX_PIXELS ? "png" : null;
+  }
   const text = new TextDecoder().decode(head).trimStart();
   if (text.startsWith("<svg") || (text.startsWith("<?xml") && text.includes("<svg"))) return "svg";
   return null;
@@ -25,6 +33,7 @@ async function paletteFromImage(src: string) {
   const img = new Image();
   img.src = src;
   await img.decode();
+  if (!img.width || !img.height || img.width * img.height > MAX_PIXELS) throw new Error("too-large");
   const canvas = document.createElement("canvas");
   const size = 160;
   const scale = Math.min(size / img.width, size / img.height, 1) || 1;
@@ -69,7 +78,9 @@ export function ImportLogoDialog({
         reader.onload = () => resolve(String(reader.result));
         reader.readAsDataURL(file);
       });
-      setPreview({ png: dataUrl, palette: await paletteFromImage(dataUrl) });
+      const palette = await paletteFromImage(dataUrl).catch(() => null);
+      if (!palette) return setError(t("invalidFile"));
+      setPreview({ png: dataUrl, palette });
     }
   };
 

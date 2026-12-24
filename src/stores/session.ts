@@ -21,6 +21,8 @@ interface SessionState {
   workspaceId: string | null;
   setUser(user: User | null): void;
   setWorkspace(workspaceId: string): void;
+  /** Déconnexion : l'espace mémorisé ne doit pas passer au compte suivant sur cet appareil. */
+  clearWorkspace(): void;
 }
 
 export const useSessionStore = create<SessionState>((set) => ({
@@ -36,5 +38,13 @@ export const useSessionStore = create<SessionState>((set) => ({
       // Préférence non mémorisée
     }
     set({ workspaceId });
+  },
+  clearWorkspace: () => {
+    try {
+      localStorage.removeItem(WORKSPACE_KEY);
+    } catch {
+      // Préférence déjà inaccessible
+    }
+    set({ workspaceId: null });
   },
 }));

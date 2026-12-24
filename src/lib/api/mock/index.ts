@@ -11,6 +11,7 @@ import {
   notify,
   now,
   save,
+  storedList,
   writeLedger,
   type DbJob,
   type DbProject,
@@ -79,6 +80,16 @@ const cleanOptionalUuid = (value?: string | null) => {
   if (value === null) return null;
   const normalized = value?.trim().toLowerCase();
   return normalized ? normalized : undefined;
+};
+
+/**
+ * Jeton public collé (kit, BAT, invitation) : trimé, casse conservée,
+ * même borne que le serveur — hors alphabet base64url ou plus de
+ * 64 caractères, il ne peut pas correspondre et devient introuvable.
+ */
+const cleanPublicToken = (value: string) => {
+  const token = value.trim();
+  return /^[A-Za-z0-9_-]{1,64}$/.test(token) ? token : "";
 };
 
 /** Épingle de commentaire : pageId trimé (casse conservée) comme côté serveur. */
@@ -152,11 +163,7 @@ let studioCache: StudioDesign[] | null = null;
 
 function studioDesigns(): StudioDesign[] {
   if (studioCache) return studioCache;
-  try {
-    studioCache = JSON.parse(window.localStorage.getItem(STUDIO_KEY) ?? "[]") as StudioDesign[];
-  } catch {
-    studioCache = [];
-  }
+  studioCache = storedList<StudioDesign>(STUDIO_KEY);
   return studioCache;
 }
 
@@ -249,11 +256,7 @@ let apparelCache: ApparelDesign[] | null = null;
 
 function apparelDesigns(): ApparelDesign[] {
   if (apparelCache) return apparelCache;
-  try {
-    apparelCache = JSON.parse(window.localStorage.getItem(APPAREL_KEY) ?? "[]") as ApparelDesign[];
-  } catch {
-    apparelCache = [];
-  }
+  apparelCache = storedList<ApparelDesign>(APPAREL_KEY);
   return apparelCache;
 }
 
@@ -313,17 +316,26 @@ function parseRoster(csv: string): RosterEntry[] {
   const header = (lines[0] ?? "").split(separator).map((h) => h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "_"));
   const missing = ["nom", "numero", "taille"].filter((c) => !header.includes(c));
   if (!lines.length || missing.length) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Colonnes manquantes : ${missing.join(", ") || "nom, numero, taille"}`);
+  // Mêmes bornes que côté serveur : l'import CSV ne contourne pas les limites
+  // de l'enregistrement direct (500 lignes, quantité 1 à 1000, longueurs).
+  if (lines.length - 1 > 500) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Effectif trop grand : 500 lignes maximum (${lines.length - 1} reçues)`);
   return lines.slice(1).map((line, i) => {
     const cells = line.split(separator).map((c) => c.trim());
     const get = (key: string) => cells[header.indexOf(key)] ?? "";
     const quantity = get("quantite") ? Number(get("quantite")) : 1;
     if (!get("nom")) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : nom manquant`);
-    if (!Number.isInteger(quantity) || quantity < 1) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : quantité invalide`);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : quantité invalide (1 à 1000)`);
     // Blancs internes réduits comme côté serveur : le nom imprimé est relu
     // sur le maillot et le BAT public.
     const clean = (v: string) => v.trim().replace(/\s+/g, " ");
     const playerName = clean(get("nom"));
-    return { playerName, displayName: clean(get("nom_imprime")) || playerName.toUpperCase(), number: get("numero") || null, size: clean(get("taille")).toUpperCase(), quantity, role: clean(get("poste")) || null };
+    const displayName = clean(get("nom_imprime")) || playerName.toUpperCase();
+    const size = clean(get("taille")).toUpperCase();
+    const role = clean(get("poste")) || null;
+    if (playerName.length > 120 || displayName.length > 40) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : nom trop long (120 caractères, 40 imprimés)`);
+    if (size.length > 20 || (role !== null && role.length > 40)) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : taille ou poste trop long`);
+    if (get("numero") && !/^\d{1,3}$/.test(get("numero"))) throw problem(422, ROSTER_INVALID, "UNPROCESSABLE", `Ligne ${i + 2} : numéro invalide (1 à 3 chiffres)`);
+    return { playerName, displayName, number: get("numero") || null, size, quantity, role };
   });
 }
 
@@ -336,11 +348,7 @@ let sitesCache: MockSite[] | null = null;
 
 function mockSites(): MockSite[] {
   if (sitesCache) return sitesCache;
-  try {
-    sitesCache = JSON.parse(window.localStorage.getItem(SITES_KEY) ?? "[]") as MockSite[];
-  } catch {
-    sitesCache = [];
-  }
+  sitesCache = storedList<MockSite>(SITES_KEY);
   return sitesCache;
 }
 
@@ -722,14 +730,14 @@ export const mockClient: ApiClient = {
     async setup2fa() {
       await wait();
       const secret = "JBSWY3DPEHPK3PXP";
-      return { secret, otpauthUrl: `otpauth://totp/Identite:${currentUser().email}?secret=${secret}&issuer=Identite` };
+      return { secret, otpauthUrl: `otpauth://totp/Marka:${currentUser().email}?secret=${secret}&issuer=Marka` };
     },
     async verify2fa(code) {
       await wait();
       if (!/^\d{6}$/.test(code.replace(/\s/g, ""))) throw problem(400, "Code à 6 chiffres attendu", "INVALID_TOTP");
       currentUser().totpEnabled = true;
       save();
-      return { backupCodes: Array.from({ length: 8 }, () => randomString(8)) };
+      return { backupCodes: Array.from({ length: 10 }, () => `${randomString(4)}-${randomString(4)}`.toLowerCase()) };
     },
   },
 
@@ -784,7 +792,7 @@ export const mockClient: ApiClient = {
     async exportData() {
       const data = db();
       const user = currentUser();
-      const blob = new Blob([JSON.stringify({ user: toUser(user), memberships: data.memberships.filter((m) => m.userId === user.id) }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), user: { ...toUser(user), memberships: data.memberships.filter((m) => m.userId === user.id) } }, null, 2)], { type: "application/json" });
       return { url: URL.createObjectURL(blob) };
     },
   },
@@ -885,7 +893,7 @@ export const mockClient: ApiClient = {
       await wait();
       const user = currentUser();
       const data = db();
-      const invitation = data.invitations.find((i) => i.token === token.trim());
+      const invitation = data.invitations.find((i) => i.token === cleanPublicToken(token));
       if (!invitation || Date.parse(invitation.expiresAt) < Date.now()) throw problem(410, "Invitation expirée ou invalide", "INVITATION_EXPIRED");
       if (!data.memberships.some((m) => m.userId === user.id && m.workspaceId === invitation.workspaceId)) {
         data.memberships.push({ userId: user.id, workspaceId: invitation.workspaceId, role: invitation.role, joinedAt: now() });
@@ -1579,7 +1587,7 @@ export const mockClient: ApiClient = {
     async publicKit(token, password) {
       await wait();
       const data = db();
-      const kit = data.brandKits.find((k) => k.shareToken === token.trim());
+      const kit = data.brandKits.find((k) => k.shareToken === cleanPublicToken(token));
       if (!kit || (kit.shareExpiresAt && Date.parse(kit.shareExpiresAt) < Date.now())) throw problem(404, "Ce lien de partage n'existe pas ou a expiré", "NOT_FOUND");
       // Comme le serveur : absent = requis, différent (ou plus de 100
       // caractères, borne de création) = incorrect.
@@ -1728,7 +1736,7 @@ export const mockClient: ApiClient = {
     },
     async publicProof(token) {
       await wait();
-      const design = apparelDesigns().find((d) => d.proofToken === token.trim());
+      const design = apparelDesigns().find((d) => d.proofToken === cleanPublicToken(token));
       if (!design) throw problem(404, "BAT introuvable ou révoqué", "NOT_FOUND");
       const template = apparelTemplate(design.templateId);
       return structuredClone({
@@ -1745,7 +1753,7 @@ export const mockClient: ApiClient = {
     async approveProof(token, approverName) {
       await wait();
       if (approverName.trim().replace(/\s+/g, " ").length < 2) throw problem(400, "Nom du signataire trop court", "VALIDATION");
-      const design = apparelDesigns().find((d) => d.proofToken === token.trim());
+      const design = apparelDesigns().find((d) => d.proofToken === cleanPublicToken(token));
       if (!design) throw problem(404, "BAT introuvable ou révoqué", "NOT_FOUND");
       if (design.status === "APPROVED") return { status: design.status, approvedAt: design.approvedAt };
       if (design.status !== "PROOF_SENT") throw problem(410, "Ce BAT n’est plus en attente d’approbation", "GONE");

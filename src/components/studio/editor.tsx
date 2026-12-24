@@ -47,6 +47,42 @@ import { mapPage } from "@/lib/studio/doc";
 
 const SAVE_DELAY_MS = 1500;
 const THUMBNAIL_SIZE = 400;
+/** Bibliothèque d'icônes (≈ 430 Ko) : lecture bornée, forme vérifiée avant usage. */
+const MAX_ICONS_BYTES = 2 * 1024 * 1024;
+
+async function readIconsLibrary(response: Response): Promise<Record<string, IconNode>> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if ((Number.isFinite(declared) && declared > MAX_ICONS_BYTES) || !response.body) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error("icons trop lourds");
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_ICONS_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw new Error("icons trop lourds");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  const data: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  const icons =
+    data && typeof data === "object" ? (data as { icons?: unknown }).icons : null;
+  if (!icons || typeof icons !== "object" || Array.isArray(icons)) {
+    throw new Error("icons illisibles");
+  }
+  return icons as Record<string, IconNode>;
+}
 
 type SaveState = "saved" | "pending" | "saving" | "error";
 
@@ -124,9 +160,12 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   // Bibliothèque d'icônes complète (≈ 90 Ko compressés), chargée après l'affichage.
   useEffect(() => {
     let alive = true;
-    fetch("/studio/icons.json")
-      .then((r) => r.json() as Promise<{ icons: Record<string, IconNode> }>)
-      .then((data) => alive && setIcons(data.icons))
+    fetch("/studio/icons.json", { signal: AbortSignal.timeout(30_000) })
+      .then((r) => {
+        if (!r.ok) throw new Error(`icons ${r.status}`);
+        return readIconsLibrary(r);
+      })
+      .then((icons) => alive && setIcons(icons))
       .catch(() => undefined);
     return () => {
       alive = false;

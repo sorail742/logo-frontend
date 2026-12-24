@@ -4,6 +4,15 @@
 
 const MAX_SIDE = 2400;
 const MAX_BYTES = 4 * 1024 * 1024;
+/**
+ * Bornes d'entrée, avant décodage : la photo bibliothèque la plus lourde
+ * servie par l'API fait 15 Mio et une image générée bien moins ; au-delà de
+ * 25 Mio (ou 64 mégapixels une fois décodée — un PNG minuscule peut annoncer
+ * des dimensions démesurées), décoder gèlerait l'onglet pour une image de
+ * toute façon réduite à 2 400 px. Refus clair plutôt qu'écran figé.
+ */
+const MAX_INPUT_BYTES = 25 * 1024 * 1024;
+const MAX_PIXELS = 64_000_000;
 
 export interface PreparedImage {
   src: string;
@@ -37,7 +46,10 @@ const bytesOf = (dataUrl: string) => Math.ceil(((dataUrl.length - dataUrl.indexO
 
 /** `maxSide` : côté maximal (impression textile à 300 dpi : davantage que pour une page). */
 export async function prepareImage(file: Blob, options: { maxSide?: number } = {}): Promise<PreparedImage> {
+  if (!file.size || file.size > MAX_INPUT_BYTES) throw new Error("Image trop lourde");
   const img = await decode(file);
+  if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth * img.naturalHeight > MAX_PIXELS)
+    throw new Error("Image trop lourde");
   let scale = Math.min(1, (options.maxSide ?? MAX_SIDE) / Math.max(img.naturalWidth, img.naturalHeight));
   for (let attempt = 0; attempt < 6; attempt++) {
     const width = Math.max(1, Math.round(img.naturalWidth * scale));

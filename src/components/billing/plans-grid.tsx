@@ -26,10 +26,10 @@ export function PlansGrid({
       {plans.map((plan) => {
         const current = currentPlan === plan.code;
         return (
-          <article key={plan.code} className={cn("relative flex flex-col rounded-2xl border bg-card p-5 shadow-xs transition hover:shadow-md", plan.highlighted && "border-primary bg-gradient-to-b from-primary/5 to-card shadow-lg shadow-primary/10 ring-1 ring-primary/20")}>
+          <article key={plan.code} className={cn("relative flex flex-col rounded-3xl border bg-card p-6 shadow-md shadow-primary/5 transition duration-200 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/20 motion-reduce:transform-none", plan.highlighted && "border-primary bg-gradient-to-b from-primary/10 to-card shadow-xl shadow-primary/20 ring-2 ring-primary/30")}>
             {plan.highlighted && <Badge className="absolute -top-2.5 left-5">{t("pricing.popular")}</Badge>}
-            <h3 className="font-semibold">{plan.name}</h3>
-            <p className="mt-3 text-2xl font-semibold tracking-tight">{formatGnf(plan.priceGnf, locale)}</p>
+            <h3 className="text-xl font-black tracking-tight">{plan.name}</h3>
+            <p className="mt-3 text-4xl font-black tracking-tight">{formatGnf(plan.priceGnf, locale)}</p>
             <p className="text-xs text-muted-foreground">{plan.interval ? t("pricing.perMonth") : plan.priceGnf ? t("pricing.oneOff") : " "}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t("pricing.members", { count: plan.maxMembers })}</p>
             <ul className="mt-4 grid flex-1 content-start gap-2 text-sm">
@@ -45,17 +45,17 @@ export function PlansGrid({
             </ul>
             <div className="mt-5">
               {current ? (
-                <Button variant="secondary" className="w-full" disabled>
+                <Button variant="secondary" className="h-14 w-full rounded-full text-base font-bold" disabled>
                   {t("pricing.current")}
                 </Button>
               ) : onSelect ? (
                 plan.code !== "FREE" && (
-                  <Button className="w-full" variant={plan.highlighted ? "default" : "outline"} onClick={() => onSelect(plan)}>
+                  <Button className="h-14 w-full rounded-full text-base font-bold shadow-md shadow-primary/20" variant={plan.highlighted ? "default" : "outline"} onClick={() => onSelect(plan)}>
                     {t("pricing.choose")}
                   </Button>
                 )
               ) : (
-                <ButtonLink href="/inscription" className="w-full" variant={plan.highlighted ? "default" : "outline"}>
+                <ButtonLink href="/inscription" className="h-14 w-full rounded-full text-base font-bold shadow-md shadow-primary/20" variant={plan.highlighted ? "default" : "outline"}>
                   {t("pricing.choose")}
                 </ButtonLink>
               )}

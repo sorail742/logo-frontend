@@ -15,6 +15,7 @@ import type { StudioImagesInput } from "@/lib/api/contract";
 import { CREDIT_COSTS } from "@/lib/credits";
 import { ARTWORK_STYLES, renderArtwork } from "@/lib/render/artwork";
 import { prepareImage } from "@/lib/studio/images";
+import { readLimitedBlob } from "@/lib/limited-response";
 import { cn } from "@/lib/utils";
 import { useStudioContext } from "../context";
 import { useStudio } from "@/stores/studio";
@@ -103,9 +104,10 @@ export function GeneratePanel() {
         blob = await api.jobs.imageContent(projectId, assetId);
       } else {
         // URL signée privée : jamais stockée dans le cache du navigateur.
-        const response = await fetch(image!, { cache: "no-store" });
+        const response = await fetch(image!, { cache: "no-store", signal: AbortSignal.timeout(75_000) });
         if (!response.ok) throw new Error(t("placeFailed"));
-        blob = await response.blob();
+        // Borné à l’entrée maximale de prepareImage (25 Mio), pas après chargement.
+        blob = await readLimitedBlob(response, 25 * 1024 * 1024);
       }
       placeImages([await prepareImage(blob)]);
       if (!useStudio.getState().selection.length) throw new Error(t("placeFailed"));
@@ -134,9 +136,9 @@ export function GeneratePanel() {
       } else {
         // Repli URL signée privée : pas de cache, et un échec (lien expiré)
         // est dit en clair au lieu de poser une page d'erreur comme image.
-        const response = await fetch(result.url, { cache: "no-store" });
+        const response = await fetch(result.url, { cache: "no-store", signal: AbortSignal.timeout(75_000) });
         if (!response.ok) throw new Error(t("placeFailed"));
-        blob = await response.blob();
+        blob = await readLimitedBlob(response, 25 * 1024 * 1024);
       }
       const prepared = await prepareImage(blob);
       if (background) placeAsBackground(prepared);

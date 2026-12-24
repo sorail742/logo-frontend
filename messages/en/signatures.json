@@ -77,7 +77,9 @@
     "batchProOnly": "Batch signatures are included in the Pro and Agency plans.",
     "poweredBy": "Signature made with Marka",
     "organisation": "Organisation",
-    "color": "Main colour"
+    "color": "Main colour",
+    "batchEmpty": "No usable row: a “name” column is expected.",
+    "batchTooLarge": "File too large: at most 500 members per import."
   },
   "handwritten": {
     "text": "Initials text",
