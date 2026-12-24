@@ -183,7 +183,8 @@
     "columns": "Columns: nom, nom_imprime, numero, taille, poste (optional), quantite (optional). Comma or semicolon separated.",
     "result": "{players, plural, one {# player} other {# players}} · {garments, plural, one {# garment} other {# garments}} to produce",
     "close": "Close",
-    "imported": "{count, plural, one {# player imported} other {# players imported}}"
+    "imported": "{count, plural, one {# player imported} other {# players imported}}",
+    "fileTooLarge": "File too large: 200 KB maximum (500 rows at most)."
   },
   "checks": {
     "title": "Checks",

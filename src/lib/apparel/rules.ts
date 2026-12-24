@@ -112,12 +112,21 @@ function elementIssues(
     }
   }
   const minStroke = MIN_STROKE_MM[technique];
-  if (c.strokeMm !== undefined && c.strokeMm < minStroke) {
+  // Un trait illisible (NaN, négatif, venu d'un contenu ancien) est signalé
+  // comme côté API, jamais ignoré en silence.
+  if (
+    c.strokeMm !== undefined &&
+    !(typeof c.strokeMm === "number" && Number.isFinite(c.strokeMm) && c.strokeMm >= minStroke)
+  ) {
+    const readable =
+      typeof c.strokeMm === "number" && Number.isFinite(c.strokeMm) && c.strokeMm > 0;
     issues.push({
       ...ref,
       code: "STROKE_TOO_THIN",
       severity: "error",
-      message: `Trait de ${c.strokeMm} mm, minimum ${minStroke} mm pour cette technique`,
+      message: readable
+        ? `Trait de ${c.strokeMm} mm, minimum ${minStroke} mm pour cette technique`
+        : `Trait illisible, minimum ${minStroke} mm pour cette technique`,
     });
   }
   if (CUT_TECHNIQUES.has(technique) && (el.kind === "IMAGE" || el.kind === "PATTERN" || c.gradient)) {

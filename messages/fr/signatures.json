@@ -77,7 +77,9 @@
     "batchProOnly": "Les signatures en lot sont incluses dans les offres Pro et Agence.",
     "poweredBy": "Signature créée avec Marka",
     "organisation": "Organisation",
-    "color": "Couleur principale"
+    "color": "Couleur principale",
+    "batchEmpty": "Aucune ligne exploitable : une colonne « nom » est attendue.",
+    "batchTooLarge": "Fichier trop grand : 500 membres au plus par import."
   },
   "handwritten": {
     "text": "Texte du paraphe",

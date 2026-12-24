@@ -280,12 +280,67 @@ function seed(): Db {
 
 let cache: Db | null = null;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Liste persistée relue depuis le navigateur : un contenu corrompu ou d'une
+ * autre forme (null, objet, entrées sans identifiant) repart en liste propre
+ * au lieu de planter le premier écran qui la parcourt.
+ */
+export function storedList<T extends { id: string }>(key: string): T[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is T => isRecord(entry) && typeof entry.id === "string" && entry.id !== "",
+    );
+  } catch {
+    return [];
+  }
+}
+
+const DB_LISTS = [
+  "users",
+  "workspaces",
+  "memberships",
+  "invitations",
+  "projects",
+  "names",
+  "logos",
+  "logoVersions",
+  "slogans",
+  "signatures",
+  "brandKits",
+  "jobs",
+  "ledger",
+  "payments",
+  "invoices",
+  "notifications",
+  "comments",
+  "activity",
+  "audit",
+] as const;
+
+/** Forme minimale de la base simulée persistée ; hors forme = repartir de la graine. */
+function isDb(value: unknown): value is Db {
+  return (
+    isRecord(value) &&
+    value.version === 1 &&
+    DB_LISTS.every((key) => Array.isArray(value[key])) &&
+    isRecord(value.publicTries) &&
+    isRecord(value.freeUsage)
+  );
+}
+
 export function db(): Db {
   if (cache) return cache;
   if (typeof window === "undefined") return (cache = seed());
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    cache = raw ? (JSON.parse(raw) as Db) : seed();
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    cache = isDb(parsed) ? parsed : seed();
   } catch {
     cache = seed();
   }

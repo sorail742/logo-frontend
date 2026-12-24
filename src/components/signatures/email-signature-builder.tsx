@@ -114,11 +114,24 @@ export function EmailSignatureBuilder({
 
   const runBatch = async (file: File | undefined) => {
     if (!file) return;
+    // Mêmes bornes que l'API : CSV de 500 000 caractères, 500 membres au plus.
+    if (file.size > 500_000) return toast.error(t("batchTooLarge"));
     const rows = parseCsv(await file.text());
-    const entries = rows.map((row) => ({
-      path: `${slugify(row.fullName) || "membre"}.html`,
+    if (rows.length === 0) return toast.error(t("batchEmpty"));
+    if (rows.length > 500) return toast.error(t("batchTooLarge"));
+    // Deux homonymes ne doivent pas se remplacer dans l'archive.
+    const used = new Set<string>();
+    const entries = rows.map((row) => {
+      const base = slugify(row.fullName) || "membre";
+      let slug = base;
+      let i = 1;
+      while (used.has(slug)) slug = `${base}-${++i}`;
+      used.add(slug);
+      return {
+      path: `${slug}.html`,
       data: `<!doctype html><meta charset="utf-8">${renderEmailSignature(template, { ...data, fullName: row.fullName, jobTitle: row.jobTitle, email: row.email, phones: row.phone ? [row.phone] : [] }, brand)}`,
-    }));
+      };
+    });
     downloadBlob(await buildZip(entries), `signatures-${slugify(brand.name) || "equipe"}.zip`);
     toast.success(t("batchDone", { count: rows.length }));
   };

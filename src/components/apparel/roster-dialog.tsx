@@ -24,6 +24,10 @@ import { useApparel } from "@/stores/apparel";
 // Import de l'effectif (CSV) : noms imprimés, numéros, tailles et quantités, contrôlés par
 // l'API (doublons de numéros, tailles absentes du support, règlement choisi).
 
+// Même borne que l'API (csv de 200 000 caractères) : un fichier démesuré est
+// refusé avant lecture, au lieu d'être chargé en mémoire puis rejeté.
+const MAX_CSV_BYTES = 200_000;
+
 const EXAMPLE =
   "nom,nom_imprime,numero,taille,poste,quantite\nMamadou Diallo,DIALLO,10,M,Joueur,1\nFatoumata Camara,CAMARA,1,L,Gardienne,1";
 
@@ -90,7 +94,13 @@ export function RosterDialog({ onClose }: Readonly<{ onClose(): void }>) {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  void file?.text().then(setCsv);
+                  if (!file) return;
+                  if (file.size > MAX_CSV_BYTES) {
+                    setSummary(null);
+                    setProblems([t("fileTooLarge")]);
+                    return;
+                  }
+                  void file.text().then(setCsv);
                 }}
               />
             </span>
@@ -99,6 +109,7 @@ export function RosterDialog({ onClose }: Readonly<{ onClose(): void }>) {
             value={csv}
             onChange={(e) => setCsv(e.target.value)}
             rows={8}
+            maxLength={MAX_CSV_BYTES}
             className="font-mono text-xs"
             placeholder={EXAMPLE}
             aria-label={t("csv")}

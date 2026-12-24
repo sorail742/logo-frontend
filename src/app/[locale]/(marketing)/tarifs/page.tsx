@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { PlansGrid } from "@/components/billing/plans-grid";
+import { ButtonLink } from "@/components/common/button-link";
 import { CREDIT_COSTS } from "@/lib/credits";
 import { PLANS } from "@/lib/plans";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/tarifs">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "marketing.pricing" });
-  return { title: t("title"), description: t("subtitle") };
+  return {
+    title: t("metaTitle"),
+    description: t("subtitle"),
+    openGraph: {
+      title: t("metaTitle"),
+      description: t("subtitle"),
+      images: [{ url: "/marketing/tarifs-commercante.svg", width: 1400, height: 2100 }],
+    },
+  };
 }
 
 export default async function PricingPage({ params }: PageProps<"/[locale]/tarifs">) {
@@ -18,45 +28,83 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
   const tc = await getTranslations("common");
 
   return (
-    <div className="relative isolate">
+    <div className="relative isolate overflow-x-clip">
       <div
-        className="absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(50%_60%_at_50%_0%,color-mix(in_oklch,var(--primary)_14%,transparent),transparent)]"
+        className="absolute inset-x-0 top-0 -z-10 h-[42rem] bg-[radial-gradient(55%_60%_at_15%_0%,color-mix(in_oklch,var(--primary)_18%,transparent),transparent),radial-gradient(45%_55%_at_90%_10%,color-mix(in_oklch,var(--brand-accent)_22%,transparent),transparent)]"
         aria-hidden="true"
       />
-      <div className="mx-auto max-w-6xl px-4 py-16">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
-            {t("pricing.kicker")}
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance md:text-5xl">
-            {t("pricing.title")}
-          </h1>
-          <p className="text-muted-foreground mt-4 text-pretty">{t("pricing.subtitle")}</p>
-          <p className="text-muted-foreground mt-2 text-xs">{t("pricing.provisional")}</p>
-        </div>
-        <div className="border-primary/15 bg-primary/5 mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-2xl border p-4">
-          <span className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-xl">
-            <Sparkles className="size-4" aria-hidden="true" />
+      <div className="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6">
+        <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="marka-rise">
+            <p className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+              <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
+              {t("pricing.kicker")}
+            </p>
+            <h1 className="mt-5 text-5xl leading-[1.02] font-black tracking-tight text-balance sm:text-6xl lg:text-7xl">
+              {t("pricing.title")}
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground sm:text-xl">
+              {t("pricing.subtitle")}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-4">
+              <ButtonLink
+                href="/inscription"
+                className="h-14 rounded-full px-8 text-base font-bold shadow-lg shadow-primary/30 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40 motion-reduce:transform-none"
+              >
+                {t("pricing.heroCta")}
+                <ArrowRight className="size-5" aria-hidden="true" />
+              </ButtonLink>
+              <p className="max-w-xs text-sm font-medium text-muted-foreground">
+                {t("pricing.heroNote")}
+              </p>
+            </div>
+            <p className="mt-5 text-sm font-semibold text-primary">{t("pricing.provisional")}</p>
+          </div>
+
+          <figure className="marka-rise relative">
+            <div
+              className="absolute -inset-3 -z-10 rounded-[2.2rem] bg-gradient-to-br from-primary/25 via-transparent to-[var(--brand-accent)]/35 blur-xl"
+              aria-hidden="true"
+            />
+            <Image
+              src="/marketing/tarifs-commercante.svg"
+              alt={t("pricing.photoAlt")}
+              width={1400}
+              height={2100}
+              priority
+              sizes="(max-width: 1024px) 100vw, 560px"
+              className="h-[26rem] w-full rounded-[2rem] object-cover object-[50%_78%] shadow-2xl shadow-primary/25 transition duration-300 hover:shadow-primary/40 sm:h-[32rem]"
+            />
+            <figcaption className="absolute right-4 bottom-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white">
+              {t("pricing.photoCaption")}
+            </figcaption>
+          </figure>
+        </section>
+
+        <div className="mt-10 flex items-start gap-4 rounded-3xl border border-primary/20 bg-gradient-to-r from-primary/10 via-card to-[var(--brand-accent)]/15 p-5 shadow-md shadow-primary/10 sm:p-6">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/30">
+            <Sparkles className="size-6" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-semibold">{t("pricing.studioIncluded")}</p>
-            <p className="text-muted-foreground text-sm">{t("pricing.studioIncludedBody")}</p>
+            <p className="text-lg font-extrabold">{t("pricing.studioIncluded")}</p>
+            <p className="mt-1 text-base text-muted-foreground">{t("pricing.studioIncludedBody")}</p>
           </div>
         </div>
-        <div className="mt-10">
+
+        <div className="mt-8">
           <PlansGrid plans={PLANS} />
         </div>
 
-        <section className="mt-14 grid gap-10 md:grid-cols-2">
-          <div>
-            <h2 className="text-xl font-semibold">{t("pricing.costsTitle")}</h2>
-            <table className="mt-4 w-full text-sm">
+        <section className="mt-12 grid gap-6 lg:grid-cols-2">
+          <div className="rounded-3xl border bg-card p-6 shadow-md shadow-primary/5 transition duration-200 hover:shadow-xl hover:shadow-primary/15 sm:p-8">
+            <h2 className="text-3xl font-black tracking-tight">{t("pricing.costsTitle")}</h2>
+            <table className="mt-5 w-full text-base">
               <tbody className="divide-y">
                 {(Object.entries(CREDIT_COSTS) as [keyof typeof CREDIT_COSTS, number][]).map(
                   ([action, cost]) => (
                     <tr key={action}>
-                      <td className="py-2">{t(`costs.${action}`)}</td>
-                      <td className="py-2 text-right font-medium tabular-nums">
+                      <td className="py-3 font-medium">{t(`costs.${action}`)}</td>
+                      <td className="py-3 text-right font-extrabold tabular-nums">
                         {cost === 0 ? tc("free") : tc("credits", { count: cost })}
                       </td>
                     </tr>
@@ -65,17 +113,37 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
               </tbody>
             </table>
           </div>
-          <div>
-            <h2 className="text-xl font-semibold">{t("pricing.faqTitle")}</h2>
-            <dl className="mt-4 grid gap-4 text-sm">
+          <div className="rounded-3xl border bg-card p-6 shadow-md shadow-primary/5 transition duration-200 hover:shadow-xl hover:shadow-primary/15 sm:p-8">
+            <h2 className="text-3xl font-black tracking-tight">{t("pricing.faqTitle")}</h2>
+            <dl className="mt-5 grid gap-5">
               {(["1", "2", "3", "4"] as const).map((n) => (
-                <div key={n}>
-                  <dt className="font-medium">{t(`pricing.faq.q${n}`)}</dt>
-                  <dd className="text-muted-foreground mt-1">{t(`pricing.faq.a${n}`)}</dd>
+                <div key={n} className="rounded-2xl bg-accent/60 p-4">
+                  <dt className="text-base font-extrabold">{t(`pricing.faq.q${n}`)}</dt>
+                  <dd className="mt-1 text-base text-muted-foreground">{t(`pricing.faq.a${n}`)}</dd>
                 </div>
               ))}
             </dl>
           </div>
+        </section>
+
+        <section className="relative mt-12 overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[oklch(0.38_0.09_168)] px-6 py-12 text-center text-primary-foreground shadow-2xl shadow-primary/30 sm:px-10">
+          <div
+            className="absolute -top-20 -right-16 size-64 rounded-full bg-[var(--brand-accent)]/35 blur-3xl"
+            aria-hidden="true"
+          />
+          <h2 className="relative mx-auto max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-5xl">
+            {t("pricing.finalTitle")}
+          </h2>
+          <p className="relative mx-auto mt-4 max-w-2xl text-lg text-primary-foreground/90">
+            {t("pricing.finalBody")}
+          </p>
+          <ButtonLink
+            href="/inscription"
+            className="relative mt-8 h-14 rounded-full bg-[var(--brand-accent)] px-8 text-base font-black text-[oklch(0.25_0.06_75)] shadow-xl shadow-black/25 transition duration-200 hover:-translate-y-0.5 hover:bg-[var(--brand-accent)] hover:shadow-2xl motion-reduce:transform-none"
+          >
+            {t("pricing.finalCta")}
+            <ArrowRight className="size-5" aria-hidden="true" />
+          </ButtonLink>
         </section>
       </div>
     </div>
