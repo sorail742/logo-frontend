@@ -357,7 +357,11 @@
         ],
         "note": "Example text to replace with your story: who you are, what you can do, what you are looking for."
       }
-    }
+    },
+    "colorFilter": "Dominant color",
+    "allColors": "All",
+    "color": "Color {color}",
+    "noColorMatch": "No template in this color for this category. Try another brand color."
   },
   "elements": {
     "shapes": "Shapes",
@@ -392,12 +396,28 @@
       "shapes": "Shapes",
       "frames": "Frames",
       "grids": "Grids",
-      "icons": "Icons"
+      "icons": "Icons",
+      "backgrounds": "Backgrounds",
+      "stickers": "Stickers"
     },
     "tablesCharts": "Tables and charts",
     "grids": "Photo grids",
     "gridsHelp": "Place the grid, then drop your photos into each cell.",
-    "gridLabel": "{cols} × {rows} grid"
+    "gridLabel": "{cols} × {rows} grid",
+    "backgrounds": "Brand backgrounds",
+    "backgroundNames": {
+      "brandGradient": "Brand gradient",
+      "deepGradient": "Deep gradient",
+      "warmGradient": "Warm gradient",
+      "softRadial": "Soft glow"
+    },
+    "patterns": {
+      "dots": "Dots",
+      "stripes": "Stripes",
+      "rings": "Rings"
+    },
+    "stickers": "Stickers",
+    "sticker": "{name} sticker"
   },
   "textPanel": {
     "addTitle": "Add a heading",
@@ -411,7 +431,9 @@
       "subtitle": "A catchy subheading",
       "body": "Write your text here: one or two sentences are often enough.",
       "pairTitle": "A striking heading",
-      "pairBody": "Readable, elegant body text that matches the heading."
+      "pairBody": "Readable, elegant body text that matches the heading.",
+      "comboTitle": "Your big title",
+      "comboSubtitle": "A subtitle that makes people read on"
     },
     "styles": {
       "outline": "Outline",
@@ -461,7 +483,9 @@
       "pages": "{{page}} / {{pages}}",
       "date": "{{date}}",
       "project": "{{projet}}"
-    }
+    },
+    "combos": "Title + subtitle combos",
+    "combosHelp": "A matching title and subtitle, placed together."
   },
   "brand": {
     "none": "Loading the project's identity…",
@@ -644,7 +668,13 @@
     "working": "Preparing…",
     "download": "Download",
     "done": "Export ready",
-    "failed": "The export failed."
+    "failed": "The export failed.",
+    "selectPages": "Pages to include",
+    "pageNumber": "Page {number}",
+    "hiddenPage": "hidden",
+    "noPageSelected": "Select at least one page.",
+    "includeNotes": "Include presenter notes",
+    "separateFiles": "Separate files (otherwise ZIP archive)"
   },
   "resize": {
     "title": "Magic resize",
@@ -741,6 +771,15 @@
     },
     "avatar": {
       "name": "Avatar / Profile picture"
+    },
+    "whatsapp-status": {
+      "name": "WhatsApp status"
+    },
+    "whatsapp-post": {
+      "name": "WhatsApp post"
+    },
+    "whatsapp-card": {
+      "name": "WhatsApp / link card"
     }
   },
   "variations": {
@@ -894,7 +933,22 @@
     "aiBody": "Describe your visual: AI generates proposals, you place them on the canvas then edit everything, like Canva.",
     "aiPlaceholder": "E.g. poster for our festival, in brand colors…",
     "aiButton": "Generate",
-    "aiName": "AI creation"
+    "aiName": "AI creation",
+    "search": "Search designs…",
+    "sort": "Sort",
+    "sortRecent": "Recent",
+    "sortName": "Name",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "trash": "Trash",
+    "trashed": "Design moved to trash",
+    "trashTitle": "Move to trash?",
+    "trashBody": "\"{name}\" will move to the trash. You can restore it from the Trash view.",
+    "restore": "Restore",
+    "restored": "Design restored",
+    "trashEmpty": "Trash is empty",
+    "trashEmptyBody": "Deleted designs land here and can be restored.",
+    "noResults": "No design matches your search."
   },
   "comments": {
     "sendHint": "Ctrl + Enter to send",
@@ -1190,7 +1244,16 @@
     "exit": "Exit presentation",
     "blank": "Screen hidden",
     "hint": "← → to navigate · G overview · B black screen · Esc to exit",
-    "notes": "Presenter notes"
+    "notes": "Presenter notes",
+    "presenterView": "Presenter view",
+    "currentSlide": "Current slide",
+    "nextSlide": "Next",
+    "noNextSlide": "Last slide",
+    "noNotes": "No notes for this page.",
+    "timerReset": "Reset timer",
+    "autoplayPlay": "Autoplay",
+    "autoplayPause": "Pause autoplay",
+    "autoplayDuration": "Time per page"
   },
   "tools": {
     "drawTitle": "Free drawing and signature",
@@ -1233,7 +1296,10 @@
     "current": "Currently editing",
     "loading": "Loading designs",
     "error": "Could not load this project's designs.",
-    "empty": "No other design in this project yet."
+    "empty": "No other design in this project yet.",
+    "search": "Search designs…",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites"
   },
   "apps": {
     "whatsappTitle": "WhatsApp ready",
@@ -1284,6 +1350,143 @@
         "title": "Brand kit",
         "body": "Project logo, colours and fonts."
       }
+    }
+  },
+  "wave2": {
+    "file": {
+      "versions": "Version history",
+      "find": "Find / replace",
+      "translate": "Translate design",
+      "pages": "Pages grid view",
+      "shareWhatsappQr": "WhatsApp and QR code"
+    },
+    "pageLocked": "Locked page: its elements cannot be edited. Unlock it to change them.",
+    "pageHidden": "Hidden page: excluded from presentation and export by default.",
+    "versions": {
+      "title": "Version history",
+      "description": "Restore an earlier version or duplicate it as a new design. The current version is kept before restoring.",
+      "loading": "Loading versions…",
+      "error": "Could not load the version history.",
+      "empty": "No saved version yet. Save the design to create a first snapshot.",
+      "latest": "Current",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "duplicate": "Duplicate",
+      "restore": "Restore",
+      "confirmBody": "Restoring this version will replace the current editor content. The current version stays in the history.",
+      "cancel": "Cancel",
+      "confirmRestore": "Yes, restore",
+      "restored": "Version restored",
+      "duplicated": "Version duplicated as a new design"
+    },
+    "find": {
+      "title": "Find / replace",
+      "description": "Searches text on every page. Next and previous select the page and the element.",
+      "search": "Find",
+      "searchPlaceholder": "Text to find…",
+      "replaceWith": "Replace with",
+      "replacePlaceholder": "New text…",
+      "caseSensitive": "Match case",
+      "count": "{current} / {total} occurrence(s)",
+      "typeToSearch": "Type text to search",
+      "page": "Page {number}",
+      "previous": "Previous",
+      "next": "Next",
+      "replaceOne": "Replace",
+      "replaceAll": "Replace all",
+      "replacedOne": "Occurrence replaced",
+      "replacedAll": "{count} occurrence(s) replaced",
+      "noneReplaced": "Nothing replaced (locked pages are skipped)",
+      "lockedPage": "This page is locked: unlock it to replace."
+    },
+    "translate": {
+      "title": "Translate design",
+      "description": "Every text is translated with a before / after preview. Nothing is applied until you confirm.",
+      "target": "Target language",
+      "toFrench": "To French",
+      "toEnglish": "To English",
+      "preview": "Translate and preview",
+      "working": "Translating…",
+      "noText": "No text to translate in this design.",
+        "textTooLong": "One text is over 500 characters: shorten it before translating.",
+      "previewTitle": "Preview ({count} text(s))",
+      "aiBadge": "Translated by AI ({provider})",
+      "fallbackBadge": "Local fallback (demo)",
+      "before": "Before",
+      "after": "After",
+      "page": "Page {number}",
+      "undoHint": "Applying can be undone with Ctrl+Z. Locked pages are not changed.",
+      "back": "Back",
+      "apply": "Apply translation",
+      "applied": "Translation applied (Ctrl+Z to undo)"
+    },
+    "pagesGrid": {
+      "title": "Pages",
+      "description": "Drag a thumbnail to reorder, or use the arrows. Rename, hide or lock each page.",
+      "hidden": "Hidden",
+      "locked": "Locked",
+      "hide": "Hide page",
+      "show": "Show page",
+      "lock": "Lock page",
+      "unlock": "Unlock page",
+      "pageTitle": "Page {number} title",
+      "visibilityHelp": "Hidden: excluded from presentation and export by default. Locked: elements cannot be edited."
+    },
+    "share": {
+      "whatsapp": "Send on WhatsApp",
+      "whatsappHelp": "The current page is downloaded as JPG and WhatsApp opens with a ready message: then attach the downloaded image to the chat (WhatsApp does not allow automatic attachments).",
+      "whatsappText": "Here is my design \"{name}\" made with Marka. I will attach the image right after.",
+      "whatsappReady": "Image downloaded: attach it in WhatsApp",
+      "whatsappFailed": "The WhatsApp export failed.",
+      "qrTitle": "Open on your phone",
+      "qrHelp": "Scan this QR code with your phone to open this design. Sign-in required: only workspace members can access it.",
+      "qrLabel": "QR code for the design link"
+    },
+    "inspector": {
+      "info": "Information",
+      "infoType": "Type",
+      "infoSize": "Size",
+      "infoPosition": "Position",
+      "animation": "Animation",
+      "animationKind": "Entrance effect",
+      "animations": {
+        "none": "None",
+        "fade": "Fade",
+        "rise": "Rise",
+        "zoom": "Zoom",
+        "spin": "Swing",
+        "pulse": "Pulse",
+        "float": "Float"
+      },
+      "animationDuration": "Duration",
+      "replay": "Replay",
+      "animationHelp": "Played during presentation. Honors the system reduced-motion setting.",
+      "linkAndStyle": "Link and style",
+      "link": "Element link",
+      "linkApply": "Save",
+      "linkInvalid": "Link rejected: use a full http, https or wa.me address.",
+      "linkSaved": "Link saved",
+      "linkRemoved": "Link removed",
+      "copyStyle": "Copy style",
+      "pasteStyle": "Paste style",
+      "styleCopied": "Style copied",
+      "stylePasted": "Style applied",
+      "styleSameType": "The copied style comes from another element type",
+      "setBackground": "Set as background",
+      "backgroundSet": "Set as full-page background",
+      "alt": "Alt text (accessibility)",
+      "altPlaceholder": "Describe the image for screen readers…",
+      "altHelp": "{count} / 300 characters. Read by screen readers and checked in the accessibility audit."
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "help": "Text contrast against its background, minimum size and image alt text. Click an item to select the element.",
+      "issues": "{count} to fix",
+      "allOk": "All checks pass",
+      "contrast": "Contrast {ratio}:1, threshold {threshold}:1 · page {page}",
+      "tinyText": "Text is {size} px, recommended minimum {minimum} px · page {page}",
+      "missingAlt": "Image without alt text · page {page}",
+      "missingAltLabel": "Image without description",
+      "readingOrder": "Reading order (current page)"
     }
   }
 }

@@ -69,9 +69,14 @@ function parseCsv(source: string) {
       return cells;
     });
   const [header = [], ...data] = rows;
-  const index = (...keys: string[]) => header.findIndex((h) => keys.includes(h.toLowerCase().trim()));
-  const cols = { name: index("nom", "name", "fullname"), title: index("fonction", "title", "poste"), email: index("email", "e-mail"), phone: index("telephone", "téléphone", "phone") };
-  return data.map((cells) => ({ fullName: cells[cols.name] ?? "", jobTitle: cells[cols.title] ?? "", email: cells[cols.email] ?? "", phone: cells[cols.phone] ?? "" })).filter((r) => r.fullName);
+  // En-têtes Excel FR (« Nom complet », « Adresse e-mail », « Numéro de
+  // téléphone », « Tél. ») : accents et séparateurs retirés, comme côté serveur.
+  const normalizeHeader = (h: string) => h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const index = (...keys: string[]) => header.findIndex((h) => keys.includes(normalizeHeader(h)));
+  const cols = { name: index("nom", "nomcomplet", "name", "fullname"), title: index("fonction", "title", "jobtitle", "poste"), email: index("email", "adresseemail", "adressemail", "mail", "courriel"), phone: index("telephone", "numerodetelephone", "phone", "tel", "mobile", "portable") };
+  const cell = (cells: string[], i: number) => (i >= 0 ? (cells[i] ?? "") : "");
+  const collapse = (value: string) => value.trim().replace(/\s+/g, " ");
+  return data.map((cells) => ({ fullName: collapse(cell(cells, cols.name)).slice(0, 80), jobTitle: collapse(cell(cells, cols.title)).slice(0, 80), email: cell(cells, cols.email).trim().toLowerCase().slice(0, 120), phone: collapse(cell(cells, cols.phone)).slice(0, 30) })).filter((r) => r.fullName);
 }
 
 export function EmailSignatureBuilder({

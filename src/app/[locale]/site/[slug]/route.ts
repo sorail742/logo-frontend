@@ -18,7 +18,14 @@ function html(body: string, status: number, cache: string) {
 
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug: raw } = await params;
-  const slug = raw.toLowerCase();
+  // Adresse collée ou tapée à la main (« Café_Conakry », espaces aux bords) :
+  // même forme canonique que celle stockée côté API à la définition de l'adresse.
+  const slug = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
   if (!SLUG.test(slug)) return html(NOT_FOUND, 404, "no-store");
   try {
     const response = await fetch(`${API_URL}/public/sites/${slug}`, { cache: "no-store", headers: { Accept: "text/html" } });

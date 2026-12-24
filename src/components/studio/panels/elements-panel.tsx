@@ -5,9 +5,11 @@ import { useTranslations } from "next-intl";
 import { BarChart3, LayoutGrid, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { contrastRatio } from "@/lib/render/color";
 import { ICONS, type IconNode } from "@/lib/render/icons";
-import { createIcon, createShape, solid } from "@/lib/studio/doc";
+import { createIcon, createShape, mapPage, solid } from "@/lib/studio/doc";
+import type { DesignElement, Paint } from "@/lib/studio/types";
 import { renderElement } from "@/lib/studio/render";
 import type { ShapeElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -167,7 +169,7 @@ function ShapePreview({ preset, color, frame }: { preset: ShapePreset; color: st
 export function ElementsPanel() {
   const t = useTranslations("studio.elements");
   const { brand, icons, openPanel } = useStudioContext();
-  const [category, setCategory] = useState<"all" | "shapes" | "frames" | "grids" | "icons">("all");
+  const [category, setCategory] = useState<"all" | "shapes" | "frames" | "grids" | "icons" | "backgrounds" | "stickers">("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(96);
   const { accent: color, background } = useInkColors(brand);
@@ -225,7 +227,52 @@ export function ElementsPanel() {
     state.add([centered(createIcon(id, node, { width: size, height: size, color, strokeWidth: 2 }))]);
   };
 
-  const categories = ["all", "shapes", "frames", "grids", "icons"] as const;
+  const palette = brand?.palette?.length ? brand.palette : [color, "#f59e0b", "#111827", "#ffffff"];
+  const gradient = (from: string, to: string, angle = 135): Paint => ({ type: "linear", angle, stops: [{ offset: 0, color: from }, { offset: 1, color: to }] });
+  const backgrounds: { id: string; paint: Paint; css: string }[] = [
+    { id: "brandGradient", paint: gradient(palette[0]!, palette[1] ?? "#f59e0b"), css: `linear-gradient(135deg, ${palette[0]}, ${palette[1] ?? "#f59e0b"})` },
+    { id: "deepGradient", paint: gradient(palette[2] ?? "#111827", palette[0]!, 160), css: `linear-gradient(160deg, ${palette[2] ?? "#111827"}, ${palette[0]})` },
+    { id: "warmGradient", paint: gradient("#f59e0b", palette[1] ?? "#f59e0b", 45), css: `linear-gradient(45deg, #f59e0b, ${palette[1] ?? "#f59e0b"})` },
+    { id: "softRadial", paint: { type: "radial", stops: [{ offset: 0, color: palette[3] ?? "#ffffff" }, { offset: 1, color: palette[0]! }] }, css: `radial-gradient(circle, ${palette[3] ?? "#ffffff"}, ${palette[0]})` },
+  ];
+  const applyBackground = (paint: Paint) => {
+    const state = useStudio.getState();
+    if (state.doc?.pages[state.pageIndex]?.locked) return;
+    state.change((d) => mapPage(d, state.pageIndex, (page) => ({ ...page, background: paint })));
+  };
+  const addPattern = (kind: "dots" | "stripes" | "rings") => {
+    const state = useStudio.getState();
+    const doc = state.doc;
+    if (!doc || doc.pages[state.pageIndex]?.locked) return;
+    const unit = Math.min(doc.width, doc.height);
+    const elements: DesignElement[] = [];
+    if (kind === "dots") {
+      for (let row = 0; row < 6; row++)
+        for (let col = 0; col < 8; col++)
+          elements.push(createShape("ellipse", { x: (col + 0.5) * (doc.width / 8) - unit * 0.012, y: (row + 0.5) * (doc.height / 6) - unit * 0.012, width: unit * 0.024, height: unit * 0.024, fill: solid(palette[1] ?? "#f59e0b"), opacity: 0.35, role: "decor" }));
+    } else if (kind === "stripes") {
+      for (let i = -2; i < 9; i++)
+        elements.push(createShape("rect", { x: i * doc.width * 0.16, y: -doc.height * 0.25, width: doc.width * 0.055, height: doc.height * 1.5, rotation: 24, fill: solid(palette[0]!), opacity: 0.14, role: "decor" }));
+    } else {
+      for (let i = 0; i < 5; i++) {
+        const size = unit * (0.35 + i * 0.28);
+        elements.push(createShape("ellipse", { x: doc.width - size / 2, y: -size / 2, width: size, height: size, fill: { type: "none" }, stroke: { color: palette[1] ?? "#f59e0b", width: unit * 0.012, dash: "solid" }, opacity: 0.5, role: "decor" }));
+      }
+    }
+    state.change((d) => mapPage(d, state.pageIndex, (page) => ({ ...page, elements: [...elements, ...page.elements] })));
+    state.select([]);
+  };
+  const stickers = ["star", "heart", "sparkles", "trophy", "sun", "leaf", "music", "zap", "shield", "lightbulb", "rocket", "message-circle"]
+    .map((id, i) => ({ icon: ICONS.find((entry) => entry.id === id), color: [palette[0]!, palette[1] ?? "#f59e0b", "#059669", "#d97706"][i % 4]! }))
+    .filter((entry) => entry.icon);
+  const addSticker = (iconId: string, node: IconNode, chip: string) => {
+    const size = pageUnit() * 0.22;
+    const badge = createShape("star", { width: size, height: size, sides: 12, innerRatio: 0.82, fill: solid(chip), role: "decor", shadow: { x: 0, y: size * 0.04, blur: size * 0.08, color: "#0f172a", opacity: 0.25 } });
+    const glyph = createIcon(iconId, node, { x: size * 0.24, y: size * 0.24, width: size * 0.52, height: size * 0.52, color: "#ffffff", strokeWidth: 2.2, role: "decor" });
+    addCentered([badge, glyph]);
+  };
+
+  const categories = ["all", "shapes", "frames", "grids", "icons", "backgrounds", "stickers"] as const;
   const show = (id: (typeof categories)[number]) => category === "all" || category === id;
 
   return (
@@ -307,6 +354,45 @@ export function ElementsPanel() {
                 {Array.from({ length: cols * rows }, (_, i) => (
                   <span key={i} className="rounded-[3px]" style={{ background: frameColor }} />
                 ))}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {show("backgrounds") && (
+        <section className="grid gap-2">
+          <h3 className="text-xs font-semibold">{t("backgrounds")}</h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            {backgrounds.map((bg) => (
+              <button key={bg.id} type="button" onClick={() => applyBackground(bg.paint)} className="h-16 rounded-lg border shadow-xs transition hover:scale-[1.02] hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" style={{ background: bg.css }} aria-label={t(`backgroundNames.${bg.id}`)} title={t(`backgroundNames.${bg.id}`)}>
+                <span className="sr-only">{t(`backgroundNames.${bg.id}`)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {(["dots", "stripes", "rings"] as const).map((kind) => (
+              <Button key={kind} variant="outline" size="sm" onClick={() => addPattern(kind)}>
+                {t(`patterns.${kind}`)}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {show("stickers") && (
+        <section className="grid gap-2">
+          <h3 className="text-xs font-semibold">{t("stickers")}</h3>
+          <div className="grid grid-cols-4 gap-1.5">
+            {stickers.map(({ icon, color: chip }) => (
+              <button
+                key={icon!.id}
+                type="button"
+                onClick={() => addSticker(icon!.id, icon!.node, chip)}
+                className="flex aspect-square items-center justify-center rounded-full text-white shadow-md transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                style={{ background: chip }}
+                aria-label={t("sticker", { name: icon!.id })}
+                title={icon!.id}
+              >
+                <IconGlyph node={icon!.node} size={24} />
               </button>
             ))}
           </div>

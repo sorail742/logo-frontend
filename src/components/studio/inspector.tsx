@@ -21,16 +21,19 @@ import {
   Crop,
   FlipHorizontal2,
   FlipVertical2,
-  Group,
   ImageUp,
   Lock,
   LockOpen,
   Scissors,
+  ClipboardPaste,
+  ImageDown,
+  Link2,
+  Paintbrush,
+  Play,
   Shuffle,
   SlidersHorizontal,
   Sparkles,
   SwatchBook,
-  Ungroup,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,9 +45,11 @@ import { aabb, union } from "@/lib/studio/geometry";
 import { relayout } from "@/lib/studio/text";
 import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
-import { BLEND_MODES, type BlendMode, type DesignElement, type ImageElement, type ShapeElement, type SvgElement, type TextElement } from "@/lib/studio/types";
+import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ShapeElement, type SvgElement, type TextElement } from "@/lib/studio/types";
+import { ANIMATION_CSS, asBackground, copyStyle } from "@/lib/studio/wave2";
+import { toast } from "sonner";
 import { randomInt } from "@/lib/random";
-import { GRID_SIZES, selectedElements, useStudio, type HistoryLabel } from "@/stores/studio";
+import { GRID_SIZES, selectedElements, useStudio } from "@/stores/studio";
 import { useStudioContext } from "./context";
 import { NumberField, Section, SliderField, ToggleButtons } from "./fields";
 import { FontPicker } from "./font-picker";
@@ -56,7 +61,7 @@ import { PhotoEditor, type PhotoTab } from "./photo/photo-editor";
 /** Filtres proposés d'un clic dans l'inspecteur (la galerie complète est dans l'atelier photo). */
 const QUICK_PRESETS = ["original", "vivid", "warm", "mono", "vintage", "dramatic"];
 
-type Updater = (fn: (el: DesignElement) => DesignElement, mergeKey?: string, label?: HistoryLabel) => void;
+type Updater = (fn: (el: DesignElement) => DesignElement, mergeKey?: string) => void;
 
 export function Inspector() {
   const t = useTranslations("studio.inspector");
@@ -71,7 +76,7 @@ export function Inspector() {
   if (!doc) return null;
   const state = useStudio.getState();
 
-  const update: Updater = (fn, mergeKey, label = "change") => state.updateElements(selection, fn, mergeKey ? { merge: mergeKey } : "push", label);
+  const update: Updater = (fn, mergeKey) => state.updateElements(selection, fn, mergeKey ? { merge: mergeKey } : "push");
   const colorProps = { brandColors, documentColors: docColors };
 
   if (!selected.length) return <PageInspector colorProps={colorProps} />;
@@ -79,25 +84,17 @@ export function Inspector() {
   const single = selected.length === 1 ? selected[0]! : null;
   const box = union(selected.map(aabb))!;
   const locked = selected.every((el) => el.locked);
-  const selectedGroupIds = [...new Set(selected.map((el) => el.groupId).filter((g): g is string => Boolean(g)))];
-  const isSingleGroup = selected.length > 1 && selectedGroupIds.length === 1 && selected.every((el) => el.groupId === selectedGroupIds[0]);
-  const canGroup = selected.length >= 2 && !isSingleGroup;
-  const canUngroup = selectedGroupIds.length > 0;
 
   // Alignement : sur la page pour un élément, sur la sélection pour plusieurs.
   const align = (kind: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom") => {
     const ref = single ? { x: 0, y: 0, width: doc.width, height: doc.height } : box;
-    update(
-      (el) => {
-        if (el.locked) return el;
-        const b = aabb(el);
-        const dx = kind === "left" ? ref.x - b.x : kind === "right" ? ref.x + ref.width - b.x - b.width : kind === "hcenter" ? ref.x + (ref.width - b.width) / 2 - b.x : 0;
-        const dy = kind === "top" ? ref.y - b.y : kind === "bottom" ? ref.y + ref.height - b.y - b.height : kind === "vcenter" ? ref.y + (ref.height - b.height) / 2 - b.y : 0;
-        return { ...el, x: el.x + dx, y: el.y + dy };
-      },
-      undefined,
-      "align",
-    );
+    update((el) => {
+      if (el.locked) return el;
+      const b = aabb(el);
+      const dx = kind === "left" ? ref.x - b.x : kind === "right" ? ref.x + ref.width - b.x - b.width : kind === "hcenter" ? ref.x + (ref.width - b.width) / 2 - b.x : 0;
+      const dy = kind === "top" ? ref.y - b.y : kind === "bottom" ? ref.y + ref.height - b.y - b.height : kind === "vcenter" ? ref.y + (ref.height - b.height) / 2 - b.y : 0;
+      return { ...el, x: el.x + dx, y: el.y + dy };
+    });
   };
   const distribute = (axis: "x" | "y") => {
     const items = selected.filter((el) => !el.locked).map((el) => ({ el, b: aabb(el) }));
@@ -113,14 +110,10 @@ export function Inspector() {
       targets.set(item.el.id, cursor - (axis === "x" ? item.b.x : item.b.y));
       cursor += size(item.b) + gap;
     }
-    update(
-      (el) => {
-        const delta = targets.get(el.id) ?? 0;
-        return axis === "x" ? { ...el, x: el.x + delta } : { ...el, y: el.y + delta };
-      },
-      undefined,
-      "align",
-    );
+    update((el) => {
+      const delta = targets.get(el.id) ?? 0;
+      return axis === "x" ? { ...el, x: el.x + delta } : { ...el, y: el.y + delta };
+    });
   };
 
   const moveGroup = (axis: "x" | "y", value: number) => {
@@ -237,26 +230,6 @@ export function Inspector() {
         </fieldset>
       </Section>
 
-      {(canGroup || canUngroup) && (
-        <Section title={t("group")}>
-          {isSingleGroup && <p className="text-xs text-muted-foreground">{t("groupSelected", { count: selected.length })}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            {canGroup && (
-              <Button variant="outline" size="sm" onClick={() => state.groupSelected()} title={`${t("groupButton")} (Ctrl+G)`}>
-                <Group />
-                {t("groupButton")}
-              </Button>
-            )}
-            {canUngroup && (
-              <Button variant="outline" size="sm" onClick={() => state.ungroupSelected()} title={`${t("ungroupButton")} (Ctrl+Maj+G)`}>
-                <Ungroup />
-                {t("ungroupButton")}
-              </Button>
-            )}
-          </div>
-        </Section>
-      )}
-
       <Section title={t("effects")}>
         <SliderField label={t("opacity")} value={Math.round((single?.opacity ?? selected[0]!.opacity) * 100)} min={0} max={100} format={(v) => `${v} %`} onChange={(v) => update((el) => ({ ...el, opacity: v / 100 }), "opacity")} />
         <div className="grid grid-cols-[5.5rem_1fr] items-center gap-2">
@@ -304,7 +277,162 @@ export function Inspector() {
           </>
         )}
       </Section>
+      {single && <ElementWave2Section key={single.id} el={single} update={update} />}
     </div>
+  );
+}
+
+/** Presse-papiers de style (en mémoire, entre éléments du même type). */
+let copiedStyle: DesignElement | null = null;
+
+function ElementWave2Section({ el, update }: Readonly<{ el: DesignElement; update: Updater }>) {
+  const t = useTranslations("studio.wave2.inspector");
+  const ti = useTranslations("studio.inspector");
+  const [replay, setReplay] = useState(0);
+  const [linkDraft, setLinkDraft] = useState(el.link ?? "");
+  const [linkError, setLinkError] = useState(false);
+  const [hasStyle, setHasStyle] = useState(Boolean(copiedStyle));
+  const animation = el.animation;
+
+  const applyLink = () => {
+    const trimmed = linkDraft.trim();
+    if (!trimmed) {
+      update((e) => ({ ...e, link: undefined }));
+      setLinkError(false);
+      toast.success(t("linkRemoved"));
+      return;
+    }
+    const valid = validElementLink(trimmed);
+    if (!valid) {
+      setLinkError(true);
+      return;
+    }
+    setLinkError(false);
+    setLinkDraft(valid);
+    update((e) => ({ ...e, link: valid }));
+    toast.success(t("linkSaved"));
+  };
+
+  return (
+    <>
+      <Section title={t("info")}>
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <dt className="text-muted-foreground">{t("infoType")}</dt>
+          <dd className="text-right font-medium">{ti(`types.${el.type}`)}</dd>
+          <dt className="text-muted-foreground">{t("infoSize")}</dt>
+          <dd className="text-right tabular-nums">{Math.round(el.width)} × {Math.round(el.height)} px</dd>
+          <dt className="text-muted-foreground">{t("infoPosition")}</dt>
+          <dd className="text-right tabular-nums">X {Math.round(el.x)} · Y {Math.round(el.y)}</dd>
+          <dt className="text-muted-foreground">{ti("rotation")}</dt>
+          <dd className="text-right tabular-nums">{Math.round(el.rotation)}°</dd>
+        </dl>
+      </Section>
+      <Section title={t("animation")}>
+        <style>{ANIMATION_CSS}</style>
+        <Row label={t("animationKind")}>
+          <NativeSelect
+            value={animation?.kind ?? "none"}
+            onChange={(e) =>
+              update((x) => ({
+                ...x,
+                animation: e.target.value === "none" ? undefined : { kind: e.target.value as ElementAnimationKind, durationMs: x.animation?.durationMs ?? 900 },
+              }))
+            }
+            aria-label={t("animationKind")}
+          >
+            <option value="none">{t("animations.none")}</option>
+            {ELEMENT_ANIMATION_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`animations.${kind}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </Row>
+        {animation && (
+          <>
+            <SliderField
+              label={t("animationDuration")}
+              value={animation.durationMs ?? 900}
+              min={200}
+              max={4000}
+              step={100}
+              format={(v) => `${(v / 1000).toFixed(1)} s`}
+              onChange={(v) => update((x) => ({ ...x, animation: x.animation ? { ...x.animation, durationMs: v } : x.animation }), "anim-duration")}
+            />
+            <div className="flex items-center gap-3">
+              <div className="flex h-16 flex-1 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-emerald-600 to-teal-700">
+                <span
+                  key={replay}
+                  className={`marka-anim marka-anim-${animation.kind} flex size-10 items-center justify-center rounded-xl bg-amber-400 text-sm font-bold text-emerald-950 shadow`}
+                  style={{ animationDuration: `${animation.durationMs ?? 900}ms`, animationIterationCount: ["pulse", "float", "spin"].includes(animation.kind) ? "infinite" : 1, animationDirection: ["pulse", "float", "spin"].includes(animation.kind) ? "alternate" : "normal" }}
+                  aria-hidden="true"
+                >
+                  M
+                </span>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setReplay((value) => value + 1)}>
+                <Play /> {t("replay")}
+              </Button>
+            </div>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">{t("animationHelp")}</p>
+          </>
+        )}
+      </Section>
+      <Section title={t("linkAndStyle")}>
+        <label className="grid gap-1.5 text-xs font-medium">
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <Link2 className="size-3.5" aria-hidden="true" /> {t("link")}
+          </span>
+          <span className="flex gap-1.5">
+            <Input value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && applyLink()} placeholder="https://… / https://wa.me/…" className="h-8 text-xs" aria-invalid={linkError} />
+            <Button variant="outline" size="sm" onClick={applyLink}>
+              {t("linkApply")}
+            </Button>
+          </span>
+        </label>
+        {linkError && <p className="text-[11px] text-destructive">{t("linkInvalid")}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              copiedStyle = structuredClone(el);
+              setHasStyle(true);
+              toast.success(t("styleCopied"));
+            }}
+          >
+            <Paintbrush /> {t("copyStyle")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!hasStyle || copiedStyle?.type !== el.type}
+            title={copiedStyle && copiedStyle.type !== el.type ? t("styleSameType") : undefined}
+            onClick={() => {
+              if (!copiedStyle) return;
+              const source = copiedStyle;
+              update((x) => copyStyle(source, x));
+              toast.success(t("stylePasted"));
+            }}
+          >
+            <ClipboardPaste /> {t("pasteStyle")}
+          </Button>
+        </div>
+        {(el.type === "shape" || el.type === "image") && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const state = useStudio.getState();
+              state.change((d) => asBackground(d, state.pageIndex, el.id));
+              toast.success(t("backgroundSet"));
+            }}
+          >
+            <ImageDown /> {t("setBackground")}
+          </Button>
+        )}
+      </Section>
+    </>
   );
 }
 
@@ -495,6 +623,7 @@ function ImageSection({ el, update }: Readonly<{ el: ImageElement; update: Updat
           </NativeSelect>
         </Row>
         {el.mask === "rounded" && <SliderField label={t("radius")} value={Math.round(el.radius ?? Math.min(el.width, el.height) * 0.12)} min={0} max={Math.round(Math.min(el.width, el.height) / 2)} onChange={(v) => image((e) => ({ ...e, radius: v }), "radius")} />}
+        <AltField el={el} update={update} />
       </Section>
       <Section title={t("filters")}>
         <div className="grid grid-cols-2 gap-1.5">
@@ -557,6 +686,24 @@ function ImageSection({ el, update }: Readonly<{ el: ImageElement; update: Updat
   );
 }
 
+function AltField({ el, update }: Readonly<{ el: ImageElement; update: Updater }>) {
+  const t = useTranslations("studio.wave2.inspector");
+  return (
+    <label className="grid gap-1.5 text-xs font-medium">
+      <span className="text-muted-foreground">{t("alt")}</span>
+      <textarea
+        value={el.alt ?? ""}
+        maxLength={300}
+        rows={2}
+        onChange={(e) => update((x) => (x.type === "image" ? { ...x, alt: e.target.value.slice(0, 300) || undefined } : x), "image-alt")}
+        placeholder={t("altPlaceholder")}
+        className="w-full rounded-md border bg-background px-2.5 py-2 text-xs font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      <span className="text-[10px] text-muted-foreground">{t("altHelp", { count: (el.alt ?? "").length })}</span>
+    </label>
+  );
+}
+
 function SvgSection({ el, update }: Readonly<{ el: SvgElement; update: Updater }>) {
   const t = useTranslations("studio.inspector");
   const { brand } = useStudioContext();
@@ -579,6 +726,23 @@ function SvgSection({ el, update }: Readonly<{ el: SvgElement; update: Updater }
         ))}
       </div>
     </Section>
+  );
+}
+
+function PageVisibilityToggles({ page, setPage }: Readonly<{ page: { hidden?: boolean; locked?: boolean }; setPage: (patch: { hidden?: boolean; locked?: boolean }) => void }>) {
+  const t = useTranslations("studio.wave2.pagesGrid");
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">{t("hide")}</span>
+        <Switch checked={Boolean(page.hidden)} onCheckedChange={(on) => setPage({ hidden: on })} aria-label={t("hide")} />
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">{t("lock")}</span>
+        <Switch checked={Boolean(page.locked)} onCheckedChange={(on) => setPage({ locked: on })} aria-label={t("lock")} />
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{t("visibilityHelp")}</p>
+    </div>
   );
 }
 
@@ -625,6 +789,7 @@ function PageInspector({ colorProps }: Readonly<{ colorProps: ColorProps }>) {
         <Row label={t("pageName")}>
           <Input value={page.name ?? ""} onChange={(e) => setPage({ name: e.target.value || undefined }, "page-name")} className="h-8 text-xs" placeholder={t("page", { number: pageIndex + 1 })} />
         </Row>
+        <PageVisibilityToggles page={page} setPage={setPage} />
       </Section>
       {doc.print && (
         <Section title={t("print")}>

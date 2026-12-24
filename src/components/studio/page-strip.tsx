@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Copy, Maximize, Minus, NotebookPen, Pause, Play, Plus, RotateCcw, Timer, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Eye, EyeOff, LayoutGrid, Lock, LockOpen, Maximize, Minus, NotebookPen, Pause, Play, Plus, RotateCcw, Timer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { PageThumb } from "./panels/templates-panel";
 import { mapPage } from "@/lib/studio/doc";
+import { useStudioContext } from "./context";
 
 // Bande des pages (carrousels, recto-verso, présentations) et réglages du zoom.
 
@@ -60,6 +61,8 @@ function RehearsalTimer() {
 
 export function PageStrip() {
   const t = useTranslations("studio.pages");
+  const tw = useTranslations("studio.wave2.pagesGrid");
+  const { openDialog, canEdit } = useStudioContext();
   const doc = useStudio((s) => s.doc);
   const pageIndex = useStudio((s) => s.pageIndex);
   const zoom = useStudio((s) => s.zoom);
@@ -85,6 +88,20 @@ export function PageStrip() {
               <PageThumb doc={doc} page={page} width={thumbWidth} />
             </button>
             <span className="pointer-events-none absolute bottom-0.5 left-1 rounded bg-black/55 px-1 text-[9px] font-medium text-white">{index + 1}</span>
+            {(page.hidden || page.locked) && (
+              <span className="pointer-events-none absolute top-0.5 left-0.5 flex gap-0.5">
+                {page.hidden && (
+                  <span className="rounded bg-amber-500 p-0.5 text-white" title={tw("hidden")}>
+                    <EyeOff className="size-2.5" aria-hidden="true" />
+                  </span>
+                )}
+                {page.locked && (
+                  <span className="rounded bg-neutral-900/85 p-0.5 text-white" title={tw("locked")}>
+                    <Lock className="size-2.5" aria-hidden="true" />
+                  </span>
+                )}
+              </span>
+            )}
             {page.notes?.trim() && (
               <span className="pointer-events-none absolute right-0.5 bottom-0.5 rounded bg-amber-500 p-0.5 text-white" title={t("notesPresent")}>
                 <NotebookPen className="size-2.5" aria-hidden="true" />
@@ -111,6 +128,35 @@ export function PageStrip() {
         <Button variant="ghost" size="icon" className="shrink-0" onClick={() => state.removePage(pageIndex)} disabled={doc.pages.length <= 1} aria-label={t("remove")} title={t("remove")}>
           <Trash2 />
         </Button>
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={() => openDialog("pages")} aria-label={tw("title")} title={tw("title")}>
+          <LayoutGrid />
+        </Button>
+        {canEdit && (
+          <>
+            <Button
+              variant={doc.pages[pageIndex]?.hidden ? "default" : "ghost"}
+              size="icon"
+              className="shrink-0"
+              onClick={() => state.change((d) => mapPage(d, pageIndex, (page) => ({ ...page, hidden: !page.hidden })))}
+              aria-pressed={Boolean(doc.pages[pageIndex]?.hidden)}
+              aria-label={doc.pages[pageIndex]?.hidden ? tw("show") : tw("hide")}
+              title={doc.pages[pageIndex]?.hidden ? tw("show") : tw("hide")}
+            >
+              {doc.pages[pageIndex]?.hidden ? <EyeOff /> : <Eye />}
+            </Button>
+            <Button
+              variant={doc.pages[pageIndex]?.locked ? "default" : "ghost"}
+              size="icon"
+              className="shrink-0"
+              onClick={() => state.change((d) => mapPage(d, pageIndex, (page) => ({ ...page, locked: !page.locked })))}
+              aria-pressed={Boolean(doc.pages[pageIndex]?.locked)}
+              aria-label={doc.pages[pageIndex]?.locked ? tw("unlock") : tw("lock")}
+              title={doc.pages[pageIndex]?.locked ? tw("unlock") : tw("lock")}
+            >
+              {doc.pages[pageIndex]?.locked ? <Lock /> : <LockOpen />}
+            </Button>
+          </>
+        )}
       </div>
       <div className="relative shrink-0">
         <Button

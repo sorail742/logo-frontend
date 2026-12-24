@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Copy, FolderOpen, Loader2, Plus } from "lucide-react";
+import { Copy, FolderOpen, Loader2, Plus, Search, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { Link, useRouter } from "@/i18n/navigation";
 import { api } from "@/lib/api";
@@ -65,11 +67,24 @@ export function ProjectsPanel() {
     onError,
   });
 
-  const list = designs.data ?? [];
+  const [query, setQuery] = useState("");
+  const favorite = useMutation({
+    mutationFn: (design: { id: string; isFavorite?: boolean }) => api.studio.setFavorite(design.id, !design.isFavorite),
+    onSuccess: invalidate,
+    onError,
+  });
+  const list = (designs.data ?? [])
+    .filter((design) => design.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .slice()
+    .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) || b.updatedAt.localeCompare(a.updatedAt));
 
   return (
     <div className="grid gap-3">
       <p className="text-xs leading-relaxed text-muted-foreground">{t("intro")}</p>
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="h-8 pl-8 text-xs" />
+      </div>
       <Button onClick={() => create.mutate()} disabled={!canEdit || create.isPending}>
         {create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}
         {t("newSameFormat")}
@@ -114,6 +129,18 @@ export function ProjectsPanel() {
                   </span>
                 </Link>
                 <div className="flex border-t">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className={cn("rounded-none px-2", design.isFavorite && "text-amber-600")}
+                    disabled={!canEdit || favorite.isPending}
+                    onClick={() => favorite.mutate(design)}
+                    aria-pressed={Boolean(design.isFavorite)}
+                    aria-label={design.isFavorite ? t("unfavorite") : t("favorite")}
+                    title={design.isFavorite ? t("unfavorite") : t("favorite")}
+                  >
+                    <Star className={design.isFavorite ? "fill-current" : undefined} />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="xs"

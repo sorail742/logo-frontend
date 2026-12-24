@@ -35,6 +35,7 @@
   "shareEnable": "Activer le partage",
   "shareDisable": "Désactiver le lien",
   "sharePassword": "Mot de passe (optionnel)",
+  "sharePasswordHint": "4 à 100 caractères, espaces aux bords ignorés.",
   "shareExpires": "Expire le (optionnel)",
   "shareCopy": "Copier le lien",
   "shareCopied": "Lien copié",

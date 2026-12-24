@@ -47,7 +47,7 @@ export default function NamesPage() {
   const [compare, setCompare] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
-  const { data: names = [] } = useQuery({ queryKey: qk.names(pid), queryFn: () => api.names.list(pid) });
+  const { data: names = [] } = useQuery({ queryKey: qk.names(pid), queryFn: () => api.names.list(pid, { rejected: true }) });
   const job = useJob(jobId, {
     invalidate: [qk.names(pid), qk.project(pid)],
     onDone: (event) => event.status === "SUCCEEDED" && toast.success(t("batchReady")),

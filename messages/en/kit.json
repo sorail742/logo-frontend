@@ -35,6 +35,7 @@
   "shareEnable": "Enable sharing",
   "shareDisable": "Disable link",
   "sharePassword": "Password (optional)",
+  "sharePasswordHint": "4 to 100 characters, leading/trailing spaces ignored.",
   "shareExpires": "Expires on (optional)",
   "shareCopy": "Copy link",
   "shareCopied": "Link copied",

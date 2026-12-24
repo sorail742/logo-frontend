@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useNow, useTranslations } from "next-intl";
-import { Copy, LayoutTemplate, Loader2, MoreHorizontal, Palette, Play, Plus, Printer, Smartphone, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { Copy, LayoutTemplate, Loader2, MoreHorizontal, Palette, Play, Plus, Printer, RotateCcw, Search, Smartphone, Sparkles, Star, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -146,7 +146,7 @@ export function NewDesignDialog({ open, onOpenChange, initialFormat }: Readonly<
   );
 }
 
-function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary; canEdit: boolean }>) {
+function DesignCard({ design, canEdit, trash = false }: Readonly<{ design: StudioDesignSummary; canEdit: boolean; trash?: boolean }>) {
   const t = useTranslations("studio.list");
   const tp = useTranslations("studio.presentation");
   const router = useRouter();
@@ -156,7 +156,23 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
   const queryClient = useQueryClient();
   const onError = useApiErrorToast();
   const known = getFormat(design.format);
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: qk.studio(design.projectId) });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: qk.studio(design.projectId) });
+    queryClient.invalidateQueries({ queryKey: qk.studioTrash(design.projectId) });
+  };
+  const favorite = useMutation({
+    mutationFn: () => api.studio.setFavorite(design.id, !design.isFavorite),
+    onSuccess: invalidate,
+    onError,
+  });
+  const restore = useMutation({
+    mutationFn: () => api.studio.undelete(design.id),
+    onSuccess: () => {
+      toast.success(t("restored"));
+      invalidate();
+    },
+    onError,
+  });
   const duplicate = useMutation({
     mutationFn: () => api.studio.duplicate(design.id),
     onSuccess: () => {
@@ -168,7 +184,7 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
   const remove = useMutation({
     mutationFn: () => api.studio.remove(design.id),
     onSuccess: () => {
-      toast.success(t("deleted"));
+      toast.success(t("trashed"));
       invalidate();
     },
     onError,
@@ -177,7 +193,7 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
 
   return (
     <div className="group relative overflow-hidden rounded-xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/studio/${design.id}`} className="block">
+      <Link href={`/studio/${design.id}`} className="block" onClick={trash ? (e) => e.preventDefault() : undefined} aria-disabled={trash || undefined}>
         <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[repeating-conic-gradient(var(--color-muted)_0_25%,transparent_0_50%)] [background-size:16px_16px] p-3">
           {design.thumbnail ? (
             // eslint-disable-next-line @next/next/no-img-element -- aperçu en data URL
@@ -195,7 +211,28 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
           </span>
         </div>
       </Link>
-      {canEdit && (
+      {canEdit && !trash && (
+        <button
+          type="button"
+          onClick={() => favorite.mutate()}
+          disabled={favorite.isPending}
+          aria-pressed={Boolean(design.isFavorite)}
+          aria-label={design.isFavorite ? t("unfavorite") : t("favorite")}
+          title={design.isFavorite ? t("unfavorite") : t("favorite")}
+          className={cn(
+            "absolute top-2 left-2 rounded-full p-1.5 shadow transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            design.isFavorite ? "bg-amber-400 text-amber-950 opacity-100" : "bg-background/90 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          )}
+        >
+          <Star className={cn("size-4", design.isFavorite && "fill-current")} aria-hidden="true" />
+        </button>
+      )}
+      {canEdit && trash && (
+        <Button size="sm" className="absolute top-2 right-2 shadow" onClick={() => restore.mutate()} disabled={restore.isPending}>
+          <RotateCcw /> {t("restore")}
+        </Button>
+      )}
+      {canEdit && !trash && (
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="secondary" size="icon-sm" className="absolute top-2 right-2 opacity-0 shadow transition group-hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100" aria-label={t("actions")} />}>
             <MoreHorizontal />
@@ -220,8 +257,8 @@ function DesignCard({ design, canEdit }: Readonly<{ design: StudioDesignSummary;
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("deleteTitle")}</DialogTitle>
-            <DialogDescription>{t("deleteBody", { name: design.name })}</DialogDescription>
+            <DialogTitle>{t("trashTitle")}</DialogTitle>
+            <DialogDescription>{t("trashBody", { name: design.name })}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirm(false)}>
@@ -252,6 +289,9 @@ export function StudioDesignsPage() {
   const onError = useApiErrorToast();
   const [dialog, setDialog] = useState<{ format?: string } | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"recent" | "name">("recent");
+  const [view, setView] = useState<"active" | "trash">("active");
   const createWithAi = useMutation({
     mutationFn: async () => {
       const format = getFormat("post-square")!;
@@ -261,7 +301,14 @@ export function StudioDesignsPage() {
     onSuccess: (design) => router.push(`/studio/${design.id}?panneau=ia&prompt=${encodeURIComponent(aiPrompt.trim())}`),
     onError,
   });
-  const { data: designs, isLoading } = useQuery({ queryKey: qk.studio(pid), queryFn: () => api.studio.list(pid) });
+  const activeQuery = useQuery({ queryKey: qk.studio(pid), queryFn: () => api.studio.list(pid) });
+  const trashQuery = useQuery({ queryKey: qk.studioTrash(pid), queryFn: () => api.studio.list(pid, { trash: true }), enabled: view === "trash" });
+  const designs = view === "trash" ? trashQuery.data : activeQuery.data;
+  const isLoading = view === "trash" ? trashQuery.isLoading : activeQuery.isLoading;
+  const visibleDesigns = (designs ?? [])
+    .filter((design) => design.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .slice()
+    .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) || b.updatedAt.localeCompare(a.updatedAt)));
 
   const features = [
     { icon: LayoutTemplate, key: "templates" },
@@ -334,9 +381,33 @@ export function StudioDesignsPage() {
       )}
 
       <section className="grid gap-3" aria-label={t("mine")}>
-        <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight"><span className="h-5 w-1 rounded-full bg-gradient-to-b from-primary to-amber-500" aria-hidden="true" />{t("mine")}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight"><span className="h-5 w-1 rounded-full bg-gradient-to-b from-primary to-amber-500" aria-hidden="true" />{view === "trash" ? t("trash") : t("mine")}</h2>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} aria-label={t("search")} className="h-9 w-52 pl-8" />
+            </div>
+            <div className="flex rounded-lg bg-muted p-0.5 text-xs" role="radiogroup" aria-label={t("sort")}>
+              {(["recent", "name"] as const).map((value) => (
+                <button key={value} type="button" role="radio" aria-checked={sort === value} onClick={() => setSort(value)} className={cn("rounded-md px-2.5 py-1.5 transition", sort === value ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}>
+                  {t(value === "recent" ? "sortRecent" : "sortName")}
+                </button>
+              ))}
+            </div>
+            <Button variant={view === "trash" ? "default" : "outline"} size="sm" onClick={() => setView(view === "trash" ? "active" : "trash")} aria-pressed={view === "trash"}>
+              <Trash2 /> {t("trash")}
+            </Button>
+          </div>
+        </div>
         {isLoading ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="aspect-[4/3.6] rounded-xl" />)}</div>
+        ) : view === "trash" && !visibleDesigns.length ? (
+          <div className="grid place-items-center gap-2 rounded-2xl border border-dashed p-8 text-center">
+            <Trash2 className="size-8 text-muted-foreground" aria-hidden="true" />
+            <p className="text-sm font-medium">{query ? t("noResults") : t("trashEmpty")}</p>
+            <p className="text-xs text-muted-foreground">{t("trashEmptyBody")}</p>
+          </div>
         ) : !designs?.length ? (
           <div className="grid gap-6 rounded-2xl border border-dashed p-8 md:grid-cols-[1fr_1.2fr] md:items-center">
             <div>
@@ -361,11 +432,15 @@ export function StudioDesignsPage() {
             </ul>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {designs.map((design) => (
-              <DesignCard key={design.id} design={design} canEdit={canEdit} />
-            ))}
-          </div>
+          visibleDesigns.length ? (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {visibleDesigns.map((design) => (
+                <DesignCard key={design.id} design={design} canEdit={canEdit} trash={view === "trash"} />
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">{t("noResults")}</p>
+          )
         )}
       </section>
 

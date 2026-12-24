@@ -43,6 +43,12 @@ function openDownload(url: string) {
   link.remove();
 }
 
+function notesText(doc: DesignDoc, pages: number[]) {
+  return pages
+    .map((i) => `--- ${doc.pages[i]?.name ?? i + 1} ---\n${doc.pages[i]?.notes?.trim() ?? ""}`)
+    .join("\n\n");
+}
+
 /** Page sans son fond (PNG transparent). */
 function withoutBackground(doc: DesignDoc): DesignDoc {
   return { ...doc, pages: doc.pages.map((p) => ({ ...p, background: { type: "none" } })) };
@@ -61,15 +67,30 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [transparent, setTransparent] = useState(false);
   const [quality, setQuality] = useState(90);
   const [cropMarks, setCropMarks] = useState(true);
+  const [includeNotes, setIncludeNotes] = useState(false);
+  const [separateFiles, setSeparateFiles] = useState(false);
+  const [selectedPages, setSelectedPages] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
   if (!doc || !meta) return null;
 
   const server = api.isAvailable("studioExport");
-  const pages = scope === "current" || doc.pages.length === 1 ? [pageIndex] : doc.pages.map((_, i) => i);
+  const visiblePages = doc.pages.map((page, i) => (page.hidden ? -1 : i)).filter((i) => i >= 0);
+  const pages = (selectedPages ?? (scope === "current" || doc.pages.length === 1 ? [pageIndex] : visiblePages)).filter((i) => i >= 0 && i < doc.pages.length);
   const base = slugify(meta.name) || "creation";
   const pixels = (s: number) => `${Math.round(doc.width * s)} × ${Math.round(doc.height * s)} px`;
 
+  const deliver = async (files: ZipEntry[], kind: string) => {
+    if (separateFiles || files.length === 1) {
+      for (const file of files) {
+        downloadBlob(file.data instanceof Blob ? file.data : new Blob([file.data as string], { type: file.path.endsWith(".svg") ? "image/svg+xml" : "text/plain;charset=utf-8" }), file.path);
+      }
+    } else {
+      downloadBlob(await buildZip(files), `${base}-${kind}.zip`);
+    }
+  };
+
   const run = async () => {
+    if (!pages.length) return;
     setBusy(true);
     try {
       if (format === "png" || format === "jpg") {
@@ -82,17 +103,17 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           const blob = await svgToPngBlob(svg, { size: Math.round(Math.max(doc.width, doc.height) * scale), type, quality: quality / 100, background: format === "png" && transparent ? null : undefined });
           files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.${format}`, data: blob });
         }
-        if (files.length === 1) downloadBlob(files[0]!.data as Blob, files[0]!.path);
-        else downloadBlob(await buildZip(files), `${base}-${format}.zip`);
+        if (includeNotes) files.push({ path: `${base}-notes.txt`, data: notesText(doc, pages) });
+        await deliver(files, format);
       } else if (format === "svg" && !server) {
         await ensureFonts(documentFonts(doc));
         const files: ZipEntry[] = [];
         for (const index of pages) files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.svg`, data: await svgToStandalone(renderPage(doc, index, { projectName: brand?.name })) });
-        if (files.length === 1) downloadBlob(new Blob([files[0]!.data as string], { type: "image/svg+xml" }), files[0]!.path);
-        else downloadBlob(await buildZip(files), `${base}-svg.zip`);
+        if (includeNotes) files.push({ path: `${base}-notes.txt`, data: notesText(doc, pages) });
+        await deliver(files, "svg");
       } else {
         await flush();
-        const { jobId } = await api.studio.requestExport(meta.id, { format: format === "pdf" ? "pdf" : "svg", pages: scope === "current" ? [pageIndex] : undefined, cropMarks: format === "pdf" && Boolean(doc.print) && cropMarks }, crypto.randomUUID());
+        const { jobId } = await api.studio.requestExport(meta.id, { format: format === "pdf" ? "pdf" : "svg", pages, cropMarks: format === "pdf" && Boolean(doc.print) && cropMarks, includeNotes, quality }, crypto.randomUUID());
         const job = await waitForJob(jobId);
         if (job.status !== "SUCCEEDED" || !job.result?.downloadUrl) throw new Error(job.error ?? t("failed"));
         openDownload(job.result.downloadUrl);
@@ -138,12 +159,58 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         {doc.pages.length > 1 && (
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-0.5 text-xs" role="radiogroup" aria-label={t("pages")}>
             {(["all", "current"] as const).map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={scope === s} onClick={() => setScope(s)} className={cn("rounded-md py-1.5 transition", scope === s ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}>
-                {s === "all" ? t("allPages", { count: doc.pages.length }) : t("currentPage", { number: pageIndex + 1 })}
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={scope === s}
+                onClick={() => {
+                  setScope(s);
+                  setSelectedPages(s === "all" ? visiblePages : [pageIndex]);
+                }}
+                className={cn("rounded-md py-1.5 transition", scope === s ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}
+              >
+                {s === "all" ? t("allPages", { count: visiblePages.length }) : t("currentPage", { number: pageIndex + 1 })}
               </button>
             ))}
           </div>
         )}
+
+        {doc.pages.length > 1 && (
+          <fieldset className="grid gap-1.5">
+            <legend className="mb-1 text-xs font-semibold">{t("selectPages")}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {doc.pages.map((page, i) => {
+                const checked = pages.includes(i);
+                return (
+                  <label key={page.id} className={cn("flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs transition", checked ? "border-primary bg-primary/5 font-medium text-primary" : "text-muted-foreground hover:bg-muted")}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => setSelectedPages(e.target.checked ? [...pages, i].sort((a, b) => a - b) : pages.filter((value) => value !== i))}
+                      className="accent-emerald-700"
+                    />
+                    {page.name || t("pageNumber", { number: i + 1 })}
+                    {page.hidden && <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-800 dark:bg-amber-950 dark:text-amber-300">{t("hiddenPage")}</span>}
+                  </label>
+                );
+              })}
+            </div>
+            {!pages.length && <p className="text-[11px] text-destructive">{t("noPageSelected")}</p>}
+          </fieldset>
+        )}
+        <div className="grid gap-2">
+          <label className="flex items-center justify-between text-xs">
+            {t("includeNotes")}
+            <Switch checked={includeNotes} onCheckedChange={setIncludeNotes} />
+          </label>
+          {(format === "png" || format === "jpg" || format === "svg") && pages.length > 1 && (
+            <label className="flex items-center justify-between text-xs">
+              {t("separateFiles")}
+              <Switch checked={separateFiles} onCheckedChange={setSeparateFiles} />
+            </label>
+          )}
+        </div>
 
         {(format === "png" || format === "jpg") && (
           <div className="grid gap-3">
@@ -161,7 +228,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 <Switch checked={transparent} onCheckedChange={setTransparent} />
               </label>
             )}
-            {format === "jpg" && <SliderField label={t("quality")} value={quality} min={50} max={100} format={(v) => `${v} %`} onChange={setQuality} />}
+            {format === "jpg" && <SliderField label={t("quality")} value={quality} min={40} max={100} format={(v) => `${v} %`} onChange={setQuality} />}
           </div>
         )}
         {format === "pdf" && doc.print && (
@@ -172,7 +239,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         )}
 
         <DialogFooter>
-          <Button onClick={run} disabled={busy} size="lg">
+          <Button onClick={run} disabled={busy || !pages.length} size="lg">
             {busy ? <Loader2 className="animate-spin" /> : <Download />}
             {busy ? t("working") : t("download")}
           </Button>

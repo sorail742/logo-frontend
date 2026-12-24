@@ -59,8 +59,11 @@ function PublicKitContent() {
   const { token } = useParams<{ token: string }>();
   const [password, setPassword] = useState<string | undefined>();
   const [draft, setDraft] = useState("");
+  // Compteur d'essais dans la clé de cache, jamais le mot de passe lui-même :
+  // il ne doit pas rester lisible dans le cache de requêtes.
+  const [attempt, setAttempt] = useState(0);
   const { data, error, isLoading } = useQuery({
-    queryKey: ["public-kit", token, password],
+    queryKey: ["public-kit", token, attempt],
     queryFn: () => api.brandKits.publicKit(token, password),
     retry: false,
   });
@@ -74,12 +77,16 @@ function PublicKitContent() {
         onSubmit={(event) => {
           event.preventDefault();
           setPassword(draft);
+          setAttempt((n) => n + 1);
+          setDraft("");
         }}
       >
         <Lock className="size-6 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm">{t("password")}</p>
         <Input
           type="password"
+          // Même borne qu'à la création du partage (4 à 100 caractères).
+          maxLength={100}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           aria-label={t("password")}

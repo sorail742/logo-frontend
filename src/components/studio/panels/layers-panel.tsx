@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, EyeOff, Focus, GripVertical, Group, Image as ImageIcon, Lock, LockOpen, Shapes, Sparkles, Stamp, Type } from "lucide-react";
+import { Eye, EyeOff, Focus, GripVertical, Image as ImageIcon, Lock, LockOpen, Shapes, Sparkles, Stamp, Type } from "lucide-react";
 import { mapPage } from "@/lib/studio/doc";
 import type { DesignElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -29,7 +29,7 @@ export function LayersPanel() {
   const label = (el: DesignElement) => el.name || (el.type === "text" ? el.text.split("\n")[0]!.slice(0, 40) || ti("text") : el.role ? tr(el.role) : ti(el.type));
 
   const move = (id: string, beforeId: string) => {
-    if (id === beforeId) return;
+    if (id === beforeId || page.locked) return;
     state.change((d) =>
       mapPage(d, state.pageIndex, (p) => {
         const els = p.elements.filter((el) => el.id !== id);
@@ -39,8 +39,6 @@ export function LayersPanel() {
         els.splice(index + 1, 0, moved);
         return { ...p, elements: els };
       }),
-      "push",
-      "arrange",
     );
   };
 
@@ -83,11 +81,6 @@ export function LayersPanel() {
           >
             <GripVertical className="size-3.5 shrink-0 cursor-grab text-muted-foreground opacity-0 group-hover:opacity-100" aria-hidden="true" />
             <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-            {el.groupId && (
-              <span title={t("group")} className="shrink-0">
-                <Group className="size-3.5 text-primary" aria-hidden="true" />
-              </span>
-            )}
             {renaming === el.id ? (
               <input
                 autoFocus

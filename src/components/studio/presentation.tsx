@@ -10,9 +10,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, NotebookPen, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, MonitorPlay, NotebookPen, Pause, Play, RotateCcw, Timer, X } from "lucide-react";
 import { labelSvg } from "@/lib/render/svg";
 import { renderPage } from "@/lib/studio/render";
+import { ANIMATION_CSS } from "@/lib/studio/wave2";
 import type { DesignDoc } from "@/lib/studio/types";
 import { cn } from "@/lib/utils";
 
@@ -101,8 +102,18 @@ export function PresentationMode({
   const typed = useRef("");
   const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
-  const total = doc.pages.length;
-  const [index, setIndex] = useState(() => Math.min(Math.max(0, start), total - 1));
+  // Pages masquées sautées ; si toutes le sont, la première reste présentable.
+  const indices = useMemo(() => {
+    const visible = doc.pages.map((page, i) => (page.hidden ? -1 : i)).filter((i) => i >= 0);
+    return visible.length ? visible : [0];
+  }, [doc]);
+  const total = indices.length;
+  const [index, setIndex] = useState(() => {
+    const at = indices.indexOf(Math.min(Math.max(0, start), doc.pages.length - 1));
+    return at >= 0 ? at : Math.max(0, indices.findIndex((i) => i > start));
+  });
+  const pageIndex = indices[index] ?? 0;
+  const nextPageIndex = indices[index + 1];
   const [previous, setPrevious] = useState<{ index: number; direction: number } | null>(null);
   const [transition, setTransition] = useState<SlideTransition>(readPreference);
   const [overview, setOverview] = useState(false);
@@ -110,9 +121,13 @@ export function PresentationMode({
   const [controls, setControls] = useState(true);
   const [showNotes, setShowNotes] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
+  const [presenter, setPresenter] = useState(false);
+  const [autoplay, setAutoplay] = useState(false);
+  const [autoplaySeconds, setAutoplaySeconds] = useState(5);
+  const [elapsed, setElapsed] = useState(0);
 
-  const slides = useMemo(() => doc.pages.map((_, i) => fitted(renderPage(doc, i, { projectName }))), [doc, projectName]);
-  const label = (i: number) => doc.pages[i]?.name ?? t("slide", { number: i + 1 });
+  const slides = useMemo(() => indices.map((i) => fitted(renderPage(doc, i, { projectName, animate: true }))), [doc, projectName, indices]);
+  const label = (position: number) => doc.pages[indices[position] ?? 0]?.name ?? t("slide", { number: (indices[position] ?? 0) + 1 });
 
   const go = useCallback(
     (target: number) => {
@@ -125,6 +140,23 @@ export function PresentationMode({
     },
     [index, total],
   );
+
+  // Lecture automatique : avance toutes les N secondes, s'arrête à la dernière page visible.
+  useEffect(() => {
+    if (!autoplay || overview || blank || index >= total - 1) return;
+    const timer = setTimeout(() => {
+      go(index + 1);
+      if (index + 1 >= total - 1) setAutoplay(false);
+    }, autoplaySeconds * 1000);
+    return () => clearTimeout(timer);
+  }, [autoplay, autoplaySeconds, index, total, overview, blank, go]);
+
+  // Minuteur de présentation (vue présentateur).
+  useEffect(() => {
+    const timer = setInterval(() => setElapsed((value) => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const clock = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
 
   // Transition : la nouvelle diapositive entre, l'ancienne sort ; animations du navigateur.
   useLayoutEffect(() => {
@@ -187,7 +219,8 @@ export function PresentationMode({
       }
       if (event.key === "Enter" && typed.current) {
         event.preventDefault();
-        go(Number(typed.current) - 1);
+        const wanted = indices.indexOf(Number(typed.current) - 1);
+        if (wanted >= 0) go(wanted);
         typed.current = "";
         return;
       }
@@ -211,7 +244,7 @@ export function PresentationMode({
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [go, index, total, overview, close, toggleFullscreen]);
+  }, [go, index, total, overview, close, toggleFullscreen, indices]);
 
   /** Clic : tiers gauche = précédente, sinon suivante ; glissement horizontal au toucher. */
   const onPointerDown = (event: ReactPointerEvent) => {
@@ -242,7 +275,8 @@ export function PresentationMode({
   const ratio = doc.width / doc.height;
   const frameStyle = {
     aspectRatio: `${doc.width} / ${doc.height}`,
-    width: `min(100vw, calc(100vh * ${ratio}))`,
+    width: presenter ? `min(calc(100vw - 22rem), calc(100vh * ${ratio}))` : `min(100vw, calc(100vh * ${ratio}))`,
+    marginRight: presenter ? "21rem" : undefined,
   };
   const button =
     "flex size-9 items-center justify-center rounded-full text-white/85 transition hover:bg-white/15 hover:text-white disabled:opacity-30";
@@ -258,6 +292,7 @@ export function PresentationMode({
       onCancel={(event) => event.preventDefault()}
       onPointerMove={wake}
     >
+      <style>{ANIMATION_CSS}</style>
       <div
         className="relative overflow-hidden"
         style={frameStyle}
@@ -359,6 +394,41 @@ export function PresentationMode({
         </button>
         <button
           type="button"
+          className={cn(button, presenter && "bg-white/20 text-white")}
+          onClick={() => setPresenter((value) => !value)}
+          aria-pressed={presenter}
+          aria-label={t("presenterView")}
+          title={t("presenterView")}
+        >
+          <MonitorPlay className="size-4" />
+        </button>
+        <button
+          type="button"
+          className={cn(button, autoplay && "bg-white/20 text-white")}
+          onClick={() => setAutoplay((value) => !value)}
+          aria-pressed={autoplay}
+          aria-label={autoplay ? t("autoplayPause") : t("autoplayPlay")}
+          title={autoplay ? t("autoplayPause") : t("autoplayPlay")}
+        >
+          {autoplay ? <Pause className="size-4" /> : <Play className="size-4" />}
+        </button>
+        <label className="flex items-center gap-1 px-0.5 text-xs text-white/70">
+          <span className="sr-only">{t("autoplayDuration")}</span>
+          <select
+            value={autoplaySeconds}
+            onChange={(e) => setAutoplaySeconds(Number(e.target.value))}
+            className="h-7 rounded-md bg-white/10 px-1.5 text-xs text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            aria-label={t("autoplayDuration")}
+          >
+            {[3, 5, 10, 15, 30].map((seconds) => (
+              <option key={seconds} value={seconds} className="text-black">
+                {seconds}s
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
           className={button}
           onClick={toggleFullscreen}
           aria-label={fullscreen ? t("exitFullscreen") : t("fullscreen")}
@@ -377,12 +447,47 @@ export function PresentationMode({
         </button>
       </div>
 
-      {showNotes && !overview && doc.pages[index]?.notes?.trim() && (
+      {presenter && !overview && (
+        <aside className="absolute top-0 right-0 flex h-full w-[21rem] max-w-[85vw] flex-col gap-3 overflow-y-auto bg-neutral-900 p-4 text-left text-white" aria-label={t("presenterView")}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <MonitorPlay className="size-4 text-amber-400" aria-hidden="true" /> {t("presenterView")}
+            </h2>
+            <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs tabular-nums">
+              <Timer className="size-3.5" aria-hidden="true" /> {clock}
+              <button type="button" onClick={() => setElapsed(0)} aria-label={t("timerReset")} title={t("timerReset")} className="rounded-full p-0.5 hover:bg-white/15">
+                <RotateCcw className="size-3" />
+              </button>
+            </span>
+          </div>
+          <div className="grid gap-1.5">
+            <p className="text-xs font-medium text-white/70">{t("currentSlide")} · {label(index)}</p>
+            <div className="relative overflow-hidden rounded-lg" style={{ aspectRatio: `${doc.width} / ${doc.height}` }}>
+              <Slide svg={slides[index]!} label={label(index)} />
+            </div>
+          </div>
+          <div className="grid gap-1.5">
+            <p className="text-xs font-medium text-white/70">{nextPageIndex === undefined ? t("noNextSlide") : `${t("nextSlide")} · ${label(index + 1)}`}</p>
+            {nextPageIndex !== undefined && (
+              <div className="relative overflow-hidden rounded-lg opacity-90" style={{ aspectRatio: `${doc.width} / ${doc.height}` }}>
+                <Slide svg={slides[index + 1]!} label={label(index + 1)} />
+              </div>
+            )}
+          </div>
+          <div className="grid gap-1.5">
+            <p className="text-xs font-medium text-white/70">{t("notes")}</p>
+            <p className="rounded-lg bg-white/10 px-3 py-2.5 text-sm leading-relaxed whitespace-pre-wrap">{doc.pages[pageIndex]?.notes?.trim() || t("noNotes")}</p>
+          </div>
+          <p className="text-xs text-white/60">{t("counter", { current: index + 1, total })}</p>
+        </aside>
+      )}
+
+      {showNotes && !presenter && !overview && doc.pages[pageIndex]?.notes?.trim() && (
         <aside
           className="absolute bottom-16 left-4 max-w-sm rounded-xl bg-neutral-900/85 px-3.5 py-2.5 text-left text-sm leading-relaxed whitespace-pre-wrap text-white shadow-lg backdrop-blur"
           aria-label={t("notes")}
         >
-          {doc.pages[index]!.notes}
+          {doc.pages[pageIndex]!.notes}
         </aside>
       )}
 
@@ -399,7 +504,7 @@ export function PresentationMode({
         >
           <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {slides.map((svg, i) => (
-              <li key={doc.pages[i]!.id}>
+              <li key={doc.pages[indices[i]!]!.id}>
                 <button
                   type="button"
                   aria-current={i === index ? "true" : undefined}
@@ -419,7 +524,7 @@ export function PresentationMode({
                     <Slide svg={svg} label={label(i)} />
                   </span>
                   <span className="truncate">
-                    {i + 1}. {label(i)}
+                    {(indices[i] ?? i) + 1}. {label(i)}
                   </span>
                 </button>
               </li>

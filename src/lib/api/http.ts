@@ -34,6 +34,12 @@ const normalizeTotpCode = (value: string | undefined): string | undefined => {
   return code === "" ? undefined : code;
 };
 
+/** Valeur d'énumération de requête canonique, même règle que le serveur (trim, minuscules, vide = absent). */
+const normalizeQueryValue = (value: string | undefined): string | undefined => {
+  const normalized = value?.trim().toLowerCase();
+  return normalized ? normalized : undefined;
+};
+
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1").replace(/\/$/, "");
 
 /** Modules servis par l'API ; la phase 6 du planning (paiements) n'est pas encore livrée. */
@@ -73,7 +79,8 @@ let refreshing: Promise<Session | null> | null = null;
 async function refreshSession(): Promise<Session | null> {
   refreshing ??= (async () => {
     try {
-      const response = await fetch(`${BASE_URL}/auth/refresh`, { method: "POST", credentials: "include" });
+      // Réponses API (jetons, liens signés) : jamais stockées dans le cache du navigateur.
+      const response = await fetch(`${BASE_URL}/auth/refresh`, { method: "POST", credentials: "include", cache: "no-store" });
       if (!response.ok) return null;
       const session = (await response.json()) as Session;
       tokenStore.set(session.accessToken);
@@ -91,7 +98,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const headers: Record<string, string> = { Accept: "application/json", ...options.headers };
   const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
   if (options.body !== undefined && !isForm) headers["Content-Type"] = "application/json";
-  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+  // Clé canonique comme côté serveur : bords trimés, espaces seuls = absente.
+  const idempotencyKey = options.idempotencyKey?.trim();
+  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const token = tokenStore.get();
   if (token && options.auth !== false) headers.Authorization = `Bearer ${token}`;
 
@@ -101,6 +110,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       method: options.method ?? "GET",
       headers,
       credentials: "include",
+      cache: "no-store",
       body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       // L'API gratuite s'endort entre deux visites : laisser le temps du réveil,
       // mais ne jamais laisser l'écran tourner sans fin.
@@ -204,6 +214,9 @@ const cleanPalette = (palette?: string[]) =>
 
 /** Énumération Studio collée (« WAX », « Flyer-A5 ») : minuscules comme côté serveur. */
 const cleanEnum = (value: string) => value.trim().toLowerCase();
+/** Ordre d’élément textile : entier 0–99 comme côté serveur, sinon position dans la liste. */
+const cleanZIndex = (value: number | undefined, index: number) =>
+  value !== undefined && Number.isInteger(value) && value >= 0 && value <= 99 ? value : index;
 const cleanOptionalEnum = (value?: string) => {
   const normalized = value?.trim().toLowerCase();
   return normalized ? normalized : undefined;
@@ -227,10 +240,30 @@ const cleanOptionalLanguage = (value?: string) => {
 const cleanStyles = <T extends string>(values: T[]) =>
   [...new Set(values.map((v) => v.trim().toUpperCase()).filter(Boolean))] as T[];
 
+/** Identifiant collé (espaces aux bords, majuscules) : forme canonique minuscule, comme côté serveur. */
+const cleanUuid = (value: string) => value.trim().toLowerCase();
+const cleanOptionalUuid = (value?: string | null) => {
+  if (value === null) return null;
+  const normalized = value?.trim().toLowerCase();
+  return normalized ? normalized : undefined;
+};
+
+/** Épingle de commentaire : pageId trimé (casse conservée) comme côté serveur. */
+const cleanCommentAnchor = <T extends { pageId: string }>(anchor?: T) =>
+  anchor ? { ...anchor, pageId: anchor.pageId.trim() } : undefined;
+
 const cleanTemplate = (tpl: ApparelTemplate): ApparelTemplate => ({
   ...tpl,
   name: cleanLabel(tpl.name),
-  sizes: tpl.sizes.map((size) => ({ ...size, label: cleanLabel(size.label) })),
+  // Ordre de taille : entier 0–49 comme côté serveur, sinon position dans la liste.
+  sizes: tpl.sizes.map((size, i) => ({
+    ...size,
+    label: cleanLabel(size.label),
+    sortOrder:
+      size.sortOrder !== undefined && Number.isInteger(size.sortOrder) && size.sortOrder >= 0 && size.sortOrder <= 49
+        ? size.sortOrder
+        : i,
+  })),
   zones: tpl.zones.map((zone) => ({ ...zone, label: cleanLabel(zone.label) })),
 });
 
@@ -251,6 +284,7 @@ function subscribeSse(path: string, onEvent: (event: JobEvent) => void) {
       const response = await fetch(`${BASE_URL}${path}`, {
         headers: { Accept: "text/event-stream", Authorization: `Bearer ${tokenStore.get() ?? ""}` },
         credentials: "include",
+        cache: "no-store",
         signal: controller.signal,
       });
       if (!response.body) return;
@@ -349,7 +383,7 @@ export const httpClient: ApiClient = {
     invite: (wid, input) => post(`/workspaces/${wid}/invitations`, { ...input, email: input.email?.trim().toLowerCase() || undefined, role: cleanUpperEnum(input.role) }),
     updateMember: (wid, uid, role) => patch(`/workspaces/${wid}/members/${uid}`, { role: cleanUpperEnum(role) }),
     removeMember: (wid, uid) => del(`/workspaces/${wid}/members/${uid}`),
-    acceptInvitation: (token) => post(`/invitations/${token}/accept`),
+    acceptInvitation: (token) => post(`/invitations/${encodeURIComponent(token.trim())}/accept`),
   },
 
   projects: {
@@ -372,12 +406,12 @@ export const httpClient: ApiClient = {
   },
 
   names: {
-    generate: (pid, input, key) => post(`/projects/${pid}/names/generate`, input, key),
-    list: (pid) => get(`/projects/${pid}/names`),
+    generate: (pid, input, key) => post(`/projects/${pid}/names/generate`, { ...input, referenceNameId: cleanOptionalUuid(input.referenceNameId) }, key),
+    list: (pid, options) => get(`/projects/${pid}/names${options?.favorites || options?.rejected ? `?${[options.favorites ? "favorites=true" : "", options.rejected ? "rejected=true" : ""].filter(Boolean).join("&")}` : ""}`),
     update: (nid, body) => patch(`/names/${nid}`, body),
     check: async (nid) => (await post<{ checks: Awaited<ReturnType<ApiClient["names"]["check"]>> }>(`/names/${nid}/checks`)).checks,
     vote: (nid, value) => post(`/names/${nid}/votes`, { value }),
-    choose: (pid, nameId) => post(`/projects/${pid}/chosen-name`, { nameId }),
+    choose: (pid, nameId) => post(`/projects/${pid}/chosen-name`, { nameId: cleanUuid(nameId) }),
     // Type d'entité canonique comme côté serveur (trim + majuscules).
     tryPublic: (input) => publicPost("/public/names/try", { ...input, entityType: input.entityType.trim().toUpperCase() as typeof input.entityType }),
   },
@@ -391,9 +425,10 @@ export const httpClient: ApiClient = {
         style: input.style.trim().toUpperCase() as typeof input.style,
         engine: input.engine.trim().toUpperCase() as typeof input.engine,
         palette: cleanPalette(input.palette),
+        referenceLogoId: cleanOptionalUuid(input.referenceLogoId),
       }, key),
     importLogo: (pid, input) => post(`/projects/${pid}/logos/import`, { ...input, palette: cleanPalette(input.palette) }),
-    list: (pid) => get(`/projects/${pid}/logos`),
+    list: (pid, options) => get(`/projects/${pid}/logos${options?.favorites ? "?favorites=true" : ""}`),
     get: (lid) => get(`/logos/${lid}`),
     update: (lid, body) => patch(`/logos/${lid}`, body),
     versions: (lid) => get(`/logos/${lid}/versions`),
@@ -437,19 +472,31 @@ export const httpClient: ApiClient = {
     restore: (kid) => post(`/brand-kits/${kid}/restore`),
     generateGuide: (kid, key) => post(`/brand-kits/${kid}/guide`, {}, key),
     generateZip: (kid) => post(`/brand-kits/${kid}/zip`),
-    share: (kid, input) => post(`/brand-kits/${kid}/share`, { ...input, password: input.password?.trim() || undefined, expiresAt: input.expiresAt?.trim() || null }),
+    share: (kid, input) =>
+      post(`/brand-kits/${kid}/share`, {
+        ...input,
+        // Révocation : champs ignorés côté serveur, ne pas les envoyer.
+        password: input.enabled ? input.password?.trim() || undefined : undefined,
+        expiresAt: input.enabled ? input.expiresAt?.trim() || null : null,
+      }),
     // Mot de passe en en-tête : il n'apparaît ni dans l'URL ni dans les journaux.
     publicKit: (token, password) =>
-      request(`/public/kits/${encodeURIComponent(token)}`, { auth: false, headers: password?.trim() ? { "X-Kit-Password": password.trim() } : {} }),
+      request(`/public/kits/${encodeURIComponent(token.trim())}`, { auth: false, headers: password?.trim() ? { "X-Kit-Password": password.trim() } : {} }),
   },
 
   studio: {
-    list: (pid) => get(`/projects/${pid}/studio-designs`),
+    list: (pid, options) => get(`/projects/${pid}/studio-designs${options?.trash ? "?trash=true" : ""}`),
     create: (pid, input) => post(`/projects/${pid}/studio-designs`, { ...input, format: cleanEnum(input.format) }),
     get: (sdid) => get(`/studio-designs/${sdid}`),
     save: (sdid, patch) => put(`/studio-designs/${sdid}`, patch),
     duplicate: (sdid) => post(`/studio-designs/${sdid}/duplicate`),
     remove: (sdid) => del(`/studio-designs/${sdid}`),
+    undelete: (sdid) => post(`/studio-designs/${sdid}/undelete`),
+    setFavorite: (sdid, isFavorite) => patch(`/studio-designs/${sdid}/favorite`, { isFavorite }),
+    versions: (sdid) => get(`/studio-designs/${sdid}/versions`),
+    restoreVersion: (sdid, vid) => post(`/studio-designs/${sdid}/versions/${vid}/restore`),
+    duplicateVersion: (sdid, vid) => post(`/studio-designs/${sdid}/versions/${vid}/duplicate`),
+    translate: (pid, input) => post(`/projects/${pid}/studio-translate`, { texts: input.texts.map((text) => text.trim()), target: cleanOptionalLanguage(input.target) }),
     requestExport: (sdid, input, key) => post(`/studio-designs/${sdid}/export`, { ...input, format: cleanEnum(input.format) }, key),
     generateImages: (pid, input, key) => post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key),
     cutout: (pid, input, key) => post(`/projects/${pid}/studio-cutout`, input, key),
@@ -463,27 +510,27 @@ export const httpClient: ApiClient = {
       return { ...data, presets: data.presets.map((preset) => ({ ...preset, name: cleanLabel(preset.name) })) };
     },
     list: (pid) => get(`/projects/${pid}/apparel-designs`),
-    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, { ...input, technique: cleanUpperEnum(input.technique), garmentColor: cleanHex(input.garmentColor) }),
+    create: (pid, input) => post(`/projects/${pid}/apparel-designs`, { ...input, templateId: cleanUuid(input.templateId), rulePresetId: cleanOptionalUuid(input.rulePresetId), technique: cleanUpperEnum(input.technique), garmentColor: cleanHex(input.garmentColor) }),
     get: (did) => get(`/apparel-designs/${did}`),
-    update: (did, input) => patch(`/apparel-designs/${did}`, { ...input, technique: cleanOptionalUpperEnum(input.technique), garmentColor: input.garmentColor ? cleanHex(input.garmentColor) : undefined }),
+    update: (did, input) => patch(`/apparel-designs/${did}`, { ...input, rulePresetId: cleanOptionalUuid(input.rulePresetId), technique: cleanOptionalUpperEnum(input.technique), garmentColor: input.garmentColor ? cleanHex(input.garmentColor) : undefined }),
     remove: (did) => del(`/apparel-designs/${did}`),
     // Champs attendus seulement : les identifiants locaux de l'éditeur sont remplacés par l'API.
     saveElements: (did, elements) =>
       put(`/apparel-designs/${did}/elements`, {
-        elements: elements.map(({ zoneKey, kind, content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex }) => ({ zoneKey: cleanEnum(zoneKey), kind: cleanUpperEnum(kind), content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex })),
+        elements: elements.map(({ zoneKey, kind, content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex }, i) => ({ zoneKey: cleanEnum(zoneKey), kind: cleanUpperEnum(kind), content, widthMm, heightMm, offsetXMm, offsetYMm, rotationDeg, zIndex: cleanZIndex(zIndex, i) })),
       }),
-    check: (did, input) => post(`/apparel-designs/${did}/check`, input ?? {}),
+    check: (did, input) => post(`/apparel-designs/${did}/check`, { printShopId: cleanOptionalUuid(input?.printShopId) }),
     importRoster: (did, csv, name) => post(`/apparel-designs/${did}/roster/import`, { csv, name }),
     proof: (did) => post(`/apparel-designs/${did}/proof`, {}),
     revokeProof: (did) => post(`/apparel-designs/${did}/proof`, { revoke: true }),
-    publicProof: (token) => request(`/public/proofs/${encodeURIComponent(token)}`, { auth: false }),
-    approveProof: (token, approverName) => request(`/public/proofs/${encodeURIComponent(token)}/approve`, { method: "POST", body: { approverName }, auth: false }),
+    publicProof: (token) => request(`/public/proofs/${encodeURIComponent(token.trim())}`, { auth: false }),
+    approveProof: (token, approverName) => request(`/public/proofs/${encodeURIComponent(token.trim())}/approve`, { method: "POST", body: { approverName }, auth: false }),
   },
 
   websites: {
     get: async (pid) => (await get<{ website: Website | null }>(`/projects/${pid}/website`)).website,
     create: (pid) => post(`/projects/${pid}/website`),
-    update: (webid, input) => patch(`/websites/${webid}`, input.slug === undefined ? input : { ...input, slug: normalizeSiteSlug(input.slug) }),
+    update: (webid, input) => patch(`/websites/${webid}`, { ...input, ...(input.slug === undefined ? {} : { slug: normalizeSiteSlug(input.slug) }), ...(input.logoId === undefined ? {} : { logoId: cleanOptionalUuid(input.logoId) }) }),
     brand: (webid) => get(`/websites/${webid}/brand`),
     publish: (webid) => post(`/websites/${webid}/publish`),
     unpublish: (webid) => post(`/websites/${webid}/unpublish`),
@@ -508,10 +555,18 @@ export const httpClient: ApiClient = {
     cancel: (jid) => post(`/jobs/${jid}/cancel`),
     recentImages: (pid, limit, sort, style, q, favorite, aspect, provider, period, withPalette, cost, withTitle, palette, withoutFavorite, withoutTitle, withoutPalette, withStyle, withoutStyle, multipleImages, singleImage, allFavorites, allTitled, partiallyFavorites, partiallyTitled, nonSquare, nonPortrait, nonLandscape, richPalette, simplePalette, detailedPrompt, concisePrompt, withoutPrompt, withPrompt, withAspect, withoutAspect, withDimensions, withoutDimensions, withDuration, withoutDuration, withProvider, withoutProvider, withSize, withoutSize, withFinishedAt, withoutFinishedAt, withStartedAt, withoutStartedAt, withCreatedAt, withoutCreatedAt, withCost, withoutCost, incoherentDates, coherentDates, withMimeType) => {
       const params = new URLSearchParams();
+      sort = normalizeQueryValue(sort) as typeof sort;
+      style = normalizeQueryValue(style);
+      aspect = normalizeQueryValue(aspect);
+      provider = normalizeQueryValue(provider);
+      period = normalizeQueryValue(period);
+      cost = normalizeQueryValue(cost);
+      q = q?.replace(/\s+/g, " ").trim() || undefined;
+      palette = palette?.map((color) => color.trim().toLowerCase()).filter(Boolean);
       if (limit) params.set("limit", String(limit));
       if (sort && sort !== "recent") params.set("sort", sort);
       if (style && style !== "all") params.set("style", style);
-      if (q?.trim()) params.set("q", q.trim());
+      if (q) params.set("q", q);
       if (favorite) params.set("favorite", "true");
       if (aspect && aspect !== "all") params.set("aspect", aspect);
       if (provider && provider !== "all") params.set("provider", provider);
@@ -581,8 +636,8 @@ export const httpClient: ApiClient = {
   },
 
   comments: {
-    list: (pid, filter) => get(`/projects/${pid}/comments${filter ? `?targetType=${cleanUpperEnum(filter.targetType)}&targetId=${filter.targetId}` : ""}`),
-    create: (pid, input) => post(`/projects/${pid}/comments`, { ...input, targetType: cleanUpperEnum(input.targetType) }),
+    list: (pid, filter) => get(`/projects/${pid}/comments${filter ? `?targetType=${cleanUpperEnum(filter.targetType)}&targetId=${cleanUuid(filter.targetId)}` : ""}`),
+    create: (pid, input) => post(`/projects/${pid}/comments`, { ...input, targetType: cleanUpperEnum(input.targetType), targetId: cleanUuid(input.targetId), anchor: cleanCommentAnchor(input.anchor), parentId: cleanOptionalUuid(input.parentId) }),
     resolve: (cid, resolved) => patch(`/comments/${cid}`, { resolved }),
     remove: (cid) => del(`/comments/${cid}`),
   },
@@ -610,7 +665,7 @@ export const httpClient: ApiClient = {
     capabilities: () => get("/library/capabilities"),
     photos: ({ q, page, orientation, locale }) =>
       get(
-        `/library/photos${qs({ q: cleanOptionalLabel(q), page, orientation: cleanOptionalEnum(orientation), locale: cleanOptionalEnum(locale) })}`,
+        `/library/photos${qs({ q: cleanOptionalLabel(q), page, orientation: cleanOptionalEnum(orientation), locale: cleanOptionalLanguage(locale) })}`,
       ),
     photoFile: (id) => request<Blob>(`/library/photos/${encodeURIComponent(id)}/file`, { blob: true, headers: { Accept: "image/*" } }),
   },
@@ -619,8 +674,8 @@ export const httpClient: ApiClient = {
     stats: () => get("/admin/stats"),
     users: (q) => items(`/admin/users${qs({ q })}`),
     updateUser: (uid, { suspended, reset2fa }) => patch(`/admin/users/${uid}`, { suspended, resetTwoFactor: reset2fa }),
-    adjustCredits: (input) => post("/admin/credits/adjust", input),
-    requestCredits: (input) => post("/admin/credits/requests", input),
+    adjustCredits: (input) => post("/admin/credits/adjust", { ...input, workspaceId: cleanUuid(input.workspaceId) }),
+    requestCredits: (input) => post("/admin/credits/requests", { ...input, workspaceId: cleanUuid(input.workspaceId) }),
     creditRequests: (status) => get(`/admin/credits/requests${qs({ status: cleanOptionalUpperEnum(status) })}`),
     decideCreditRequest: (id, approve, note) => patch(`/admin/credits/requests/${id}`, { approve, note }),
     payments: none,

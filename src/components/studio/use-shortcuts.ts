@@ -10,9 +10,14 @@ function typing(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 }
 
-export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void; onPresent(): void }) {
+export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void; onPresent(): void; onFind?: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f" && handlers.onFind && !(event.target instanceof Element && event.target.closest("[role=dialog]"))) {
+        event.preventDefault();
+        handlers.onFind();
+        return;
+      }
       // Saisie dans un champ, ou focus dans une fenêtre ou un menu ouvert : pas de raccourci.
       if (typing(event.target) || (event.target instanceof Element && event.target.closest("[role=dialog], [role=menu], [role=listbox]"))) return;
       const state = useStudio.getState();
@@ -35,18 +40,13 @@ export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void;
       if (mod && key === "y") return run(() => state.redo());
       if (mod && key === "a") return run(() => state.select(page.elements.filter((el) => !el.locked && !el.hidden).map((el) => el.id)));
       if (mod && key === "d") return run(() => state.duplicateSelected());
-      if (mod && key === "g" && state.selection.length) {
-        handled();
-        if (event.shiftKey) state.ungroupSelected();
-        else state.groupSelected();
-        return;
-      }
       if (mod && key === "c" && state.selection.length) return run(() => state.copy());
       if (mod && key === "x" && state.selection.length) return run(() => {
         state.copy();
         state.removeSelected();
       });
       if (mod && key === "v" && state.clipboard.length) return run(() => state.paste());
+      if (mod && key === "f" && handlers.onFind) return run(() => handlers.onFind!());
       if (mod && key === "e") return run(() => handlers.onExport());
       if (mod && key === "enter") return run(() => handlers.onPresent());
       if (mod && (key === "=" || key === "+")) return run(() => state.zoomAt(state.zoom * 1.25));
@@ -98,7 +98,6 @@ export function useStudioShortcuts(handlers: { onExport(): void; onHelp(): void;
         state.change(
           (d) => mapPage(d, state.pageIndex, (p) => ({ ...p, elements: p.elements.map((el) => (ids.has(el.id) && !el.locked ? { ...el, x: el.x + dx, y: el.y + dy } : el)) })),
           { merge: "nudge" },
-          "move",
         );
       }
     };

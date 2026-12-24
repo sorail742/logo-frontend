@@ -2,6 +2,7 @@ import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@/lib/render/photo";
 import { escapeXml } from "@/lib/render/svg";
 import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
+import { validElementLink } from "./types";
 import type {
   DesignDoc,
   DesignElement,
@@ -28,6 +29,8 @@ export interface RenderOptions {
   projectName?: string;
   /** Date du rendu pour {{date}} (défaut : aujourd'hui). */
   date?: Date;
+  /** Joue les animations d'éléments (présentation seulement, jamais à l'export). */
+  animate?: boolean;
 }
 
 // ─── Peintures, contours, ombres ───
@@ -269,7 +272,8 @@ function renderImage(el: ImageElement, pid: string, defs: string[]) {
   if (filter) defs.push(filter);
   const box = `x="${n(image.x)}" y="${n(image.y)}" width="${n(image.width)}" height="${n(image.height)}"`;
   const filterAttr = filter ? ` filter="url(#${pid}-img)"` : "";
-  let body = `<image href="${escapeXml(el.src)}" ${box} preserveAspectRatio="none"${filterAttr}/>`;
+  const alt = el.alt?.trim() ? ` role="img" aria-label="${escapeXml(el.alt.trim().slice(0, 300))}"` : "";
+  let body = `<image href="${escapeXml(el.src)}" ${box} preserveAspectRatio="none"${filterAttr}${alt}/>`;
   const vignette = el.adjust?.vignette ?? 0;
   if (vignette) {
     defs.push(vignetteGradient(`${pid}-vig`, vignette, region));
@@ -350,7 +354,7 @@ export function svgId(id: string) {
   return `s${id.replace(/[^\w-]/g, "")}`;
 }
 
-export function renderElement(el: DesignElement, ctx: DynamicTextContext = {}) {
+export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean } = {}) {
   if (el.hidden) return "";
   const pid = svgId(el.id);
   const defs: string[] = [];
@@ -379,9 +383,19 @@ export function renderElement(el: DesignElement, ctx: DynamicTextContext = {}) {
     outer.push(`filter="url(#${pid}-sh)"`);
   }
   if (el.opacity < 1) outer.push(`opacity="${n(el.opacity)}"`);
-  if (el.blend && el.blend !== "normal") outer.push(`style="mix-blend-mode:${el.blend}"`);
+  const styles: string[] = [];
+  if (el.blend && el.blend !== "normal") styles.push(`mix-blend-mode:${el.blend}`);
+  if (ctx.animate && el.animation) {
+    const duration = Math.min(10000, Math.max(100, el.animation.durationMs ?? 900));
+    const loop = el.animation.kind === "pulse" || el.animation.kind === "float" || el.animation.kind === "spin";
+    outer.push(`class="marka-anim marka-anim-${el.animation.kind}"`);
+    styles.push(`animation-duration:${duration}ms${loop ? ";animation-iteration-count:infinite;animation-direction:alternate" : ""}`);
+  }
+  if (styles.length) outer.push(`style="${styles.join(";")}"`);
   const defsMarkup = defs.length ? `<defs>${defs.join("")}</defs>` : "";
-  return `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${body}</g></g>`;
+  const group = `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${body}</g></g>`;
+  const link = el.link ? validElementLink(el.link) : null;
+  return link ? `<a href="${escapeXml(link)}" target="_blank" rel="noopener noreferrer">${group}</a>` : group;
 }
 
 export function renderBackground(page: DesignPage, doc: Pick<DesignDoc, "width" | "height">, bleed = 0) {
@@ -414,6 +428,7 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
         pages: doc.pages.length,
         projectName: options.projectName,
         date: options.date,
+        animate: options.animate,
       }),
     )
     .join("");

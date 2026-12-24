@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Check, CloudOff, Copy, Download, FolderOpen, Keyboard, Link2, Loader2, MessageSquare, MessageSquarePlus, Play, Redo2, Share2, SlidersHorizontal, Sparkles, Undo2, Wand2 } from "lucide-react";
+import { ArrowLeft, Check, CloudOff, Copy, Download, Eye, FolderOpen, History, Keyboard, Languages, LayoutGrid, Link2, Loader2, LockOpen, MessageSquare, MessageSquarePlus, Play, Redo2, Search, Share2, SlidersHorizontal, Sparkles, Undo2, Wand2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,8 @@ import { ResizeDialog } from "./resize-dialog";
 import { SidePanel, type PanelId } from "./side-panel";
 import { useStudioShortcuts } from "./use-shortcuts";
 import { VariationsDialog } from "./variations-dialog";
+import { FindReplaceDialog, PagesGridDialog, ShareDialog, TranslateDialog, VersionsDialog } from "./wave2-dialogs";
+import { mapPage } from "@/lib/studio/doc";
 
 // Éditeur plein écran du Studio : chargement de la création et de l'identité du projet,
 // sauvegarde automatique (document et aperçu), import de photos (bouton, dépôt, collage).
@@ -86,6 +88,8 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const revision = useStudio((s) => s.revision);
   const canUndo = useStudio((s) => s.past.length > 0);
   const commentMode = useStudio((s) => s.commentMode);
+  const pageIndex = useStudio((s) => s.pageIndex);
+  const currentPage = doc?.pages[pageIndex];
   const canRedo = useStudio((s) => s.future.length > 0);
 
   // Petits écrans : le panneau d'outils s'ouvre en surimpression, fermé au départ.
@@ -94,7 +98,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     return typeof window !== "undefined" && window.innerWidth < 768 ? null : "templates";
   });
   const [propertiesOpen, setPropertiesOpen] = useState(false);
-  const [dialog, setDialog] = useState<"export" | "resize" | "variations" | "help" | null>(null);
+  const [dialog, setDialog] = useState<"export" | "resize" | "variations" | "help" | "versions" | "find" | "translate" | "pages" | "share" | null>(null);
   /** Diapositive de départ du mode présentation (null : fermé). */
   const [presenting, setPresenting] = useState<number | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
@@ -222,7 +226,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     fileInput.current?.click();
   }, []);
 
-  const handlers = useMemo(() => ({ onExport: () => setDialog("export"), onHelp: () => setDialog("help"), onPresent: () => setPresenting(useStudio.getState().pageIndex) }), []);
+  const handlers = useMemo(() => ({ onExport: () => setDialog("export"), onHelp: () => setDialog("help"), onPresent: () => setPresenting(useStudio.getState().pageIndex), onFind: () => setDialog("find") }), []);
   useStudioShortcuts(handlers);
 
   const context = useMemo<StudioContextValue>(
@@ -325,6 +329,24 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
                 <Download />
                 {t("editor.export")}
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setDialog("versions")}>
+                <History />
+                {t("wave2.file.versions")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog("find")}>
+                <Search />
+                {t("wave2.file.find")} (Ctrl+F)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog("translate")} disabled={!canEdit}>
+                <Languages />
+                {t("wave2.file.translate")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setDialog("pages")}>
+                <LayoutGrid />
+                {t("wave2.file.pages")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setPresenting(useStudio.getState().pageIndex)}>
                 <Play />
                 {presentLabel}
@@ -388,6 +410,10 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
                 <span className="max-md:hidden">{t("editor.share")}</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setDialog("share")}>
+                  <Share2 />
+                  {t("wave2.file.shareWhatsappQr")}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void copyLink()}>
                   <Link2 />
                   {t("editor.copyLink")}
@@ -418,6 +444,29 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
         <div className="flex min-h-0 flex-1">
           {canEdit ? <SidePanel panel={panel} onPanel={setPanel} /> : <SidePanel panel={panel} onPanel={setPanel} only={["comments"]} />}
           <main className="flex min-w-0 flex-1 flex-col">
+            {(currentPage?.locked || currentPage?.hidden) && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200" role="status">
+                <span className="font-medium">{currentPage.locked ? t("wave2.pageLocked") : t("wave2.pageHidden")}</span>
+                {currentPage.locked && canEdit && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => useStudio.getState().change((d) => mapPage(d, pageIndex, (page) => ({ ...page, locked: false })))}
+                  >
+                    <LockOpen /> {t("wave2.pagesGrid.unlock")}
+                  </Button>
+                )}
+                {currentPage.hidden && canEdit && (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => useStudio.getState().change((d) => mapPage(d, pageIndex, (page) => ({ ...page, hidden: false })))}
+                  >
+                    <Eye /> {t("wave2.pagesGrid.show")}
+                  </Button>
+                )}
+              </div>
+            )}
             <StudioCanvas onDropFiles={(files, at, frame) => void importImages(files, at, frame)} onRequestImage={(frameId) => pickImages(frameId)} />
             <PageStrip />
           </main>
@@ -445,6 +494,11 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
         <ExportDialog open={dialog === "export"} onOpenChange={(open) => setDialog(open ? "export" : null)} />
         <ResizeDialog open={dialog === "resize"} onOpenChange={(open) => setDialog(open ? "resize" : null)} />
         <VariationsDialog open={dialog === "variations"} onOpenChange={(open) => setDialog(open ? "variations" : null)} />
+        <VersionsDialog open={dialog === "versions"} onOpenChange={(open) => setDialog(open ? "versions" : null)} />
+        <FindReplaceDialog open={dialog === "find"} onOpenChange={(open) => setDialog(open ? "find" : null)} />
+        <TranslateDialog open={dialog === "translate"} onOpenChange={(open) => setDialog(open ? "translate" : null)} />
+        <PagesGridDialog open={dialog === "pages"} onOpenChange={(open) => setDialog(open ? "pages" : null)} />
+        <ShareDialog open={dialog === "share"} onOpenChange={(open) => setDialog(open ? "share" : null)} />
         <OpenLinkedThread />
         <OpenPresentation onOpen={() => setPresenting(0)} />
         {presenting !== null && <PresentationMode doc={doc} start={presenting} projectName={brand?.name} onClose={() => setPresenting(null)} />}

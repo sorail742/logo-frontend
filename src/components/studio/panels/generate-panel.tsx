@@ -102,7 +102,8 @@ export function GeneratePanel() {
       if (assetId) {
         blob = await api.jobs.imageContent(projectId, assetId);
       } else {
-        const response = await fetch(image!);
+        // URL signée privée : jamais stockée dans le cache du navigateur.
+        const response = await fetch(image!, { cache: "no-store" });
         if (!response.ok) throw new Error(t("placeFailed"));
         blob = await response.blob();
       }
@@ -127,9 +128,16 @@ export function GeneratePanel() {
       const result = results[index]!;
       // Même règle que la pose automatique : octets via l'API authentifiée
       // quand on a l'assetId, URL signée seulement en repli.
-      const blob = result.assetId
-        ? await api.jobs.imageContent(projectId, result.assetId)
-        : await (await fetch(result.url)).blob();
+      let blob: Blob;
+      if (result.assetId) {
+        blob = await api.jobs.imageContent(projectId, result.assetId);
+      } else {
+        // Repli URL signée privée : pas de cache, et un échec (lien expiré)
+        // est dit en clair au lieu de poser une page d'erreur comme image.
+        const response = await fetch(result.url, { cache: "no-store" });
+        if (!response.ok) throw new Error(t("placeFailed"));
+        blob = await response.blob();
+      }
       const prepared = await prepareImage(blob);
       if (background) placeAsBackground(prepared);
       else placeImages([prepared]);

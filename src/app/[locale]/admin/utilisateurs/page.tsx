@@ -134,12 +134,12 @@ export default function AdminUsersPage() {
                 <Input id="adj-ws" value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)} placeholder="w_demo" />
               </Field>
               <Field label={t("delta")} htmlFor="adj-delta">
-                <Input id="adj-delta" type="number" value={delta} onChange={(e) => setDelta(e.target.value)} />
+                <Input id="adj-delta" type="number" step={1} value={delta} onChange={(e) => setDelta(e.target.value)} />
               </Field>
               <Field label={t("reason")} htmlFor="adj-reason">
                 <Input id="adj-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
               </Field>
-              <Button type="submit" disabled={!workspaceId.trim() || !Number(delta) || reason.trim().replace(/\s+/g, " ").length < 5 || adjust.isPending}>
+              <Button type="submit" disabled={!workspaceId.trim() || !Number.isInteger(Number(delta)) || Number(delta) === 0 || Math.abs(Number(delta)) > 2_147_483_647 || reason.trim().replace(/\s+/g, " ").length < 5 || reason.trim().replace(/\s+/g, " ").length > 500 || adjust.isPending}>
                 {canAdjust ? t("adjust") : t("request")}
               </Button>
             </form>
