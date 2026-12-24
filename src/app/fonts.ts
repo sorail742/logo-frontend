@@ -1,9 +1,10 @@
 import localFont from "next/font/local";
 
-// Polices auto-hébergées (sous-ensemble latin, licence OFL) dans src/fonts :
-// le build ne télécharge rien depuis Google Fonts. Seule la police de l'interface est préchargée ;
-// les polices des logos ne sont chargées par le navigateur que si un logo les utilise.
-// Pour les régénérer : python scripts/fetch-fonts.py
+// Familles historiques auto-hébergées (sous-ensemble latin, licence OFL) dans src/fonts.
+// Les 37 familles du lot 2026-12-24 viennent des paquets npm @fontsource (voir
+// library-fonts.css) : aucun nouveau binaire n'est versionné dans le dépôt.
+// Seule la police de l'interface est préchargée ; les autres ne sont chargées par le
+// navigateur que si un design ou un aperçu les utilise.
 
 const geist = localFont({
   src: [
@@ -406,5 +407,4 @@ const kaushanScript = localFont({
   display: "swap",
   preload: false,
 });
-
 export const fontVariables = [geist, geistMono, montserrat, poppins, spaceGrotesk, nunito, raleway, oswald, bebasNeue, playfair, lora, merriweather, greatVibes, dancingScript, allura, satisfy, sacramento, inter, dmSans, workSans, rubik, manrope, outfit, plusJakartaSans, archivo, josefinSans, quicksand, comfortaa, ubuntu, barlowCondensed, anton, archivoBlack, righteous, abrilFatface, syne, unbounded, bricolageGrotesque, teko, alfaSlabOne, lobster, dmSerifDisplay, fraunces, cormorantGaramond, libreBaskerville, robotoSlab, pacifico, caveat, permanentMarker, kaushanScript].map((font) => font.variable).join(" ");

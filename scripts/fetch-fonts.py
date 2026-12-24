@@ -1,5 +1,7 @@
-# Télécharge une fois les polices (sous-ensemble latin) dans src/fonts et génère src/app/fonts.ts
-# pour next/font/local : le build ne dépend plus du réseau.
+# Familles historiques seulement : télécharge une fois les polices (sous-ensemble latin)
+# dans src/fonts et génère src/app/fonts.ts pour next/font/local.
+# Les 37 familles du lot 2026-12-24 ne passent PAS par ce script : paquets npm
+# @fontsource déclarés en dépendances, importés dans src/app/library-fonts.css.
 import os, re, sys, urllib.request
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

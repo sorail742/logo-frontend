@@ -167,6 +167,14 @@ const cleanWorkspace = (raw: unknown): Workspace | null => {
     role: cleanOneOf(ws.role, ["OWNER", "EDITOR", "VIEWER"] as const, "VIEWER"),
     planCode: cleanOneOf(ws.planCode, ["FREE", "PACK", "ASSOCIATION", "PRO", "AGENCY"] as const, "FREE"),
     viewerDownloads: ws.viewerDownloads === true,
+    memberCount:
+      Number.isSafeInteger(ws.memberCount) && (ws.memberCount as number) >= 0 && (ws.memberCount as number) <= 100_000
+        ? (ws.memberCount as number)
+        : undefined,
+    maxMembers:
+      Number.isSafeInteger(ws.maxMembers) && (ws.maxMembers as number) > 0 && (ws.maxMembers as number) <= 10_000
+        ? (ws.maxMembers as number)
+        : null,
   };
 };
 
@@ -183,6 +191,7 @@ const cleanMember = (raw: unknown): Member | null => {
     userId: member.userId,
     fullName: typeof member.fullName === "string" ? member.fullName.slice(0, 120) : "",
     email: cleanNullableText(member.email, 254),
+    avatarUrl: cleanHttpsUrl(member.avatarUrl),
     role: cleanOneOf(member.role, ["OWNER", "EDITOR", "VIEWER"] as const, "VIEWER"),
     joinedAt: cleanText(member.joinedAt, 40),
   };

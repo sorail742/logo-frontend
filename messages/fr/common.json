@@ -121,7 +121,9 @@
     "sans": "Sans empattement",
     "serif": "Avec empattement",
     "display": "Affichage",
-    "script": "Manuscrite"
+    "script": "Manuscrite",
+    "condensed": "Condensée",
+    "mono": "Monospace"
   },
   "aiReal": "Généré par IA",
   "aiDemo": "Démonstration",

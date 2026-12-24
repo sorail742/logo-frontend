@@ -430,3 +430,25 @@
   .marka-profile-cta:hover, .marka-profile-cta:focus-visible { transform: none; }
 }
 @media (hover: none) { .marka-profile-cta:hover:not(:disabled) { transform: none; box-shadow: none; } }
+
+/* Espace vivant : cycle animation (Active Theory / Lusion / Rive adaptés, rien copié).
+   But : l'équipe se présente en cascade, les places se déploient en jauge, les
+   invitations montrent leur temps restant. Fond propre, repos toujours visible. */
+@keyframes marka-team-in { from { opacity: 0; transform: translateY(24px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-team-in { animation: marka-team-in .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+@keyframes marka-team-avatar { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-team-avatar { display: inline-flex; animation: marka-team-avatar .55s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: var(--d, 0ms); transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.marka-team-avatar:hover { transform: translateY(-5px); }
+@keyframes marka-team-row { from { opacity: 0; transform: translateX(-16px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+.marka-team-row { animation: marka-team-row .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+@keyframes marka-team-gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.marka-team-gauge { transform-origin: left; animation: marka-team-gauge .9s cubic-bezier(.22,1,.36,1) .2s backwards; }
+.marka-team-cta { transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
+.marka-team-cta:hover:not(:disabled), .marka-team-cta:focus-visible:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px -14px color-mix(in oklch, var(--primary) 65%, transparent), 0 8px 20px -10px color-mix(in oklch, var(--brand-accent) 70%, transparent); }
+.marka-team-cta:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .marka-team-in, .marka-team-avatar, .marka-team-row, .marka-team-gauge { animation: none; opacity: 1; transform: none; }
+  .marka-team-avatar, .marka-team-cta { transition: none; }
+  .marka-team-avatar:hover, .marka-team-cta:hover:not(:disabled) { transform: none; }
+}
+@media (hover: none) { .marka-team-avatar:hover, .marka-team-cta:hover:not(:disabled) { transform: none; box-shadow: none; } }
