@@ -252,8 +252,32 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "No notifications.",
-    "markRead": "Mark as read"
+    "kicker": "Your Marka activity",
+    "subtitle": "Invitations, comments, exports and payments for your brand, all in one place.",
+    "unread": "{count, plural, =0 {All caught up} one {# unread notification} other {# unread notifications}}",
+    "markAllRead": "Mark all as read",
+    "allRead": "Everything is marked as read.",
+    "empty": "No notifications yet.",
+    "emptyBody": "When your team comments, when an export is ready or when a payment arrives, you will see it here first.",
+    "emptyAction": "Create with AI",
+    "markRead": "Mark as read",
+    "open": "Open",
+    "fresh": "New",
+    "today": "Today",
+    "week": "This week",
+    "older": "Earlier",
+    "loading": "Loading your notifications…",
+    "errorTitle": "Your notifications could not be loaded.",
+    "errorBody": "Check your connection and try again. Nothing is lost.",
+    "retry": "Try again",
+    "types": {
+      "INVITATION": "Invitation",
+      "COMMENT": "Comment",
+      "EXPORT_READY": "Export ready",
+      "LOW_CREDITS": "Credits",
+      "PAYMENT": "Payment",
+      "SITE_MESSAGE": "Website message"
+    }
   },
   "comments": {
     "title": "Comments",

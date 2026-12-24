@@ -2823,6 +2823,18 @@ export const mockClient: ApiClient = {
       if (notification) notification.readAt = now();
       save();
     },
+    async markAllRead() {
+      const user = currentUser();
+      let updated = 0;
+      for (const notification of db().notifications) {
+        if (notification.userId === user.id && !notification.readAt) {
+          notification.readAt = now();
+          updated += 1;
+        }
+      }
+      save();
+      return { updated };
+    },
   },
 
   billing: {

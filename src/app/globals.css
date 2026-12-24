@@ -348,3 +348,27 @@
   .marka-auth-point:hover { transform: none; }
   .marka-auth-card button[type="submit"]:hover:not(:disabled) { transform: none; box-shadow: none; }
 }
+
+/* Invitation vivante : cycle animation (Active Theory / Lusion / Rive adaptés, rien copié).
+   But : l'équipe accueille en respiration lente, le médaillon invite, le bouton répond. */
+@keyframes marka-invit-breathe { from { transform: scale(1.03) translateY(0); } to { transform: scale(1.1) translateY(-2%); } }
+.marka-invit-photo { animation: marka-invit-breathe 24s ease-in-out infinite alternate; will-change: transform; }
+@keyframes marka-invit-scene-in { from { opacity: 0; transform: translateY(26px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-invit-scene { animation: marka-invit-scene-in .6s cubic-bezier(.22,1,.36,1) backwards; }
+@keyframes marka-invit-medal { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+.marka-invit-medal { animation: marka-invit-medal 3.6s ease-in-out infinite; }
+@keyframes marka-invit-spin { to { transform: rotate(360deg); } }
+.marka-invit-spin { animation: marka-invit-spin .9s linear infinite; }
+.marka-invit-cta { position: relative; overflow: hidden; transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
+.marka-invit-cta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.4) 50%, transparent 68%); transform: translateX(-130%); transition: transform .55s cubic-bezier(.22,1,.36,1); pointer-events: none; }
+.marka-invit-cta:hover:not(:disabled), .marka-invit-cta:focus-visible:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px -14px color-mix(in oklch, var(--primary) 65%, transparent), 0 8px 20px -10px color-mix(in oklch, var(--brand-accent) 70%, transparent); }
+.marka-invit-cta:hover:not(:disabled)::after, .marka-invit-cta:focus-visible:not(:disabled)::after { transform: translateX(130%); }
+.marka-invit-cta:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .marka-invit-photo, .marka-invit-scene, .marka-invit-medal, .marka-invit-spin { animation: none; opacity: 1; transform: none; }
+  .marka-invit-cta, .marka-invit-cta::after { transition: none; }
+  .marka-invit-cta:hover, .marka-invit-cta:focus-visible { transform: none; }
+}
+@media (hover: none) {
+  .marka-invit-cta:hover:not(:disabled) { transform: none; box-shadow: none; }
+}

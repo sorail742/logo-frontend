@@ -498,5 +498,182 @@
     ],
     "alt": "Smiling creator in a green blazer holding her laptop, illustration photo",
     "caption": "Illustration photo"
+  },
+  "templates": {
+    "hubTitle": "Templates and formats to create in Guinea | Marka",
+    "hubDescription": "Logo, flyer, WhatsApp story, post, menu, business card, CV and presentation: start from a template in your brand, in French first, made for Guinea.",
+    "kicker": "Marka templates",
+    "title": "What will you create today?",
+    "subtitle": "Pick a format, start from a template in your colours, then share on WhatsApp or print. No design experience needed.",
+    "start": "Start my project",
+    "demo": "Demo example",
+    "galleryTitle": "Templates that take on your brand",
+    "galleryText": "Every template receives your logo, colours and fonts. The examples below are demonstrations, not clients.",
+    "stepsTitle": "From idea to sharing, in three steps",
+    "steps": [
+      {
+        "title": "Pick the format",
+        "text": "Story, flyer, menu or CV: dimensions are already right, for WhatsApp and for print."
+      },
+      {
+        "title": "Make it your brand",
+        "text": "Your logo, colours and words land in the template. Marka AI can draft a first version."
+      },
+      {
+        "title": "Share or print",
+        "text": "WhatsApp-ready export, built-in sales QR, or a print file with bleed."
+      }
+    ],
+    "faqTitle": "Frequently asked questions",
+    "faqs": [
+      {
+        "q": "Do I need design skills?",
+        "a": "No. Start from a template, change words and photos, Marka keeps balance and readability."
+      },
+      {
+        "q": "Are templates free?",
+        "a": "You can start for free. Plans and daily quotas are detailed on the Pricing page, in Guinean francs."
+      },
+      {
+        "q": "Can I use my existing logo?",
+        "a": "Yes, import it into your brand kit: templates reuse it automatically, never distorted."
+      }
+    ],
+    "ctaTitle": "Your next design starts here",
+    "ctaText": "Create your workspace, set your brand once, then roll out every format.",
+    "ctaButton": "Start my project",
+    "seeFormat": "See the format",
+    "sizeLabel": "Format",
+    "backHub": "All templates",
+    "formats": {
+      "logo": {
+        "name": "Logo",
+        "slug": "logo",
+        "size": "1200 × 800 px",
+        "title": "Create your logo in Guinea",
+        "subtitle": "A clean logo, readable small, used everywhere: shop, flyer, social media and documents.",
+        "seoTitle": "Create a logo in Guinea | Marka",
+        "samples": [
+          "Baobab Vert",
+          "Kora Pay",
+          "Djoliba Studio",
+          "Sahel Lab"
+        ],
+        "faqQ": "What if I have no name yet?",
+        "faqA": "Start with the free name generator, then create the logo right after, in the same project."
+      },
+      "flyer": {
+        "name": "Flyer",
+        "slug": "flyer",
+        "size": "A5 · 148 × 210 mm",
+        "title": "Create your flyer in Guinea",
+        "subtitle": "A clear poster readable from afar, with your real details and a WhatsApp QR to sell.",
+        "seoTitle": "Create a flyer in Guinea | Marka",
+        "samples": [
+          "Shop opening",
+          "Saturday training",
+          "Market promo",
+          "Concert in Conakry"
+        ],
+        "faqQ": "Is the flyer print ready?",
+        "faqA": "Yes, bleed and safe margins are checked before export, and mobile readability is measured for WhatsApp."
+      },
+      "story": {
+        "name": "WhatsApp story",
+        "slug": "story-whatsapp",
+        "size": "1080 × 1920 px",
+        "title": "Create your WhatsApp story",
+        "subtitle": "The vertical format of your statuses, readable on a small phone, ready to post in one tap.",
+        "seoTitle": "WhatsApp story in Guinea | Marka",
+        "samples": [
+          "New arrivals",
+          "Menu of the day",
+          "Weekend promo",
+          "Thank you clients"
+        ],
+        "faqQ": "Why this vertical format?",
+        "faqA": "It is the full screen of WhatsApp statuses: your message fills the screen, no lost borders."
+      },
+      "post": {
+        "name": "Post",
+        "slug": "publication",
+        "size": "1080 × 1080 px",
+        "title": "Create your social post",
+        "subtitle": "The square that works everywhere: Facebook, Instagram and WhatsApp, in your brand in minutes.",
+        "seoTitle": "Social media post in Guinea | Marka",
+        "samples": [
+          "New collection",
+          "Client story",
+          "Weekend hours",
+          "Offer of the moment"
+        ],
+        "faqQ": "Can I turn it into a story later?",
+        "faqA": "Yes, resizing adapts your post into a story, flyer or card without redoing everything."
+      },
+      "menu": {
+        "name": "Menu",
+        "slug": "menu",
+        "size": "A4 · 210 × 297 mm",
+        "title": "Create your restaurant menu",
+        "subtitle": "Readable dishes, clear prices, your identity on every page, from counter to QR code.",
+        "seoTitle": "Restaurant menu in Guinea | Marka",
+        "samples": [
+          "Lunch menu",
+          "Grills and juices",
+          "Breakfast",
+          "Local dishes"
+        ],
+        "faqQ": "Can I change prices easily?",
+        "faqA": "Yes, every price stays editable text. Marka never changes a price for you."
+      },
+      "card": {
+        "name": "Business card",
+        "slug": "carte-de-visite",
+        "size": "85 × 55 mm",
+        "title": "Create your business card",
+        "subtitle": "Small card, strong impression: name, trade and WhatsApp readable at a glance.",
+        "seoTitle": "Business card in Guinea | Marka",
+        "samples": [
+          "Aïcha · Hairdressing",
+          "Mamadou · Delivery",
+          "Fatou · Catering",
+          "Ibrahima · Photo"
+        ],
+        "faqQ": "Does a QR code fit on the card?",
+        "faqA": "Yes, a discreet WhatsApp QR can open your conversation straight from the printed card."
+      },
+      "cv": {
+        "name": "CV",
+        "slug": "cv",
+        "size": "A4 · 210 × 297 mm",
+        "title": "Create your CV in Guinea",
+        "subtitle": "A clean, structured CV that highlights your path without fighting the layout.",
+        "seoTitle": "Create a CV in Guinea | Marka",
+        "samples": [
+          "Sales CV",
+          "Accountant CV",
+          "Developer CV",
+          "Teacher CV"
+        ],
+        "faqQ": "Can I translate my CV?",
+        "faqA": "Yes, French English translation is included, dates and numbers stay unchanged."
+      },
+      "presentation": {
+        "name": "Presentation",
+        "slug": "presentation",
+        "size": "1920 × 1080 px",
+        "title": "Create your presentation",
+        "subtitle": "Slides in your brand, notes and timer to rehearse, presenter view on the day.",
+        "seoTitle": "Presentation in Guinea | Marka",
+        "samples": [
+          "Project pitch",
+          "Activity report",
+          "Team training",
+          "Association review"
+        ],
+        "faqQ": "Can I present from my phone?",
+        "faqA": "Yes, presentation runs full screen, with your notes and timer in view."
+      }
+    }
   }
 }
