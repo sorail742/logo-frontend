@@ -132,7 +132,24 @@
     },
     "existingName": "Your name",
     "create": "Create project",
-    "created": "Project created"
+    "created": "Project created",
+    "kicker": "Your brand starts here",
+    "stepType": "Choose your world",
+    "stepTitle": "Give it a working title",
+    "stepTitleBody": "You can change it anytime. With no title, we keep the chosen type.",
+    "stepPath": "Choose your starting point",
+    "preview": "Your project preview",
+    "previewEmpty": "Your brand",
+    "nextStep": "Next step",
+    "nextSteps": {
+      "full": "The brief, to describe your organisation",
+      "hasName": "The logo, with your name already chosen",
+      "hasLogo": "Importing your logo and its colours",
+      "emailOnly": "Your email signature, straight away"
+    },
+    "ready": "Ready to create",
+    "nameHint": "At least two letters to keep this name.",
+    "titleCount": "{count} of 120 characters"
   },
   "overview": {
     "title": "Progress",

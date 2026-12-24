@@ -2,7 +2,7 @@ import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@/lib/render/photo";
 import { escapeXml } from "@/lib/render/svg";
 import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
-import { validElementLink } from "./types";
+import { listMarkerGlyph, validElementLink } from "./types";
 import type {
   DesignDoc,
   DesignElement,
@@ -198,7 +198,8 @@ function renderText(el: TextElement, pid: string, defs: string[], ctx: DynamicTe
   const fill = paintValue(el.fill, `${pid}-f`, defs);
   // Police par variable CSS (style) : résolue en nom réel et intégrée à l'export.
   const stroke = el.stroke && el.stroke.width > 0 ? `${strokeAttrs(el.stroke, 2)} paint-order="stroke"` : "";
-  const attrs = `style="font-family:${cssFontFamily(el.fontId)}" font-size="${n(size)}" font-weight="${el.fontWeight}"${spacing ? ` letter-spacing="${n(spacing)}"` : ""} fill="${fill}"${stroke} xml:space="preserve"`;
+  const attrsFor = (paint: string) =>
+    `style="font-family:${cssFontFamily(el.fontId)}" font-size="${n(size)}" font-weight="${el.fontWeight}"${spacing ? ` letter-spacing="${n(spacing)}"` : ""} fill="${paint}"${stroke} xml:space="preserve"`;
   const { box, baseline } = lineMetrics(el);
   const parts: string[] = [];
 
@@ -207,24 +208,56 @@ function renderText(el: TextElement, pid: string, defs: string[], ctx: DynamicTe
     parts.push(`<rect x="${n(-pad)}" y="${n(-pad)}" width="${n(el.width + pad * 2)}" height="${n(el.height + pad * 2)}" rx="${n(el.highlight.radius)}" fill="${el.highlight.color}"/>`);
   }
 
-  if (el.curve) {
-    const { bend, radius, sagitta } = curveGeometry(el);
-    const line = textLines(el, ctx).join(" ");
-    const y = bend > 0 ? baseline + sagitta : baseline;
-    const sweep = bend > 0 ? 1 : 0;
-    defs.push(`<path id="${pid}-arc" d="M0 ${n(y)}A${n(radius)} ${n(radius)} 0 0 ${sweep} ${n(el.width)} ${n(y)}"/>`);
-    parts.push(`<text ${attrs} text-anchor="middle"><textPath href="#${pid}-arc" startOffset="50%">${escapeXml(line)}</textPath></text>`);
-    return parts.join("");
-  }
+  const lines = textLines(el, ctx).map((line, i) =>
+    el.listMarker && line.trim() ? `${listMarkerGlyph(el.listMarker, i)}  ${line}` : line,
+  );
+  // Ancrage vertical : le bloc de lignes se cale en haut, au centre ou en bas de la boîte.
+  const contentHeight = el.curve ? box + curveGeometry(el).sagitta : lines.length * box;
+  const slack = Math.max(0, el.height - contentHeight);
+  const dy = el.verticalAlign === "middle" ? slack / 2 : el.verticalAlign === "bottom" ? slack : 0;
 
-  // L'espacement des lettres s'ajoute aussi après le dernier caractère : compensé pour centrer.
-  const x = el.align === "center" ? el.width / 2 + spacing / 2 : el.align === "right" ? el.width + spacing : 0;
-  const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
-  const tspans = textLines(el, ctx)
-    .map((line, i) => `<tspan x="${n(x)}" y="${n(i * box + baseline)}">${escapeXml(line) || " "}</tspan>`)
-    .join("");
-  parts.push(`<text ${attrs} text-anchor="${anchor}">${tspans}</text>`);
-  return parts.join("");
+  const body = (paint: string) => {
+    if (el.curve) {
+      const { bend, radius, sagitta } = curveGeometry(el);
+      const line = lines.join(" ");
+      const y = bend > 0 ? baseline + sagitta : baseline;
+      const sweep = bend > 0 ? 1 : 0;
+      return `<path id="${pid}-arc" d="M0 ${n(y)}A${n(radius)} ${n(radius)} 0 0 ${sweep} ${n(el.width)} ${n(y)}" fill="none"/><text ${attrsFor(paint)} text-anchor="middle"><textPath href="#${pid}-arc" startOffset="50%">${escapeXml(line)}</textPath></text>`;
+    }
+    // L'espacement des lettres s'ajoute aussi après le dernier caractère : compensé pour centrer.
+    const x = el.align === "center" ? el.width / 2 + spacing / 2 : el.align === "right" ? el.width + spacing : 0;
+    const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
+    const tspans = lines
+      .map((line, i) => `<tspan x="${n(x)}" y="${n(i * box + baseline)}">${escapeXml(line) || " "}</tspan>`)
+      .join("");
+    return `<text ${attrsFor(paint)} text-anchor="${anchor}">${tspans}</text>`;
+  };
+
+  // Effets écho / néon / levé : copies colorées derrière le texte principal,
+  // mêmes règles que le rendu serveur (design.ts) pour un export identique.
+  const fx = el.effect;
+  if (fx && fx.opacity > 0) {
+    const layers: { dx: number; dy: number; opacity: number; blur: number }[] =
+      fx.kind === "echo"
+        ? [3, 2, 1].map((step) => ({ dx: fx.offset * step, dy: fx.offset * step, opacity: fx.opacity * (0.35 + step * 0.2), blur: fx.blur }))
+        : fx.kind === "neon"
+          ? [
+              { dx: 0, dy: 0, opacity: fx.opacity, blur: Math.max(fx.blur, size * 0.12) },
+              { dx: 0, dy: 0, opacity: fx.opacity * 0.8, blur: Math.max(fx.blur / 2, size * 0.05) },
+            ]
+          : [{ dx: 0, dy: fx.offset, opacity: fx.opacity, blur: fx.blur }];
+    layers.forEach((layer, i) => {
+      let filter = "";
+      if (layer.blur > 0) {
+        defs.push(`<filter id="${pid}-fx${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${n(layer.blur / 2)}"/></filter>`);
+        filter = ` filter="url(#${pid}-fx${i})"`;
+      }
+      parts.push(`<g transform="translate(${n(layer.dx)} ${n(layer.dy)})" opacity="${n(Math.min(1, layer.opacity))}"${filter}>${body(fx.color)}</g>`);
+    });
+  }
+  parts.push(body(fill));
+  const inner = parts.join("");
+  return dy ? `<g transform="translate(0 ${n(dy)})">${inner}</g>` : inner;
 }
 
 // ─── Images et SVG ───

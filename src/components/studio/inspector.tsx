@@ -45,7 +45,7 @@ import { aabb, union } from "@/lib/studio/geometry";
 import { relayout } from "@/lib/studio/text";
 import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
-import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ShapeElement, type SvgElement, type TextElement } from "@/lib/studio/types";
+import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement } from "@/lib/studio/types";
 import { ANIMATION_CSS, asBackground, copyStyle } from "@/lib/studio/wave2";
 import { toast } from "sonner";
 import { randomInt } from "@/lib/random";
@@ -272,6 +272,9 @@ export function Inspector() {
               <NumberField label="Y" value={shadow.y} onChange={(v) => update((el) => ({ ...el, shadow: el.shadow && { ...el.shadow, y: v } }), "shadow")} />
               <NumberField label={t("blur")} value={shadow.blur} min={0} onChange={(v) => update((el) => ({ ...el, shadow: el.shadow && { ...el.shadow, blur: v } }), "shadow")} />
             </div>
+            <SliderField label={t("shadowDirection")} value={Math.round(((Math.atan2(shadow.y, shadow.x) * 180) / Math.PI + 360) % 360)} min={0} max={360} format={(v) => `${v}°`} onChange={(deg) => update((el) => { if (!el.shadow) return el; const dist = Math.hypot(el.shadow.x, el.shadow.y) || 8; const rad = (deg * Math.PI) / 180; return { ...el, shadow: { ...el.shadow, x: Math.round(Math.cos(rad) * dist * 10) / 10, y: Math.round(Math.sin(rad) * dist * 10) / 10 } }; }, "shadow-dir")} />
+            <SliderField label={t("shadowDistance")} value={Math.round(Math.hypot(shadow.x, shadow.y))} min={0} max={200} onChange={(dist) => update((el) => { if (!el.shadow) return el; const cur = Math.hypot(el.shadow.x, el.shadow.y); const rad = cur ? Math.atan2(el.shadow.y, el.shadow.x) : Math.PI / 4; return { ...el, shadow: { ...el.shadow, x: Math.round(Math.cos(rad) * dist * 10) / 10, y: Math.round(Math.sin(rad) * dist * 10) / 10 } }; }, "shadow-dist")} />
+            <SliderField label={t("blur")} value={Math.round(shadow.blur)} min={0} max={200} onChange={(v) => update((el) => ({ ...el, shadow: el.shadow && { ...el.shadow, blur: v } }), "shadow")} />
             <ColorPicker value={shadow.color} onChange={(color) => update((el) => ({ ...el, shadow: el.shadow && { ...el.shadow, color } }), "shadow-color")} label={t("shadowColor")} {...colorProps} />
             <SliderField label={t("shadowOpacity")} value={Math.round(shadow.opacity * 100)} min={0} max={100} format={(v) => `${v} %`} onChange={(v) => update((el) => ({ ...el, shadow: el.shadow && { ...el.shadow, opacity: v / 100 } }), "shadow")} />
           </>
@@ -488,8 +491,60 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
         <Row label={t("fill")}>
           <PaintPicker value={el.fill} onChange={(fill) => update((e) => (e.type === "text" ? { ...e, fill } : e), "text-fill")} label={t("fill")} {...colorProps} />
         </Row>
+        <SliderField label={t("letterSpacing")} value={Math.round(el.letterSpacing * 100)} min={-20} max={100} format={(v) => `${v} %`} onChange={(v) => text((x) => ({ ...x, letterSpacing: v / 100 }), "letter-spacing")} />
+        <SliderField label={t("lineHeight")} value={Math.round(el.lineHeight * 100)} min={60} max={300} format={(v) => `${(v / 100).toFixed(2)}`} onChange={(v) => text((x) => ({ ...x, lineHeight: v / 100 }), "line-height")} />
+        <Row label={t("verticalAlign")}>
+          <ToggleButtons
+            label={t("verticalAlign")}
+            value={el.verticalAlign ?? "top"}
+            onChange={(verticalAlign) => update((e) => (e.type === "text" ? { ...e, verticalAlign } : e))}
+            options={[
+              { value: "top", label: t("vertical.top"), icon: <AlignStartVertical /> },
+              { value: "middle", label: t("vertical.middle"), icon: <AlignCenterVertical /> },
+              { value: "bottom", label: t("vertical.bottom"), icon: <AlignEndVertical /> },
+            ]}
+          />
+        </Row>
+        <Row label={t("listMarker")}>
+          <NativeSelect value={el.listMarker ?? ""} onChange={(e) => text((x) => ({ ...x, listMarker: (e.target.value || null) as ListMarker | null }))} aria-label={t("listMarker")}>
+            <option value="">{t("markers.none")}</option>
+            {LIST_MARKERS.map((marker) => (
+              <option key={marker} value={marker}>
+                {t(`markers.${marker}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </Row>
       </Section>
-      <Section title={t("textEffects")} defaultOpen={Boolean(el.stroke || el.curve || el.highlight)}>
+      <Section title={t("textEffects")} defaultOpen={Boolean(el.stroke || el.curve || el.highlight || el.effect)}>
+        <Row label={t("effectKind")}>
+          <NativeSelect
+            value={el.effect?.kind ?? ""}
+            onChange={(e) =>
+              update((x) =>
+                x.type === "text"
+                  ? { ...x, effect: e.target.value ? { kind: e.target.value as TextEffectKind, color: x.effect?.color ?? colorProps.brandColors[1] ?? "#f59e0b", offset: x.effect?.offset ?? Math.max(2, x.fontSize * 0.06), blur: x.effect?.blur ?? (e.target.value === "neon" ? x.fontSize * 0.18 : 0), opacity: x.effect?.opacity ?? 0.85 } : null }
+                  : x,
+              )
+            }
+            aria-label={t("effectKind")}
+          >
+            <option value="">{t("effectsKind.none")}</option>
+            <option value="echo">{t("effectsKind.echo")}</option>
+            <option value="neon">{t("effectsKind.neon")}</option>
+            <option value="lift">{t("effectsKind.lift")}</option>
+          </NativeSelect>
+        </Row>
+        {el.effect && (
+          <>
+            <Row label={t("effectColor")}>
+              <ColorPicker value={el.effect.color} onChange={(color) => update((e) => (e.type === "text" && e.effect ? { ...e, effect: { ...e.effect, color } } : e), "text-effect-color")} label={t("effectColor")} {...colorProps} />
+            </Row>
+            <SliderField label={t("effectOffset")} value={Math.round(el.effect.offset)} min={0} max={200} onChange={(v) => update((e) => (e.type === "text" && e.effect ? { ...e, effect: { ...e.effect, offset: v } } : e), "text-effect")} />
+            <SliderField label={t("blur")} value={Math.round(el.effect.blur)} min={0} max={200} onChange={(v) => update((e) => (e.type === "text" && e.effect ? { ...e, effect: { ...e.effect, blur: v } } : e), "text-effect")} />
+            <SliderField label={t("shadowOpacity")} value={Math.round(el.effect.opacity * 100)} min={0} max={100} format={(v) => `${v} %`} onChange={(v) => update((e) => (e.type === "text" && e.effect ? { ...e, effect: { ...e.effect, opacity: v / 100 } } : e), "text-effect")} />
+          </>
+        )}
         <Row label={t("outline")}>
           <div className="flex items-center gap-2">
             <Switch

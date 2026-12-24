@@ -222,7 +222,35 @@
     "tipSpace": "Espace + glisser déplace la vue ; Ctrl + molette zoome.",
     "tipDouble": "Double-cliquez sur un texte pour l'écrire, sur une photo pour la cadrer.",
     "reframe": "Cadrer",
-    "reframeHint": "Déplacer la photo dans son cadre"
+    "reframeHint": "Déplacer la photo dans son cadre",
+    "shadowDirection": "Direction de l'ombre",
+    "shadowDistance": "Distance de l'ombre",
+    "verticalAlign": "Ancrage vertical",
+    "vertical": {
+      "top": "Haut",
+      "middle": "Centre",
+      "bottom": "Bas"
+    },
+    "listMarker": "Liste à marqueurs",
+    "markers": {
+      "none": "Aucun marqueur",
+      "bullet": "• Puce",
+      "dash": "– Tiret",
+      "check": "✓ Coche",
+      "star": "★ Étoile",
+      "heart": "♥ Cœur",
+      "arrow": "→ Flèche",
+      "number": "1. Numéros"
+    },
+    "effectKind": "Effet",
+    "effectsKind": {
+      "none": "Aucun effet",
+      "echo": "Écho",
+      "neon": "Néon",
+      "lift": "Levé"
+    },
+    "effectColor": "Couleur de l'effet",
+    "effectOffset": "Décalage de l'effet"
   },
   "templates": {
     "intro": "Des compositions à vos couleurs, avec votre logo et vos polices, adaptées au format de cette création.",
@@ -448,7 +476,9 @@
       "neon": "Néon",
       "arc": "Texte en arc",
       "script": "Élégance",
-      "label": "Étiquette"
+      "label": "Étiquette",
+      "echo": "Écho",
+      "lift": "Levé"
     },
     "styleNames": {
       "outline": "Contour",
@@ -458,7 +488,9 @@
       "neon": "Néon",
       "arc": "En arc",
       "script": "Manuscrit",
-      "label": "Étiquette"
+      "label": "Étiquette",
+      "echo": "Écho",
+      "lift": "Levé"
     },
     "magicTitle": "Écriture magique",
     "magicPlaceholder": "Collez ou écrivez votre texte, ou sélectionnez un texte sur la page…",
@@ -490,7 +522,33 @@
       "project": "{{projet}}"
     },
     "combos": "Combinaisons titre + sous-titre",
-    "combosHelp": "Un titre et son sous-titre assortis, posés ensemble."
+    "combosHelp": "Un titre et son sous-titre assortis, posés ensemble.",
+    "comboExamples": [
+      {
+        "title": "Saveurs de Conakry",
+        "subtitle": "Le goût de la maison, chaque jour"
+      },
+      {
+        "title": "Nimba Mode",
+        "subtitle": "Nouvelle collection, pièces limitées"
+      },
+      {
+        "title": "Fouta Café",
+        "subtitle": "Torréfié ici, servi avec le sourire"
+      },
+      {
+        "title": "GRANDE OUVERTURE",
+        "subtitle": "Samedi dès 9 h, venez nombreux"
+      },
+      {
+        "title": "Atelier Kaloum",
+        "subtitle": "Couture sur mesure en une semaine"
+      },
+      {
+        "title": "Marché du matin",
+        "subtitle": "Frais du jour, prix doux"
+      }
+    ]
   },
   "brand": {
     "none": "L'identité du projet se charge…",

@@ -77,7 +77,7 @@ export function TextPanel() {
     },
     {
       id: "highlight",
-      make: () => makeText(t("styles.highlight"), body, pageUnit() * 0.045, { fontWeight: 700, fill: solid(ink), highlight: { color: secondary, padding: pageUnit() * 0.012, radius: pageUnit() * 0.008 }, role: "subtitle" }),
+      make: () => makeText(t("styles.highlight"), body, pageUnit() * 0.045, { fontWeight: 700, fill: solid(ink), highlight: { color: mix(secondary, "#ffffff", 0.55), padding: pageUnit() * 0.012, radius: pageUnit() * 0.008 }, role: "subtitle" }),
     },
     {
       id: "retro",
@@ -85,7 +85,15 @@ export function TextPanel() {
     },
     {
       id: "neon",
-      make: () => makeText(t("styles.neon"), { fontId: "righteous", fontWeight: 400 }, pageUnit() * 0.1, { fill: solid(mix(secondary, "#ffffff", 0.6)), shadow: { x: 0, y: 0, blur: pageUnit() * 0.03, color: secondary, opacity: 1 }, role: "title" }),
+      make: () => makeText(t("styles.neon"), { fontId: "righteous", fontWeight: 400 }, pageUnit() * 0.1, { fill: solid(mix(secondary, "#ffffff", 0.75)), effect: { kind: "neon", color: secondary, offset: 0, blur: pageUnit() * 0.025, opacity: 0.95 }, role: "title" }),
+    },
+    {
+      id: "echo",
+      make: () => makeText(t("styles.echo"), heading, pageUnit() * 0.1, { fill: solid(ink), effect: { kind: "echo", color: secondary, offset: pageUnit() * 0.008, blur: 0, opacity: 0.9 }, role: "title" }),
+    },
+    {
+      id: "lift",
+      make: () => makeText(t("styles.lift"), heading, pageUnit() * 0.1, { fill: solid(primary), effect: { kind: "lift", color: mix(ink, "#ffffff", 0.55), offset: pageUnit() * 0.012, blur: pageUnit() * 0.004, opacity: 0.9 }, role: "title" }),
     },
     {
       id: "arc",
@@ -113,9 +121,9 @@ export function TextPanel() {
     addCentered([top, bottom]);
   };
 
-  const addCombo = async ([h, b]: (typeof FONT_PAIRINGS)[number]) => {
-    const title = await makeText(t("samples.comboTitle"), h, Math.round(pageUnit() * 0.09), { role: "title", fill: solid(ink) });
-    const subtitle = await makeText(t("samples.comboSubtitle"), b, Math.round(pageUnit() * 0.04), { role: "subtitle", fill: solid(primary), fontWeight: 600 });
+  const addCombo = async ([h, b]: (typeof FONT_PAIRINGS)[number], index: number) => {
+    const title = await makeText(t(`comboExamples.${index}.title`), h, Math.round(pageUnit() * 0.09), { role: "title", fill: solid(ink) });
+    const subtitle = await makeText(t(`comboExamples.${index}.subtitle`), b, Math.round(pageUnit() * 0.04), { role: "subtitle", fill: solid(primary), fontWeight: 600 });
     const width = Math.max(title.width, subtitle.width);
     const top = relayout({ ...title, width });
     const bottom = relayout({ ...subtitle, width, y: top.height + pageUnit() * 0.018 });
@@ -172,7 +180,7 @@ export function TextPanel() {
 
   return (
     <div className="grid gap-4">
-      <section className="grid gap-2 rounded-xl border border-primary/25 bg-gradient-to-br from-primary/5 to-amber-400/10 p-3">
+      <section className="grid gap-2 rounded-xl border border-primary/25 bg-background p-3">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold">
           <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
           {t("magicTitle")}
@@ -265,13 +273,13 @@ export function TextPanel() {
         <h3 className="text-xs font-semibold">{t("combos")}</h3>
         <p className="text-[11px] leading-relaxed text-muted-foreground">{t("combosHelp")}</p>
         <div className="grid gap-1.5">
-          {FONT_PAIRINGS.slice(0, 6).map((pair) => (
-            <button key={`combo-${pair[0].fontId}-${pair[1].fontId}`} type="button" onClick={() => addCombo(pair)} className="grid gap-0.5 rounded-xl border bg-gradient-to-br from-primary/5 to-amber-400/10 px-3 py-2.5 text-left transition hover:border-primary hover:shadow-sm">
+          {FONT_PAIRINGS.slice(0, 6).map((pair, index) => (
+            <button key={`combo-${pair[0].fontId}-${pair[1].fontId}`} type="button" onClick={() => addCombo(pair, index)} className="grid gap-0.5 rounded-xl border bg-background px-3 py-2.5 text-left transition hover:border-primary hover:shadow-sm">
               <span className="truncate text-xl leading-tight font-bold" style={{ fontFamily: cssFontFamily(pair[0].fontId), fontWeight: pair[0].fontWeight }}>
-                {t("samples.comboTitle")}
+                {t(`comboExamples.${index}.title`)}
               </span>
               <span className="truncate text-xs font-medium text-primary" style={{ fontFamily: cssFontFamily(pair[1].fontId) }}>
-                {t("samples.comboSubtitle")}
+                {t(`comboExamples.${index}.subtitle`)}
               </span>
             </button>
           ))}
@@ -298,16 +306,16 @@ export function TextPanel() {
 }
 
 function StylePreview({ id, primary, secondary, ink, heading, label }: { id: string; primary: string; secondary: string; ink: string; heading: string; label: string }) {
-  const base = { fontSize: 18, lineHeight: 1.1 } as const;
+  const base = { fontSize: 18, lineHeight: 1.1, whiteSpace: "nowrap" } as const;
   switch (id) {
     case "outline":
       return <span style={{ ...base, fontFamily: cssFontFamily("anton"), color: "transparent", WebkitTextStroke: `1px ${primary}`, textTransform: "uppercase", fontSize: 20 }}>{label}</span>;
     case "gradient":
       return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, background: `linear-gradient(90deg, ${primary}, ${secondary})`, WebkitBackgroundClip: "text", color: "transparent" }}>{label}</span>;
     case "highlight":
-      return <span style={{ ...base, fontSize: 13, fontWeight: 700, background: secondary, color: ink, padding: "2px 6px", borderRadius: 4 }}>{label}</span>;
+      return <span style={{ ...base, fontSize: 13, fontWeight: 700, background: mix(secondary, "#ffffff", 0.55), color: ink, padding: "2px 6px", borderRadius: 4 }}>{label}</span>;
     case "retro":
-      return <span style={{ ...base, fontFamily: cssFontFamily("alfa-slab-one"), color: secondary, textShadow: `2px 2px 0 ${ink}`, WebkitTextStroke: `0.5px ${ink}` }}>{label}</span>;
+      return <span style={{ ...base, fontSize: 15, fontFamily: cssFontFamily("alfa-slab-one"), color: secondary, textShadow: `2px 2px 0 ${ink}`, WebkitTextStroke: `0.5px ${ink}` }}>{label}</span>;
     case "neon":
       return <span style={{ ...base, fontFamily: cssFontFamily("righteous"), color: mix(secondary, "#ffffff", 0.6), textShadow: `0 0 6px ${secondary}, 0 0 12px ${secondary}`, background: "#111827", padding: "2px 6px", borderRadius: 4 }}>{label}</span>;
     case "arc":
@@ -321,6 +329,10 @@ function StylePreview({ id, primary, secondary, ink, heading, label }: { id: str
           </text>
         </svg>
       );
+    case "echo":
+      return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: ink, textShadow: `2px 2px 0 ${secondary}, 4px 4px 0 ${mix(secondary, "#ffffff", 0.45)}` }}>{label}</span>;
+    case "lift":
+      return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: primary, textShadow: `0 3px 2px ${mix(ink, "#ffffff", 0.55)}` }}>{label}</span>;
     case "script":
       return <span style={{ ...base, fontFamily: cssFontFamily("great-vibes"), color: primary, fontSize: 24 }}>{label}</span>;
     default:

@@ -452,3 +452,26 @@
   .marka-team-avatar:hover, .marka-team-cta:hover:not(:disabled) { transform: none; }
 }
 @media (hover: none) { .marka-team-avatar:hover, .marka-team-cta:hover:not(:disabled) { transform: none; box-shadow: none; } }
+
+/* Nouveau projet vivant : cycle animation (Active Theory / Lusion / Rive adaptés, rien copié).
+   But : les trois choix se présentent en cascade et l'aperçu de marque réagit à chaque
+   sélection. Fond propre blanc et crème, vert accent, ambre rare, repos visible. */
+@keyframes marka-new-in { from { opacity: 0; transform: translateY(24px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-new-in { animation: marka-new-in .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.marka-new-card { animation: marka-new-in .55s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); transition: transform .2s cubic-bezier(.22,1,.36,1), border-color .2s ease, box-shadow .25s ease; }
+.marka-new-card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -24px color-mix(in oklch, var(--primary) 55%, transparent); }
+.marka-new-card:active { transform: scale(.98); }
+@keyframes marka-new-check { 0% { opacity: 0; transform: scale(.5); } 60% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+.marka-new-check { animation: marka-new-check .35s cubic-bezier(.34,1.56,.64,1) backwards; }
+@keyframes marka-new-monogram { 0% { opacity: .4; transform: scale(.92) rotate(-2deg); } 60% { opacity: 1; transform: scale(1.04) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+.marka-new-monogram { animation: marka-new-monogram .45s cubic-bezier(.22,1,.36,1) backwards; }
+.marka-new-bar { transition: width .5s cubic-bezier(.22,1,.36,1); }
+.marka-new-cta { transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
+.marka-new-cta:hover:not(:disabled), .marka-new-cta:focus-visible:not(:disabled) { transform: translateY(-2px); box-shadow: 0 18px 34px -16px color-mix(in oklch, var(--primary) 70%, transparent); }
+.marka-new-cta:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .marka-new-in, .marka-new-card, .marka-new-check, .marka-new-monogram { animation: none; opacity: 1; transform: none; }
+  .marka-new-card, .marka-new-bar, .marka-new-cta { transition: none; }
+  .marka-new-card:hover, .marka-new-cta:hover:not(:disabled) { transform: none; }
+}
+@media (hover: none) { .marka-new-card:hover, .marka-new-cta:hover:not(:disabled) { transform: none; box-shadow: none; } }

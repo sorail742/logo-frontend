@@ -66,7 +66,7 @@ function breakWord(word: string, max: number, style: Measurable) {
 export function wrapText(el: TextElement) {
   const text = displayText(el);
   if (el.curve) return [text.replace(/\s*\n\s*/g, " ")];
-  const max = Math.max(1, el.width);
+  const max = Math.max(1, el.width - (el.listMarker ? el.fontSize * 1.4 : 0));
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     const tokens = paragraph.split(/(\s+)/).filter((t) => t.length > 0);
@@ -112,7 +112,7 @@ export function naturalWidth(el: TextElement) {
   const widths = displayText(el)
     .split("\n")
     .map((paragraph) => measureText(paragraph, el));
-  return Math.ceil(Math.max(el.fontSize, ...widths) + el.fontSize * 0.1);
+  return Math.ceil(Math.max(el.fontSize, ...widths) + el.fontSize * 0.1 + (el.listMarker ? el.fontSize * 1.4 : 0));
 }
 
 /** Recalcule la mise en page d'un texte après une modification. */

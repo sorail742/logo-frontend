@@ -88,6 +88,26 @@ interface ElementBase {
   blend?: BlendMode;
 }
 
+/** Effet de texte façon Canva, inclus : écho, néon ou levé, rendu canevas et serveur. */
+export type TextEffectKind = "echo" | "neon" | "lift";
+export interface TextEffect {
+  kind: TextEffectKind;
+  color: string;
+  /** Décalage des copies, en px de document. */
+  offset: number;
+  /** Flou des copies (néon surtout), en px. */
+  blur: number;
+  /** Intensité des copies, de 0 à 1. */
+  opacity: number;
+}
+
+/** Marqueurs de liste façon Canva, préfixés à chaque ligne au rendu. */
+export type ListMarker = "bullet" | "dash" | "check" | "star" | "heart" | "arrow" | "number";
+export const LIST_MARKERS: ListMarker[] = ["bullet", "dash", "check", "star", "heart", "arrow", "number"];
+export function listMarkerGlyph(marker: ListMarker, index: number) {
+  return { bullet: "•", dash: "–", check: "✓", star: "★", heart: "♥", arrow: "→", number: `${index + 1}.` }[marker];
+}
+
 export interface TextElement extends ElementBase {
   type: "text";
   text: string;
@@ -106,6 +126,12 @@ export interface TextElement extends ElementBase {
   curve?: number;
   /** Surlignage derrière le texte. */
   highlight?: { color: string; padding: number; radius: number } | null;
+  /** Effet écho / néon / levé (null ou absent = aucun). */
+  effect?: TextEffect | null;
+  /** Marqueur de liste appliqué à chaque ligne au rendu. */
+  listMarker?: ListMarker | null;
+  /** Ancrage vertical du texte dans sa boîte. */
+  verticalAlign?: "top" | "middle" | "bottom";
   /** Lignes calculées par l'éditeur : le serveur les reprend telles quelles. */
   lines?: string[];
 }
