@@ -11,7 +11,8 @@
       "Sans carte bancaire",
       "3 lots de noms offerts chaque jour",
       "En français, prix en francs guinéens"
-    ]
+    ],
+    "start": "Commencer mon projet"
   },
   "problem": {
     "title": "Une identité ne devrait pas coûter des semaines",
