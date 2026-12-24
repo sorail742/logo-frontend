@@ -171,4 +171,9 @@
 .marka-float { animation: marka-float 4s ease-in-out infinite; }
 .marka-aurora { animation: marka-aurora 14s ease-in-out infinite; }
 .marka-shine { background-size: 200% auto; animation: marka-shine 5s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .marka-rise,.marka-float,.marka-aurora,.marka-shine { animation: none; } }
+@keyframes marka-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marka-marquee { animation: marka-marquee 42s linear infinite; }
+.marka-marquee:hover, .marka-marquee:focus-within { animation-play-state: paused; }
+.marka-living-shadow { box-shadow: 0 18px 40px -18px color-mix(in oklch, var(--primary) 45%, transparent); transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
+.marka-living-shadow:hover { transform: translateY(-4px); box-shadow: 0 30px 60px -20px color-mix(in oklch, var(--primary) 55%, transparent), 0 12px 32px -12px color-mix(in oklch, var(--brand-accent) 60%, transparent); }
+@media (prefers-reduced-motion: reduce) { .marka-rise,.marka-float,.marka-aurora,.marka-shine,.marka-marquee { animation: none; } .marka-living-shadow:hover { transform: none; } }
