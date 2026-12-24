@@ -457,35 +457,7 @@
       "A WhatsApp story for my new arrivals",
       "A logo for my youth association"
     ],
-    "toolsTabs": {
-      "title": "Tools to create faster, in your brand",
-      "tabs": {
-        "ia": {
-          "label": "Marka AI",
-          "title": "Describe it, AI creates it",
-          "body": "One sentence is enough: name, logo, flyer or story appear in the chat, then you edit everything in the Studio.",
-          "cta": "Try the AI"
-        },
-        "studio": {
-          "label": "Studio",
-          "title": "Edit everything, no designer needed",
-          "body": "Text, colours, photos, QR codes, animations: the Studio knows your logo and colours and applies them everywhere.",
-          "cta": "Open the Studio"
-        },
-        "whatsapp": {
-          "label": "WhatsApp",
-          "title": "WhatsApp ready, before sending",
-          "body": "Readability measured on a small phone, adapted export and sales QR code: your flyer becomes a sales channel.",
-          "cta": "Start for free"
-        },
-        "templates": {
-          "label": "Templates",
-          "title": "Templates in your colours",
-          "body": "Flyers, menus, CVs, cards and presentations take your logo, colours and fonts by themselves.",
-          "cta": "See templates"
-        }
-      }
-    }
+    "diffCta": "See pricing"
   },
   "authShowcase": {
     "kicker": "Your Marka space",

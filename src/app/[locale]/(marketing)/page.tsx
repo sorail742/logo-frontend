@@ -38,7 +38,6 @@ import { SvgView } from "@/components/brand/svg-view";
 import { StudioShowcase } from "@/components/marketing/studio-showcase";
 import { HomeMotion } from "@/components/marketing/home-motion";
 import { HeroPrompt } from "@/components/marketing/hero-prompt";
-import { ToolsTabs, type ToolsTab } from "@/components/marketing/tools-tabs";
 import { renderLogoSvg } from "@/lib/render/logo";
 import { renderStampSvg } from "@/lib/render/stamp";
 import type { LogoSpec } from "@/lib/types";
@@ -49,6 +48,13 @@ const SHOWCASE: LogoSpec[] = [
   { type: "MONOGRAM", text: "Kora Pay", tagline: "", fontId: "poppins", fontWeight: 700, letterSpacing: 0, uppercase: false, iconId: null, iconScale: 1, iconFrame: "rounded", layout: "vertical", colors: { primary: "#4f46e5", secondary: "#06b6d4", text: "#0f172a", background: "#ffffff" } },
   { type: "ICON_TEXT", text: "Djoliba", tagline: "Festival des arts", fontId: "playfair", fontWeight: 700, letterSpacing: 0.02, uppercase: false, iconId: "music", iconScale: 1, iconFrame: "hexagon", layout: "horizontal", colors: { primary: "#ce1126", secondary: "#e9a400", text: "#3b1d0a", background: "#ffffff" } },
   { type: "WORDMARK", text: "SAHEL LAB", tagline: "Innovation agricole", fontId: "bebas-neue", fontWeight: 400, letterSpacing: 0.06, uppercase: true, iconId: null, iconScale: 1, iconFrame: "none", layout: "text", colors: { primary: "#b45309", secondary: "#15803d", text: "#1c1917", background: "#ffffff" } },
+];
+
+
+const VARIETY: LogoSpec[] = [
+  { type: "ICON_TEXT", text: "Nimba Mode", tagline: "Boutique et tissus", fontId: "poppins", fontWeight: 800, letterSpacing: 0, uppercase: false, iconId: "shopping-bag", iconScale: 1, iconFrame: "rounded", layout: "horizontal", colors: { primary: "#b45309", secondary: "#0f6b5c", text: "#431407", background: "#ffffff" } },
+  { type: "ICON_TEXT", text: "Fouta Café", tagline: "Café et pâtisserie", fontId: "playfair", fontWeight: 700, letterSpacing: 0.02, uppercase: false, iconId: "coffee", iconScale: 1, iconFrame: "circle", layout: "horizontal", colors: { primary: "#92400e", secondary: "#e9a400", text: "#451a03", background: "#ffffff" } },
+  { type: "ICON_TEXT", text: "Kaloum Studio", tagline: "Photo et vidéo", fontId: "montserrat", fontWeight: 800, letterSpacing: 0, uppercase: false, iconId: "camera", iconScale: 1, iconFrame: "hexagon", layout: "horizontal", colors: { primary: "#0f766e", secondary: "#f59e0b", text: "#042f2e", background: "#ffffff" } },
 ];
 
 const SAMPLE_NAMES = [
@@ -108,6 +114,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   const t = await getTranslations("marketing");
 
   const logos = SHOWCASE.map((spec) => renderLogoSvg(spec).svg);
+  const variety = VARIETY.map((spec) => renderLogoSvg(spec).svg);
   const stamp = renderStampSvg(
     { shape: "round", ringText: "Association Baobab Vert", bottomText: "Conakry · Guinée", centerText: "ABV", centerMode: "acronym", ink: "blue", inkEffect: false },
     { idPrefix: "home-stamp" },
@@ -226,13 +233,6 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
-      {/* ─── Outils, grande pilule onglets logique Canva ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
-        <h2 className="font-heading mx-auto max-w-3xl text-center text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.toolsTabs.title")}</h2>
-        <div className="mx-auto mt-10 max-w-5xl">
-          <ToolsTabs tabs={(["ia", "studio", "whatsapp", "templates"] as const).map((key): ToolsTab => ({ key, label: t(`home.toolsTabs.tabs.${key}.label`), title: t(`home.toolsTabs.tabs.${key}.title`), body: t(`home.toolsTabs.tabs.${key}.body`), cta: t(`home.toolsTabs.tabs.${key}.cta`) }))} />
-        </div>
-      </section>
 
       {/* ─── Usages guinéens ─── */}
       <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
@@ -266,11 +266,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                     </span>
                     <h3 className="font-heading mt-5 text-2xl font-bold sm:text-3xl">{t(`home.diff.${key}.title`)}</h3>
                     <p className="mt-3 text-lg leading-relaxed text-white/90">{t(`home.diff.${key}.body`)}</p>
+                    <ButtonLink href={{ whatsapp: "/modeles/story-whatsapp", qr: "/modeles/flyer", brand: "/modeles/logo", included: "/tarifs" }[key]} variant="ghost" className="mt-5 h-14 rounded-full bg-white/15 px-6 text-base font-black text-white backdrop-blur hover:bg-white hover:text-emerald-950">{t({ whatsapp: "home.formats.story", qr: "home.formats.flyer", brand: "home.formats.logo", included: "home.diffCta" }[key])}<ArrowRight className="size-5" aria-hidden="true" /></ButtonLink>
                   </div>
                   <div className="relative mx-auto w-full max-w-60" aria-hidden="true">
                     {key === "whatsapp" && (
                       <div className="marka-float rounded-[2rem] border-4 border-emerald-950/70 bg-white p-4 text-emerald-950 shadow-2xl">
-                        <SvgView svg={logos[0]!} className="h-10 w-full" />
+                        <SvgView svg={variety[0]!} className="h-10 w-full" />
                         <div className="mt-3 rounded-2xl bg-amber-100 p-3"><p className="font-heading text-xl font-black leading-tight">Nouveaux tissus</p><p className="text-sm font-semibold text-slate-600">Madina, Conakry</p></div>
                         <p className="mt-3 flex items-center gap-2 rounded-full bg-emerald-600 px-3 py-2 text-sm font-black text-white"><BadgeCheck className="size-4" />{t("home.demo.ready")}</p>
                       </div>
@@ -355,8 +356,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </div>
             </div>
             <div className="marka-float absolute -bottom-5 -left-3 flex items-center gap-2 rounded-full bg-[var(--brand-accent)] px-5 py-3 text-base font-black text-emerald-950 shadow-2xl sm:-left-8">
-              <MessageCircle className="size-5" />
-              {t("home.demo.ready")}
+              <QrCode className="size-5" />
+              {t("home.diff.qr.title")}
             </div>
           </div>
         </div>
@@ -391,7 +392,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <div className="mt-12 grid gap-4 md:grid-cols-6">
             <article className="marka-reveal marka-living-shadow flex flex-col rounded-[2rem] border bg-gradient-to-br from-emerald-50 to-white p-7 shadow-lg shadow-primary/10 md:col-span-3">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg"><Type className="size-6" aria-hidden="true" /></span>
-              <h3 className="font-heading mt-5 text-2xl font-bold">{t("bento.names.title")}</h3>
+              <h3 className="font-heading mt-5 text-2xl font-bold sm:text-3xl">{t("bento.names.title")}</h3>
               <p className="mt-2 text-base leading-relaxed text-muted-foreground">{t("bento.names.body")}</p>
               <ul className="mt-6 grid gap-2" aria-hidden="true">
                 {SAMPLE_NAMES.map((n) => (
@@ -404,10 +405,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   </li>
                 ))}
               </ul>
+              <ButtonLink href="/outils/generateur-de-noms" className="mt-6 h-14 w-fit rounded-full px-7 text-base font-black">{t("home.tools.names.cta")}<ArrowRight className="size-5" aria-hidden="true" /></ButtonLink>
             </article>
             <article className="marka-reveal marka-living-shadow flex flex-col rounded-[2rem] border bg-gradient-to-br from-amber-50 to-white p-7 shadow-lg shadow-primary/10 md:col-span-3">
               <span className="flex size-12 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-lg"><PenTool className="size-6" aria-hidden="true" /></span>
-              <h3 className="font-heading mt-5 text-2xl font-bold">{t("bento.logos.title")}</h3>
+              <h3 className="font-heading mt-5 text-2xl font-bold sm:text-3xl">{t("bento.logos.title")}</h3>
               <p className="mt-2 text-base leading-relaxed text-muted-foreground">{t("bento.logos.body")}</p>
               <div className="mt-6 grid grid-cols-2 gap-2" aria-hidden="true">
                 {logos.map((svg, i) => (
@@ -416,6 +418,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   </div>
                 ))}
               </div>
+              <ButtonLink href="/modeles/logo" className="mt-6 h-14 w-fit rounded-full bg-amber-500 px-7 text-base font-black text-emerald-950 hover:bg-amber-400">{t("home.formats.logo")}<ArrowRight className="size-5" aria-hidden="true" /></ButtonLink>
             </article>
             <article className="marka-reveal marka-living-shadow relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-emerald-800 p-7 text-primary-foreground shadow-lg md:col-span-4">
               <div className="absolute -top-16 -right-16 size-56 rounded-full bg-amber-400/30 blur-2xl" aria-hidden="true" />
@@ -605,7 +608,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </p>
               <p className="mt-2 text-sm leading-relaxed text-emerald-950/70">{t("payment.phoneBody")}</p>
               <div className="mt-5 rounded-2xl bg-emerald-50 p-3">
-                <SvgView svg={logos[0]!} className="h-10 w-full" />
+                <SvgView svg={variety[1]!} className="h-10 w-full" />
               </div>
             </div>
             <p className="mt-4 text-center text-xs font-semibold text-white/75">{t("home.demo.caption")}</p>
@@ -629,16 +632,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           {([
             { key: "story", slug: "story-whatsapp", tone: "from-emerald-600 to-teal-800", logo: 0, tall: true },
             { key: "flyer", slug: "flyer", tone: "from-amber-400 to-orange-600", logo: 2, tall: false },
-            { key: "menu", slug: "menu", tone: "from-red-500 to-rose-700", logo: 1, tall: false },
+            { key: "menu", slug: "menu", tone: "from-red-500 to-rose-700", logo: 5, tall: false },
             { key: "card", slug: "carte-de-visite", tone: "from-emerald-800 to-green-950", logo: 3, tall: false },
-            { key: "cv", slug: "cv", tone: "from-teal-600 to-emerald-900", logo: 0, tall: true },
-            { key: "presentation", slug: "presentation", tone: "from-orange-500 to-amber-700", logo: 2, tall: false },
+            { key: "cv", slug: "cv", tone: "from-teal-600 to-emerald-900", logo: 4, tall: true },
+            { key: "presentation", slug: "presentation", tone: "from-orange-500 to-amber-700", logo: 6, tall: false },
           ] as const).map(({ key, tone, logo, tall }, i) => (
             <li key={key} className={cn("marka-reveal marka-living-shadow group relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-6 text-white shadow-xl shadow-primary/20", tone, tall ? "row-span-2 min-h-[28rem]" : "min-h-56")} style={{ animationDelay: `${i * 60}ms` }}>
               <div className="absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-xl transition duration-500 group-hover:scale-150 motion-reduce:transform-none" aria-hidden="true" />
               <div className="relative flex h-full flex-col justify-between gap-6">
                 <span className="w-fit rounded-full bg-white px-4 py-2 shadow-lg" aria-hidden="true">
-                  <SvgView svg={logos[logo]!} className="h-8 w-36" />
+                  <SvgView svg={[...logos, ...variety][logo]!} className="h-8 w-36" />
                 </span>
                 <div>
                   <h3 className="font-heading text-2xl font-bold sm:text-3xl">{t(`home.gallery.${key}`)}</h3>
@@ -708,7 +711,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <div className="relative isolate mx-auto max-w-[92rem] overflow-hidden rounded-[3rem] bg-[linear-gradient(135deg,#064e3b,#0f6b5c_45%,#0d9488_75%,#f59e0b_130%)] px-6 py-16 text-center text-white shadow-2xl shadow-primary/30 sm:px-10 md:py-24">
           <div className="marka-aurora absolute -right-24 -top-24 -z-10 size-96 rounded-full bg-amber-300/40 blur-3xl" aria-hidden="true" />
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.14)_1px,transparent_0)] [background-size:24px_24px]" aria-hidden="true" />
-          <div className="marka-float absolute left-[5%] top-12 hidden w-48 -rotate-6 rounded-3xl bg-white p-4 shadow-2xl lg:block" aria-hidden="true"><SvgView svg={logos[0]!} className="h-12 w-full" /></div>
+          <div className="marka-float absolute left-[5%] top-12 hidden w-48 -rotate-6 rounded-3xl bg-white p-4 shadow-2xl lg:block" aria-hidden="true"><SvgView svg={variety[2]!} className="h-12 w-full" /></div>
           <div className="marka-float absolute bottom-14 right-[5%] hidden w-48 rotate-6 rounded-3xl bg-white p-4 shadow-2xl lg:block" style={{ animationDelay: "1.4s" }} aria-hidden="true"><SvgView svg={logos[2]!} className="h-12 w-full" /></div>
           <h2 className="font-heading mx-auto max-w-3xl text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">{t("cta.title")}</h2>
           <p className="mx-auto mt-5 max-w-2xl text-xl leading-relaxed text-white/90">{t("cta.body")}</p>

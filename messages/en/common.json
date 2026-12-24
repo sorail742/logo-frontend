@@ -14,7 +14,8 @@
     "signup": "Sign up",
     "dashboard": "My workspace",
     "skip": "Skip to content",
-    "studio": "Studio"
+    "studio": "Studio",
+    "models": "Templates"
   },
   "actions": {
     "save": "Save",

@@ -372,3 +372,8 @@
 @media (hover: none) {
   .marka-invit-cta:hover:not(:disabled) { transform: none; box-shadow: none; }
 }
+
+/* Corbeille vivante : la barre des jours restants se déploie, repos visible. */
+@keyframes marka-countdown { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.marka-countdown { transform-origin: left; animation: marka-countdown .9s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .marka-countdown { animation: none; } }

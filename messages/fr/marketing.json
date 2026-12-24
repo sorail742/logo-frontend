@@ -457,35 +457,7 @@
       "Une story WhatsApp pour mes nouveaux arrivages",
       "Un logo pour mon association de jeunes"
     ],
-    "toolsTabs": {
-      "title": "Des outils pour créer plus vite, à votre marque",
-      "tabs": {
-        "ia": {
-          "label": "IA Marka",
-          "title": "Décrivez, l'IA crée",
-          "body": "Une phrase suffit : nom, logo, flyer ou story naissent dans la conversation, puis vous modifiez tout dans le Studio.",
-          "cta": "Essayer l'IA"
-        },
-        "studio": {
-          "label": "Studio",
-          "title": "Modifiez tout, sans designer",
-          "body": "Texte, couleurs, photos, QR, animations : le Studio connaît votre logo et vos couleurs et les applique partout.",
-          "cta": "Ouvrir le Studio"
-        },
-        "whatsapp": {
-          "label": "WhatsApp",
-          "title": "Prêt WhatsApp, avant l'envoi",
-          "body": "Lisibilité mesurée sur petit téléphone, export adapté et QR de vente : votre flyer devient un canal de vente.",
-          "cta": "Commencer gratuitement"
-        },
-        "templates": {
-          "label": "Modèles",
-          "title": "Des modèles à vos couleurs",
-          "body": "Flyers, menus, CV, cartes et présentations prennent votre logo, vos couleurs et vos polices tout seuls.",
-          "cta": "Voir les modèles"
-        }
-      }
-    }
+    "diffCta": "Voir les tarifs"
   },
   "authShowcase": {
     "kicker": "Votre espace Marka",
