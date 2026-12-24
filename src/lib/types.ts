@@ -59,6 +59,10 @@ export interface Workspace {
   planCode: PlanCode;
   /** Les lecteurs peuvent télécharger fichiers et exports (réglage du propriétaire). */
   viewerDownloads?: boolean;
+  /** Membres réels comptés par le serveur et plafond de l'offre en vigueur. */
+  memberCount?: number;
+  /** Null quand le serveur ne connaît pas le plafond : jamais deviné. */
+  maxMembers?: number | null;
 }
 
 /** Ajustement de crédits proposé par le support, validé ou refusé par un admin. */
@@ -80,6 +84,7 @@ export interface Member {
   userId: string;
   fullName: string;
   email: string | null;
+  avatarUrl?: string | null;
   role: WorkspaceRole;
   joinedAt: string;
 }
@@ -607,7 +612,7 @@ export interface LibraryCapabilities {
 export interface LibraryFont {
   id: string;
   name: string;
-  category: "sans" | "serif" | "display" | "script";
+  category: "sans" | "serif" | "display" | "condensed" | "script" | "mono";
   license: "OFL";
   isActive: boolean;
 }

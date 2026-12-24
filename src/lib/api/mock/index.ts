@@ -439,7 +439,10 @@ function toProject(project: DbProject): Project {
 
 function toWorkspace(workspace: ReturnType<typeof db>["workspaces"][number], role: WorkspaceRole): Workspace {
   const { renewsAt: _renewsAt, deletedAt: _deletedAt, ...rest } = workspace;
-  return { ...rest, viewerDownloads: Boolean(workspace.viewerDownloads), role };
+  // Même forme que le serveur : membres réels comptés, plafond de l'offre du mock.
+  const memberCount = db().memberships.filter((m) => m.workspaceId === workspace.id).length;
+  const maxMembers = { FREE: 1, PACK: 1, ASSOCIATION: 3, PRO: 5, AGENCY: 15 }[workspace.planCode] ?? null;
+  return { ...rest, viewerDownloads: Boolean(workspace.viewerDownloads), role, memberCount, maxMembers };
 }
 
 function projectName(project: DbProject) {
@@ -859,7 +862,7 @@ export const mockClient: ApiClient = {
         .filter((m) => m.workspaceId === wid)
         .map((m) => {
           const user = data.users.find((u) => u.id === m.userId);
-          return { userId: m.userId, fullName: user?.fullName ?? "—", email: user?.email ?? null, role: m.role, joinedAt: m.joinedAt };
+          return { userId: m.userId, fullName: user?.fullName ?? "—", email: user?.email ?? null, avatarUrl: user?.avatarUrl ?? null, role: m.role, joinedAt: m.joinedAt };
         });
     },
     async invitations(wid) {

@@ -52,6 +52,13 @@ export const FONT_PAIRINGS: [heading: FontChoice, body: FontChoice][] = [
   [{ fontId: "righteous", fontWeight: 400 }, { fontId: "nunito", fontWeight: 400 }],
   [{ fontId: "alfa-slab-one", fontWeight: 400 }, { fontId: "rubik", fontWeight: 400 }],
   [{ fontId: "space-grotesk", fontWeight: 700 }, { fontId: "space-grotesk", fontWeight: 400 }],
+  [{ fontId: "fredoka", fontWeight: 600 }, { fontId: "figtree", fontWeight: 400 }],
+  [{ fontId: "eb-garamond", fontWeight: 700 }, { fontId: "public-sans", fontWeight: 400 }],
+  [{ fontId: "bungee", fontWeight: 400 }, { fontId: "karla", fontWeight: 400 }],
+  [{ fontId: "saira-condensed", fontWeight: 700 }, { fontId: "source-sans-3", fontWeight: 400 }],
+  [{ fontId: "parisienne", fontWeight: 400 }, { fontId: "lato", fontWeight: 400 }],
+  [{ fontId: "zilla-slab", fontWeight: 700 }, { fontId: "open-sans", fontWeight: 400 }],
+
 ];
 
 /** Police de texte courant assortie à une police de titre. */

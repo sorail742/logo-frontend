@@ -46,7 +46,12 @@
   "text": {
     "font": "Font",
     "searchFont": "Search fonts",
-    "brandFonts": "Brand fonts"
+    "brandFonts": "Brand fonts",
+    "allFonts": "All",
+    "recentFonts": "Recent",
+    "favoriteFonts": "Favorites",
+    "fontPreview": "Your brand in Conakry",
+    "noFont": "No font found"
   },
   "roles": {
     "background": "Background",

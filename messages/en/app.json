@@ -164,7 +164,10 @@
     "quickStudio": "Flyers and visuals",
     "quickSite": "Website",
     "logoSoon": "Your logo will appear here",
-    "progressPct": "{pct}% of your brand built"
+    "progressPct": "{pct}% of your brand built",
+    "created": "Project created on {date}",
+    "designsCount": "{count, plural, =0 {No designs yet} one {# design} other {# designs}}",
+    "statusHint": "Update the status as your brand moves forward."
   },
   "brief": {
     "title": "Brief",
@@ -249,7 +252,24 @@
     "deleteBody": "The workspace disappears for all its members and its projects move to the trash (permanently purged after 30 days). Invoices and credit history are kept.",
     "deleteConfirm": "Type “{name}” to confirm",
     "delete": "Delete workspace permanently",
-    "deleted": "Workspace deleted"
+    "deleted": "Workspace deleted",
+    "heroKicker": "Your team",
+    "heroBody": "The people creating with you in this workspace, their roles and the seats in your plan.",
+    "seats": "{count} of {max} seats used",
+    "seatsCount": "{count} member(s) in this workspace",
+    "seatsFull": "All seats in your plan are used. Remove a member or change plan to invite.",
+    "roleCount": "{count} {role}",
+    "joined": "Member since {date}",
+    "loading": "Loading your team",
+    "loadError": "Your team could not be loaded.",
+    "retry": "Try again",
+    "removeConfirm": "Remove {name} from this workspace?",
+    "pendingBody": "These people have not accepted yet. The link expires on the date shown.",
+    "daysLeft": "{days} day(s) left",
+    "expiresToday": "Expires today",
+    "inviteBody": "The person receives an email or a personal link, valid for 7 days.",
+    "createCta": "Create another workspace",
+    "membersBody": "Each role says what the person can do in this workspace."
   },
   "profile": {
     "title": "Profile",

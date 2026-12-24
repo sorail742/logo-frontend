@@ -164,7 +164,10 @@
     "quickStudio": "Flyer et visuels",
     "quickSite": "Site web",
     "logoSoon": "Votre logo apparaîtra ici",
-    "progressPct": "{pct} % de la marque construite"
+    "progressPct": "{pct} % de la marque construite",
+    "created": "Projet créé le {date}",
+    "designsCount": "{count, plural, =0 {Aucune création} one {# création} other {# créations}}",
+    "statusHint": "Changez le statut quand votre marque avance."
   },
   "brief": {
     "title": "Brief",
@@ -249,7 +252,24 @@
     "deleteBody": "L'espace disparaît pour tous ses membres et ses projets partent à la corbeille (purge définitive après 30 jours). Les factures et l'historique des crédits sont conservés.",
     "deleteConfirm": "Saisissez « {name} » pour confirmer",
     "delete": "Supprimer définitivement l'espace",
-    "deleted": "Espace supprimé"
+    "deleted": "Espace supprimé",
+    "heroKicker": "Votre équipe",
+    "heroBody": "Les personnes qui créent avec vous dans cet espace, leurs rôles et les places de votre offre.",
+    "seats": "{count} sur {max} places utilisées",
+    "seatsCount": "{count} membre(s) dans cet espace",
+    "seatsFull": "Toutes les places de votre offre sont utilisées. Retirez un membre ou changez d’offre pour inviter.",
+    "roleCount": "{count} {role}",
+    "joined": "Membre depuis le {date}",
+    "loading": "Chargement de votre équipe",
+    "loadError": "Votre équipe n’a pas pu être chargée.",
+    "retry": "Réessayer",
+    "removeConfirm": "Retirer {name} de cet espace ?",
+    "pendingBody": "Ces personnes n’ont pas encore accepté. Le lien expire à la date indiquée.",
+    "daysLeft": "Plus que {days} jour(s)",
+    "expiresToday": "Expire aujourd’hui",
+    "inviteBody": "La personne reçoit un e-mail ou un lien personnel, valable 7 jours.",
+    "createCta": "Créer un autre espace",
+    "membersBody": "Chaque rôle dit ce que la personne peut faire dans cet espace."
   },
   "profile": {
     "title": "Profil",

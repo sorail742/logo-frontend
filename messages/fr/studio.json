@@ -46,7 +46,12 @@
   "text": {
     "font": "Police",
     "searchFont": "Rechercher une police",
-    "brandFonts": "Polices de la marque"
+    "brandFonts": "Polices de la marque",
+    "allFonts": "Toutes",
+    "recentFonts": "Récentes",
+    "favoriteFonts": "Favorites",
+    "fontPreview": "Votre marque à Conakry",
+    "noFont": "Aucune police trouvée"
   },
   "roles": {
     "background": "Fond",
