@@ -1407,7 +1407,7 @@
       "preview": "Translate and preview",
       "working": "Translating…",
       "noText": "No text to translate in this design.",
-        "textTooLong": "One text is over 500 characters: shorten it before translating.",
+      "textTooLong": "One text is over 500 characters: shorten it before translating.",
       "previewTitle": "Preview ({count} text(s))",
       "aiBadge": "Translated by AI ({provider})",
       "fallbackBadge": "Local fallback (demo)",
@@ -1487,6 +1487,17 @@
       "missingAlt": "Image without alt text · page {page}",
       "missingAltLabel": "Image without description",
       "readingOrder": "Reading order (current page)"
+    }
+  },
+  "history": {
+    "title": "History",
+    "undo": "Undo",
+    "redo": "Redo",
+    "empty": "No changes yet.",
+    "current": "Current state",
+    "actions": {
+      "change": "Change",
+      "current": "Current state"
     }
   }
 }

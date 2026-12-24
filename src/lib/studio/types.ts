@@ -203,6 +203,10 @@ export interface PrintSpec {
 
 export interface DesignDoc {
   version: 1;
+  /** Étiquette d'historique (panneau Historique), posée par le store. */
+  label?: string;
+  /** Horodatage d'historique en ms, posé par le store. */
+  at?: number;
   width: number;
   height: number;
   /** Format imprimé : dimensions réelles et fond perdu (PDF d'impression). */

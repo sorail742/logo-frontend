@@ -1407,7 +1407,7 @@
       "preview": "Traduire et prévisualiser",
       "working": "Traduction…",
       "noText": "Aucun texte à traduire dans cette création.",
-        "textTooLong": "Un texte dépasse 500 caractères : raccourcissez-le avant de traduire.",
+      "textTooLong": "Un texte dépasse 500 caractères : raccourcissez-le avant de traduire.",
       "previewTitle": "Aperçu ({count} texte(s))",
       "aiBadge": "Traduit par IA ({provider})",
       "fallbackBadge": "Repli local (démonstration)",
@@ -1487,6 +1487,17 @@
       "missingAlt": "Image sans texte alternatif · page {page}",
       "missingAltLabel": "Image sans description",
       "readingOrder": "Ordre de lecture (page courante)"
+    }
+  },
+  "history": {
+    "title": "Historique",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "empty": "Aucune modification pour le moment.",
+    "current": "État actuel",
+    "actions": {
+      "change": "Modification",
+      "current": "État actuel"
     }
   }
 }
