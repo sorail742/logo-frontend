@@ -37,6 +37,7 @@ import { ButtonLink } from "@/components/common/button-link";
 import { SvgView } from "@/components/brand/svg-view";
 import { StudioShowcase } from "@/components/marketing/studio-showcase";
 import { HomeMotion } from "@/components/marketing/home-motion";
+import { HeroPrompt } from "@/components/marketing/hero-prompt";
 import { renderLogoSvg } from "@/lib/render/logo";
 import { renderStampSvg } from "@/lib/render/stamp";
 import type { LogoSpec } from "@/lib/types";
@@ -130,84 +131,61 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <>
-      {/* ─── Grand accueil vivant ─── */}
+      {/* ─── Grand accueil aéré, logique Canva : centré, pilule, formats ─── */}
       <section data-hero-stage className="relative isolate overflow-hidden">
         <HomeMotion />
-        <div className="marka-aurora absolute -top-32 right-[-10%] -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_35%,transparent),transparent_65%)]" aria-hidden="true" />
-        <div className="marka-aurora absolute bottom-[-20%] left-[-8%] -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_28%,transparent),transparent_65%)]" aria-hidden="true" />
-        <div className="mx-auto grid max-w-[92rem] items-center gap-10 px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:grid-cols-[1.05fr_0.95fr]">
-          <div className="marka-rise">
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
-              <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
-              {t("hero.eyebrow")}
-            </p>
-            <h1 className="font-heading text-5xl leading-[0.98] font-black tracking-tight text-balance sm:text-6xl lg:text-7xl">
-              {t("home.question").split(" ").map((word, i) => (
-                <span key={i} className="marka-word" style={{ animationDelay: `${i * 70}ms` }}>
-                  {word}
-                  {"\u00a0"}
-                </span>
-              ))}
-              <span className="marka-word text-primary underline decoration-[var(--brand-accent)] decoration-[6px] underline-offset-[10px]" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-xl leading-relaxed text-pretty text-muted-foreground">{t("hero.subtitle")}</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <ButtonLink href="/inscription" size="lg" data-magnetic className="marka-magnetic marka-living-shadow h-14 rounded-full px-8 text-lg font-black shadow-lg shadow-primary/30">
-                {t("hero.cta")}
-                <ArrowRight />
-              </ButtonLink>
-              <ButtonLink href="/outils/generateur-de-noms" variant="outline" size="lg" className="h-14 rounded-full bg-background/80 px-8 text-lg font-bold">
-                {t("hero.secondary")}
-              </ButtonLink>
-            </div>
-            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-medium text-muted-foreground">
-              {(t.raw("hero.proofItems") as string[]).map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <BadgeCheck className="size-5 text-primary" aria-hidden="true" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+        <div className="marka-aurora absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_22%,transparent),transparent_65%)]" aria-hidden="true" />
+        <div className="marka-aurora absolute top-24 right-[4%] -z-10 size-72 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_30%,transparent),transparent_65%)]" aria-hidden="true" />
+        <div className="mx-auto max-w-5xl px-4 pt-16 pb-10 text-center sm:px-6 md:pt-24">
+          <p className="marka-rise mb-7 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+            <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
+            {t("hero.eyebrow")}
+          </p>
+          <h1 className="font-heading text-5xl leading-[1.02] font-black tracking-tight text-balance sm:text-7xl lg:text-8xl">
+            {t("home.question").split(" ").map((word, i) => (
+              <span key={i} className="marka-word" style={{ animationDelay: `${i * 70}ms` }}>
+                {word}
+                {"\u00a0"}
+              </span>
+            ))}
+            <span className="marka-word block text-primary underline decoration-[var(--brand-accent)] decoration-[6px] underline-offset-[12px]" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
+          </h1>
+          <p className="marka-rise mx-auto mt-7 max-w-2xl text-xl leading-relaxed text-pretty text-muted-foreground" style={{ animationDelay: "200ms" }}>{t("home.subtitleShort")}</p>
+          <div className="marka-rise mt-10" style={{ animationDelay: "320ms" }}>
+            <HeroPrompt label={t("home.promptLabel")} button={t("home.promptButton")} examples={t.raw("home.promptExamples") as string[]} />
           </div>
-          <div className="relative">
-            <div data-depth="10" className="transition-transform duration-300 ease-out will-change-transform">
-            <figure className="marka-living-shadow relative overflow-hidden rounded-[2rem] shadow-2xl shadow-primary/25">
-              <Image src="/marketing/accueil-hero.svg" alt={t("home.heroAlt")} width={900} height={1350} priority className="h-[30rem] w-full object-cover object-[50%_18%] sm:h-[36rem]" />
-              <figcaption className="absolute right-4 bottom-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{t("home.photoCaption")}</figcaption>
-            </figure>
-            </div>
-            <div data-depth="-18" className="absolute -bottom-6 left-4 transition-transform duration-300 ease-out will-change-transform sm:-left-8">
-            <div className="marka-float w-56 rounded-3xl border bg-background/95 p-4 shadow-2xl shadow-primary/25 backdrop-blur">
-              <SvgView svg={logos[0]!} className="h-12 w-full" />
-              <p className="mt-2 flex items-center gap-2 text-sm font-bold">
-                <MessageCircle className="size-4 text-primary" aria-hidden="true" />
-                {t("home.diff.whatsapp.title")}
-              </p>
-            </div>
-            </div>
-            <div data-depth="-26" className="absolute top-6 -right-2 transition-transform duration-300 ease-out will-change-transform sm:right-6">
-            <div className="marka-float flex items-center gap-2 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-sm font-black text-[oklch(0.25_0.06_75)] shadow-xl [animation-delay:1.2s]">
-              <QrCode className="size-4" aria-hidden="true" />
-              {t("home.diff.qr.title")}
-            </div>
-            </div>
+          <ul className="marka-rise mt-8 flex flex-wrap items-start justify-center gap-x-3 gap-y-5" style={{ animationDelay: "440ms" }} aria-label={t("home.formatsTitle")}>
+            {FORMATS.map(({ key, icon: Icon, tone }, i) => (
+              <li key={key} className="marka-rise" style={{ animationDelay: `${440 + i * 60}ms` }}>
+                <ButtonLink href="/inscription" variant="ghost" className="group flex h-auto w-20 flex-col items-center gap-2 rounded-3xl px-1 py-2 text-sm font-bold hover:bg-transparent sm:w-24">
+                  <span className={cn("marka-format marka-living-shadow flex size-14 items-center justify-center rounded-full text-white shadow-lg transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 motion-reduce:transform-none sm:size-16", tone)}>
+                    <Icon className="size-7" aria-hidden="true" />
+                  </span>
+                  {t(`home.formats.${key}`)}
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-muted-foreground">
+            {(t.raw("hero.proofItems") as string[]).map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <BadgeCheck className="size-4 text-primary" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* Bande visuelle vivante : photos qui défilent, air au-dessus */}
+        <div className="marka-marquee-mask overflow-hidden pb-14" aria-hidden="true">
+          <div className="marka-marquee flex w-max gap-5 pr-5">
+            {[...USAGES, ...USAGES, { key: "hero", src: "/marketing/accueil-hero.svg", width: 900, height: 1350 } as const, ...USAGES].map((u, i) => (
+              <figure key={i} className={cn("marka-living-shadow relative h-64 w-80 shrink-0 overflow-hidden rounded-[2rem] shadow-xl shadow-primary/20 sm:h-72 sm:w-96", i % 2 ? "translate-y-4 rotate-1" : "-rotate-1")}>
+                <Image src={u.src} alt="" width={u.width} height={u.height} className="size-full object-cover object-[50%_22%]" />
+                <figcaption className="absolute right-4 bottom-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{t("home.photoCaption")}</figcaption>
+              </figure>
+            ))}
           </div>
         </div>
-      </section>
-
-      {/* ─── Formats colorés ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 pb-10 sm:px-6">
-        <h2 className="font-heading text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.formatsTitle")}</h2>
-        <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {FORMATS.map(({ key, icon: Icon, tone }, i) => (
-            <li key={key} className="marka-rise" style={{ animationDelay: `${i * 60}ms` }}>
-              <ButtonLink href="/inscription" variant="outline" className={cn("marka-format marka-living-shadow h-24 w-full flex-col items-start justify-between rounded-3xl border-0 p-4 text-left text-lg font-black text-white", tone)}>
-                <Icon className="size-7" aria-hidden="true" />
-                {t(`home.formats.${key}`)}
-              </ButtonLink>
-            </li>
-          ))}
-        </ul>
       </section>
 
       {/* ─── Modèles défilants ─── */}

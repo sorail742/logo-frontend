@@ -180,7 +180,12 @@ export default function AiChatPage() {
   const onError = useApiErrorToast();
   const queryClient = useQueryClient();
   const user = useSessionStore((s) => s.user);
-  const [prompt, setPrompt] = useState("");
+  // Prompt venu de la pilule de l'accueil (?prompt=…), borné comme la saisie.
+  const [prompt, setPrompt] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.search).get("prompt") ?? "").trim().replace(/\s+/g, " ").slice(0, 300),
+  );
   const [formatId, setFormatId] = useState("post-square");
   const [styleId, setStyleId] = useState<ImageStyle>("auto");
   // Palette choisie : "auto" (logo), un préréglage, ou "custom" (reprise d'un lot).

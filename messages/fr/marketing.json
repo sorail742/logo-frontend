@@ -367,7 +367,16 @@
         "cta": "Créer ma signature"
       }
     },
-    "faqTitle": "Vos questions, nos réponses franches"
+    "faqTitle": "Vos questions, nos réponses franches",
+    "subtitleShort": "Nom, logo, flyers et boutique WhatsApp, en français, prix en francs guinéens.",
+    "promptLabel": "Décrivez ce que vous voulez créer",
+    "promptButton": "Créer",
+    "promptExamples": [
+      "Un flyer pour ma boutique de tissus à Madina",
+      "Un nom pour mon restaurant à Conakry",
+      "Une story WhatsApp pour mes nouveaux arrivages",
+      "Un logo pour mon association de jeunes"
+    ]
   },
   "authShowcase": {
     "kicker": "Votre espace Marka",
