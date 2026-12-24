@@ -11,7 +11,8 @@
       "No credit card",
       "3 free name batches every day",
       "In French and English, prices in Guinean francs"
-    ]
+    ],
+    "start": "Start my project"
   },
   "problem": {
     "title": "An identity shouldn't take weeks",

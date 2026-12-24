@@ -136,22 +136,30 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <HomeMotion />
         <div className="marka-aurora absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_22%,transparent),transparent_65%)]" aria-hidden="true" />
         <div className="marka-aurora absolute top-24 right-[4%] -z-10 size-72 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_30%,transparent),transparent_65%)]" aria-hidden="true" />
-        <div className="mx-auto max-w-5xl px-4 pt-16 pb-10 text-center sm:px-6 md:pt-24">
-          <p className="marka-rise mb-7 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+        <div className="mx-auto max-w-4xl px-4 pt-14 pb-10 text-center sm:px-6 md:pt-20">
+          <p className="marka-rise mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
             <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
             {t("hero.eyebrow")}
           </p>
-          <h1 className="font-heading text-5xl leading-[1.02] font-black tracking-tight text-balance sm:text-7xl lg:text-8xl">
+          {/* Titre calme, taille Canva : moyen-grand, deux lignes, pas écrasant */}
+          <h1 className="font-heading text-4xl leading-[1.12] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.75rem]">
             {t("home.question").split(" ").map((word, i) => (
               <span key={i} className="marka-word" style={{ animationDelay: `${i * 70}ms` }}>
                 {word}
                 {"\u00a0"}
               </span>
             ))}
-            <span className="marka-word block text-primary underline decoration-[var(--brand-accent)] decoration-[6px] underline-offset-[12px]" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
+            <span className="marka-word block text-primary underline decoration-[var(--brand-accent)] decoration-4 underline-offset-8" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
           </h1>
-          <p className="marka-rise mx-auto mt-7 max-w-2xl text-xl leading-relaxed text-pretty text-muted-foreground" style={{ animationDelay: "200ms" }}>{t("home.subtitleShort")}</p>
-          <div className="marka-rise mt-10" style={{ animationDelay: "320ms" }}>
+          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground" style={{ animationDelay: "200ms" }}>{t("home.subtitleShort")}</p>
+          {/* Un seul bouton commencer, centré, comme chez Canva */}
+          <div className="marka-rise mt-8 flex justify-center" style={{ animationDelay: "280ms" }}>
+            <ButtonLink href="/inscription" className="marka-living-shadow h-14 rounded-full px-9 text-base font-bold shadow-xl shadow-primary/25">
+              {t("hero.start")}
+              <ArrowRight className="size-5" aria-hidden="true" />
+            </ButtonLink>
+          </div>
+          <div className="marka-rise mx-auto mt-7 max-w-2xl" style={{ animationDelay: "360ms" }}>
             <HeroPrompt label={t("home.promptLabel")} button={t("home.promptButton")} examples={t.raw("home.promptExamples") as string[]} />
           </div>
           <ul className="marka-rise mt-8 flex flex-wrap items-start justify-center gap-x-3 gap-y-5" style={{ animationDelay: "440ms" }} aria-label={t("home.formatsTitle")}>
