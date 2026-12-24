@@ -38,7 +38,7 @@ export function ProjectCard({
   const steps = Object.values(project.progress);
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="group relative flex flex-col overflow-hidden marka-living-shadow h-full rounded-[1.75rem] border bg-card">
       <Link href={`/app/projets/${project.id}`} className="absolute inset-0 z-0" aria-label={name} />
       <div
         className="relative flex aspect-[16/9] items-center justify-center border-b"
@@ -58,17 +58,17 @@ export function ProjectCard({
         )}
         <Link
           href={`/app/projets/${project.id}/studio`}
-          className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-slate-800 opacity-0 shadow-sm ring-1 ring-black/5 transition group-hover:opacity-100 focus-visible:opacity-100"
+          className="absolute right-3 bottom-3 z-10 inline-flex items-center gap-1 rounded-full bg-white/90 min-h-11 px-4 py-2 text-sm font-bold text-slate-800 opacity-0 shadow-sm ring-1 ring-black/5 transition group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Sparkles className="size-3" aria-hidden="true" />
           {t("app.dashboard.openStudio")}
         </Link>
       </div>
-      <div className="grid gap-2 p-4">
+      <div className="grid gap-3 p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="truncate font-medium">{name}</h2>
-            <p className="text-xs text-muted-foreground">
+            <h2 className="truncate text-lg font-black">{name}</h2>
+            <p className="text-sm text-muted-foreground">
               {t(`common.entityTypes.${project.entityType}`)} · {t("app.dashboard.updated", { date: format.dateTime(new Date(project.updatedAt), { dateStyle: "medium" }) })}
             </p>
           </div>

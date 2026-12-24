@@ -455,6 +455,8 @@ export interface ApiClient {
       renewsAt: string | null;
       /** Générations gratuites du jour par type, comptées comme le débit côté serveur. */
       freeToday: Partial<Record<"NAMES" | "LOGOS" | "STUDIO_IMAGES", { quota: number; used: number; remaining: number }>>;
+      /** Recharge du quota gratuit, prochain minuit UTC dit par le serveur. */
+      freeResetsAt: string | null;
     }>;
     ledger(wid: string): Promise<LedgerEntry[]>;
     checkout(wid: string, input: CheckoutInput, idempotencyKey: string): Promise<CheckoutResult>;

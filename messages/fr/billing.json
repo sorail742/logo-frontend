@@ -63,5 +63,25 @@
     "note": "Détail",
     "delta": "Crédits"
   },
-  "currency": "Devise d'affichage"
+  "currency": "Devise d'affichage",
+  "kicker": "Votre coffre Marka",
+  "heroTitle": "Vos crédits, en pleine lumière",
+  "creditsUnit": "crédits disponibles",
+  "currentPlan": "Offre actuelle",
+  "choosePlan": "Choisir une offre",
+  "freeTitle": "Générations gratuites du jour",
+  "freeBody": "Chaque jour, Marka vous offre des générations. Voici ce qu'il vous reste, en direct.",
+  "freeNames": "Lots de noms",
+  "freeLogos": "Lots de logos",
+  "freeImages": "Images du Studio",
+  "freeRemaining": "{remaining} sur {quota} restantes",
+  "freeResets": "Recharge le {date} à {time}, heure de Conakry",
+  "photoAlt": "Commerçante souriante tenant son téléphone dans sa boutique, photo d'illustration",
+  "photoCaption": "Photo d'illustration",
+  "promoBody": "Un code reçu par Marka ? Appliquez le ici, les crédits arrivent aussitôt.",
+  "ledgerBody": "Chaque achat, génération et remboursement, dans l'ordre, sans rien cacher.",
+  "invoicesBody": "Vos factures numérotées, prêtes pour votre comptabilité.",
+  "ownerOnlyBody": "Demandez au propriétaire de l'espace de gérer les crédits et l'abonnement.",
+  "backHome": "Retour à l'accueil",
+  "pdfUnavailable": "PDF bientôt disponible"
 }

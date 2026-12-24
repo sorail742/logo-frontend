@@ -2846,7 +2846,7 @@ export const mockClient: ApiClient = {
       const workspace = db().workspaces.find((w) => w.id === wid)!;
       const startOfDay = new Date();
       startOfDay.setUTCHours(0, 0, 0, 0);
-      const quotas = { NAMES: 3, LOGOS: 1, STUDIO_IMAGES: 2 } as const;
+      const quotas = { NAMES: 3, LOGOS: 1, STUDIO_IMAGES: 10 } as const;
       const freeToday = Object.fromEntries(
         Object.entries(quotas).map(([kind, quota]) => {
           const used = db().jobs.filter(
@@ -2860,7 +2860,13 @@ export const mockClient: ApiClient = {
           return [kind, { quota, used, remaining: Math.max(0, quota - used) }];
         }),
       );
-      return { balance: workspace.creditBalance, planCode: workspace.planCode, renewsAt: workspace.renewsAt, freeToday };
+      return {
+        balance: workspace.creditBalance,
+        planCode: workspace.planCode,
+        renewsAt: workspace.renewsAt,
+        freeToday,
+        freeResetsAt: new Date(startOfDay.getTime() + 86_400_000).toISOString(),
+      };
     },
     async ledger(wid) {
       requireRole(wid, "OWNER");

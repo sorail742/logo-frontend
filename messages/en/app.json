@@ -68,7 +68,20 @@
       "story": "Story",
       "site": "Website",
       "ai": "Marka AI"
-    }
+    },
+    "kicker": "Your creation space",
+    "prompt": "Describe your idea, Marka AI creates with you",
+    "create": "Create",
+    "count": "{count, plural, =0 {No project} one {# project} other {# projects}}",
+    "sortRecent": "Most recent",
+    "sortName": "Name A to Z",
+    "grid": "Grid",
+    "list": "List",
+    "clear": "Clear filters",
+    "noResultsBody": "Try another word, or clear the filters to see everything again.",
+    "emptyTitle": "Your first brand starts here",
+    "start": "Start my project",
+    "all": "All"
   },
   "trash": {
     "title": "Trash",
