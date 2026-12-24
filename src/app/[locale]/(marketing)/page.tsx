@@ -74,14 +74,14 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
 }
 
 const FORMATS = [
-  { key: "logo", icon: PenTool, tone: "bg-emerald-600 hover:bg-emerald-500" },
-  { key: "flyer", icon: Megaphone, tone: "bg-amber-500 hover:bg-amber-400" },
-  { key: "story", icon: Smartphone, tone: "bg-teal-600 hover:bg-teal-500" },
-  { key: "post", icon: Sparkles, tone: "bg-orange-500 hover:bg-orange-400" },
-  { key: "menu", icon: UtensilsCrossed, tone: "bg-red-500 hover:bg-red-400" },
-  { key: "card", icon: IdCard, tone: "bg-green-700 hover:bg-green-600" },
-  { key: "cv", icon: FileText, tone: "bg-yellow-600 hover:bg-yellow-500" },
-  { key: "presentation", icon: MonitorPlay, tone: "bg-emerald-800 hover:bg-emerald-700" },
+  { key: "logo", slug: "logo", icon: PenTool, tone: "bg-emerald-600 hover:bg-emerald-500" },
+  { key: "flyer", slug: "flyer", icon: Megaphone, tone: "bg-amber-500 hover:bg-amber-400" },
+  { key: "story", slug: "story-whatsapp", icon: Smartphone, tone: "bg-teal-600 hover:bg-teal-500" },
+  { key: "post", slug: "publication", icon: Sparkles, tone: "bg-orange-500 hover:bg-orange-400" },
+  { key: "menu", slug: "menu", icon: UtensilsCrossed, tone: "bg-red-500 hover:bg-red-400" },
+  { key: "card", slug: "carte-de-visite", icon: IdCard, tone: "bg-green-700 hover:bg-green-600" },
+  { key: "cv", slug: "cv", icon: FileText, tone: "bg-yellow-600 hover:bg-yellow-500" },
+  { key: "presentation", slug: "presentation", icon: MonitorPlay, tone: "bg-emerald-800 hover:bg-emerald-700" },
 ] as const;
 
 const USAGES = [
@@ -166,9 +166,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <HeroPrompt label={t("home.promptLabel")} button={t("home.promptButton")} examples={t.raw("home.promptExamples") as string[]} />
           </div>
           <ul className="marka-rise mt-10 flex flex-nowrap items-start justify-start gap-1 overflow-x-auto px-1 pt-2 pb-3 [scrollbar-width:none] lg:justify-center [&::-webkit-scrollbar]:hidden" style={{ animationDelay: "440ms" }} aria-label={t("home.formatsTitle")}>
-            {FORMATS.map(({ key, icon: Icon, tone }, i) => (
+            {FORMATS.map(({ key, slug, icon: Icon, tone }, i) => (
               <li key={key} className="marka-rise shrink-0" style={{ animationDelay: `${440 + i * 60}ms` }}>
-                <ButtonLink href="/inscription" variant="ghost" className="group flex h-auto w-[6.5rem] flex-col items-center gap-2 rounded-3xl px-1 py-2 text-center text-[13px] leading-tight font-bold text-emerald-950 hover:bg-white/40 sm:w-28 sm:text-sm">
+                <ButtonLink href={`/modeles/${slug}`} variant="ghost" className="group flex h-auto w-[6.5rem] flex-col items-center gap-2 rounded-3xl px-1 py-2 text-center text-[13px] leading-tight font-bold text-emerald-950 hover:bg-white/40 sm:w-28 sm:text-sm">
                   <span className={cn("marka-format marka-living-shadow flex size-14 items-center justify-center rounded-full text-white shadow-lg transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 motion-reduce:transform-none", tone)}>
                     <Icon className="size-7" aria-hidden="true" />
                   </span>
@@ -627,12 +627,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
         <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
           {([
-            { key: "story", tone: "from-emerald-600 to-teal-800", logo: 0, tall: true },
-            { key: "flyer", tone: "from-amber-400 to-orange-600", logo: 2, tall: false },
-            { key: "menu", tone: "from-red-500 to-rose-700", logo: 1, tall: false },
-            { key: "card", tone: "from-emerald-800 to-green-950", logo: 3, tall: false },
-            { key: "cv", tone: "from-teal-600 to-emerald-900", logo: 0, tall: true },
-            { key: "presentation", tone: "from-orange-500 to-amber-700", logo: 2, tall: false },
+            { key: "story", slug: "story-whatsapp", tone: "from-emerald-600 to-teal-800", logo: 0, tall: true },
+            { key: "flyer", slug: "flyer", tone: "from-amber-400 to-orange-600", logo: 2, tall: false },
+            { key: "menu", slug: "menu", tone: "from-red-500 to-rose-700", logo: 1, tall: false },
+            { key: "card", slug: "carte-de-visite", tone: "from-emerald-800 to-green-950", logo: 3, tall: false },
+            { key: "cv", slug: "cv", tone: "from-teal-600 to-emerald-900", logo: 0, tall: true },
+            { key: "presentation", slug: "presentation", tone: "from-orange-500 to-amber-700", logo: 2, tall: false },
           ] as const).map(({ key, tone, logo, tall }, i) => (
             <li key={key} className={cn("marka-reveal marka-living-shadow group relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-6 text-white shadow-xl shadow-primary/20", tone, tall ? "row-span-2 min-h-[28rem]" : "min-h-56")} style={{ animationDelay: `${i * 60}ms` }}>
               <div className="absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-xl transition duration-500 group-hover:scale-150 motion-reduce:transform-none" aria-hidden="true" />

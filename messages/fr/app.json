@@ -252,8 +252,32 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "Aucune notification.",
-    "markRead": "Marquer comme lu"
+    "kicker": "Votre activité Marka",
+    "subtitle": "Invitations, commentaires, exports et paiements de votre marque, au même endroit.",
+    "unread": "{count, plural, =0 {Tout est lu} one {# notification non lue} other {# notifications non lues}}",
+    "markAllRead": "Tout marquer comme lu",
+    "allRead": "Tout est marqué comme lu.",
+    "empty": "Aucune notification pour le moment.",
+    "emptyBody": "Quand votre équipe commente, quand un export est prêt ou quand un paiement arrive, vous le verrez ici en premier.",
+    "emptyAction": "Créer avec l’IA",
+    "markRead": "Marquer comme lu",
+    "open": "Ouvrir",
+    "fresh": "Nouveau",
+    "today": "Aujourd’hui",
+    "week": "Cette semaine",
+    "older": "Plus anciennes",
+    "loading": "Chargement de vos notifications…",
+    "errorTitle": "Vos notifications n’ont pas pu être chargées.",
+    "errorBody": "Vérifiez votre connexion puis réessayez. Rien n’est perdu.",
+    "retry": "Réessayer",
+    "types": {
+      "INVITATION": "Invitation",
+      "COMMENT": "Commentaire",
+      "EXPORT_READY": "Export prêt",
+      "LOW_CREDITS": "Crédits",
+      "PAYMENT": "Paiement",
+      "SITE_MESSAGE": "Message du site"
+    }
   },
   "comments": {
     "title": "Commentaires",

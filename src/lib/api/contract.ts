@@ -443,6 +443,8 @@ export interface ApiClient {
   notifications: {
     list(): Promise<AppNotification[]>;
     markRead(id: string): Promise<void>;
+    /** Tout marquer comme lu, nombre réel de notifications passées en lues. */
+    markAllRead(): Promise<{ updated: number }>;
   };
 
   billing: {

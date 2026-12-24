@@ -498,5 +498,183 @@
     ],
     "alt": "Créatrice souriante en blazer vert tenant son ordinateur, photo d'illustration",
     "caption": "Photo d'illustration"
+  },
+  "templates": {
+    "hubTitle": "Modèles et formats à créer en Guinée | Marka",
+    "hubDescription": "Logo, flyer, story WhatsApp, publication, menu, carte de visite, CV et présentation : partez d'un modèle à votre marque, en français, pensé pour la Guinée.",
+    "kicker": "Modèles Marka",
+    "title": "Qu'allez-vous créer aujourd'hui ?",
+    "subtitle": "Choisissez un format, partez d'un modèle à vos couleurs, puis partagez sur WhatsApp ou imprimez. Sans expérience en design.",
+    "start": "Commencer mon projet",
+    "demo": "Exemple de démonstration",
+    "galleryTitle": "Des modèles qui prennent votre marque",
+    "galleryText": "Chaque modèle reçoit votre logo, vos couleurs et vos polices. Les exemples ci-dessous sont des démonstrations, pas des clients.",
+    "stepsTitle": "De l'idée au partage, en trois temps",
+    "steps": [
+      {
+        "title": "Choisissez le format",
+        "text": "Story, flyer, menu ou CV : les dimensions sont déjà les bonnes, pour WhatsApp comme pour l'impression."
+      },
+      {
+        "title": "Personnalisez à votre marque",
+        "text": "Votre logo, vos couleurs et vos textes se posent dans le modèle. L'IA Marka peut proposer une première version."
+      },
+      {
+        "title": "Partagez ou imprimez",
+        "text": "Export adapté à WhatsApp, QR de vente intégré, ou fichier prêt pour l'imprimeur avec fond perdu."
+      }
+    ],
+    "faqTitle": "Questions fréquentes",
+    "faqs": [
+      {
+        "q": "Faut-il savoir designer ?",
+        "a": "Non. Vous partez d'un modèle, vous changez les textes et les photos, Marka garde l'équilibre et la lisibilité."
+      },
+      {
+        "q": "Les modèles sont-ils gratuits ?",
+        "a": "Vous pouvez commencer gratuitement. Les offres et quotas du jour sont détaillés sur la page Tarifs, en francs guinéens."
+      },
+      {
+        "q": "Puis-je utiliser mon logo existant ?",
+        "a": "Oui, importez-le dans votre kit de marque : les modèles le reprennent automatiquement, sans le déformer."
+      }
+    ],
+    "ctaTitle": "Votre prochain design commence ici",
+    "ctaText": "Créez votre espace, posez votre marque une fois, puis déclinez tous vos formats.",
+    "ctaButton": "Commencer mon projet",
+    "seeFormat": "Voir le format",
+    "sizeLabel": "Format",
+    "backHub": "Tous les modèles",
+    "formats": {
+      "logo": {
+        "name": "Logo",
+        "slug": "logo",
+        "size": "1200 × 800 px",
+        "title": "Créez votre logo en Guinée",
+        "subtitle": "Un logo propre, lisible en petit, décliné partout : boutique, flyer, réseaux sociaux et documents.",
+        "seoTitle": "Créer un logo en Guinée | Marka",
+        "samples": [
+          "Baobab Vert",
+          "Kora Pay",
+          "Djoliba Studio",
+          "Sahel Lab"
+        ],
+        "faqQ": "Et si je n'ai pas encore de nom ?",
+        "faqA": "Commencez par le générateur de noms gratuit, puis créez le logo dans la foulée, dans le même projet."
+      },
+      "flyer": {
+        "name": "Flyer",
+        "slug": "flyer",
+        "size": "A5 · 148 × 210 mm",
+        "title": "Créez votre flyer en Guinée",
+        "subtitle": "Une affiche claire qui se lit de loin, avec vos vraies informations et un QR WhatsApp pour vendre.",
+        "seoTitle": "Créer un flyer en Guinée | Marka",
+        "samples": [
+          "Ouverture boutique",
+          "Formation samedi",
+          "Promo du marché",
+          "Concert à Conakry"
+        ],
+        "faqQ": "Le flyer est-il prêt à imprimer ?",
+        "a": "Oui, fond perdu et marges de sécurité sont vérifiés avant export, et la lisibilité mobile est mesurée pour WhatsApp.",
+        "faqA": "Oui, fond perdu et marges de sécurité sont vérifiés avant export, et la lisibilité mobile est mesurée pour WhatsApp."
+      },
+      "story": {
+        "name": "Story WhatsApp",
+        "slug": "story-whatsapp",
+        "size": "1080 × 1920 px",
+        "title": "Créez votre story WhatsApp",
+        "subtitle": "Le format vertical de vos statuts, lisible sur petit téléphone, prêt à poster en un clic.",
+        "seoTitle": "Story WhatsApp en Guinée | Marka",
+        "samples": [
+          "Nouvel arrivage",
+          "Menu du jour",
+          "Promo week-end",
+          "Merci à nos clientes"
+        ],
+        "faqQ": "Pourquoi ce format vertical ?",
+        "faqA": "C'est le plein écran des statuts WhatsApp : votre message occupe tout l'écran, sans bordures perdues."
+      },
+      "post": {
+        "name": "Publication",
+        "slug": "publication",
+        "size": "1080 × 1080 px",
+        "title": "Créez votre publication",
+        "subtitle": "Le carré qui marche partout : Facebook, Instagram et WhatsApp, à votre marque en quelques minutes.",
+        "seoTitle": "Publication réseaux sociaux en Guinée | Marka",
+        "samples": [
+          "Nouvelle collection",
+          "Témoignage cliente",
+          "Horaires du week-end",
+          "Offre du moment"
+        ],
+        "faqQ": "Puis-je décliner en story ensuite ?",
+        "faqA": "Oui, le redimensionnement adapte votre publication en story, flyer ou carte sans tout refaire."
+      },
+      "menu": {
+        "name": "Menu",
+        "slug": "menu",
+        "size": "A4 · 210 × 297 mm",
+        "title": "Créez le menu de votre restaurant",
+        "subtitle": "Des plats lisibles, des prix nets, votre identité sur chaque page, du comptoir au QR code.",
+        "seoTitle": "Menu de restaurant en Guinée | Marka",
+        "samples": [
+          "Menu du midi",
+          "Grillades et jus",
+          "Petit déjeuner",
+          "Plats du terroir"
+        ],
+        "faqQ": "Puis-je changer les prix facilement ?",
+        "faqA": "Oui, chaque prix reste un texte modifiable. Marka ne change jamais un prix à votre place."
+      },
+      "card": {
+        "name": "Carte de visite",
+        "slug": "carte-de-visite",
+        "size": "85 × 55 mm",
+        "title": "Créez votre carte de visite",
+        "subtitle": "Petite carte, grande impression : nom, métier et WhatsApp lisibles au premier coup d'œil.",
+        "seoTitle": "Carte de visite en Guinée | Marka",
+        "samples": [
+          "Aïcha · Coiffure",
+          "Mamadou · Livraison",
+          "Fatou · Traiteur",
+          "Ibrahima · Photo"
+        ],
+        "faqQ": "Le QR code tient-il sur la carte ?",
+        "faqA": "Oui, un QR WhatsApp discret peut ouvrir directement votre conversation depuis la carte imprimée."
+      },
+      "cv": {
+        "name": "CV",
+        "slug": "cv",
+        "size": "A4 · 210 × 297 mm",
+        "title": "Créez votre CV en Guinée",
+        "subtitle": "Un CV propre et structuré, qui met votre parcours en avant sans vous battre avec la mise en page.",
+        "seoTitle": "Créer un CV en Guinée | Marka",
+        "samples": [
+          "CV commercial",
+          "CV comptable",
+          "CV développeur",
+          "CV enseignante"
+        ],
+        "faqQ": "Puis-je traduire mon CV ?",
+        "faqA": "Oui, la traduction français anglais est incluse, vos dates et chiffres restent inchangés."
+      },
+      "presentation": {
+        "name": "Présentation",
+        "slug": "presentation",
+        "size": "1920 × 1080 px",
+        "title": "Créez votre présentation",
+        "subtitle": "Des diapositives à votre marque, notes et minuteur pour répéter, vue présentateur le jour venu.",
+        "seoTitle": "Présentation en Guinée | Marka",
+        "samples": [
+          "Pitch projet",
+          "Rapport d'activité",
+          "Formation équipe",
+          "Bilan association"
+        ],
+        "faqQ": "Puis-je présenter depuis mon téléphone ?",
+        "faqA": "Oui, la présentation se lance en plein écran, avec vos notes et le minuteur sous les yeux."
+      }
+    }
   }
 }

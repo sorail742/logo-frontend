@@ -8,7 +8,7 @@ import { LocaleSwitcher } from "@/components/common/locale-switcher";
 const linkClass =
   "inline-flex min-h-11 items-center text-[15px] text-emerald-50/80 transition hover:translate-x-0.5 hover:text-white focus-visible:text-white motion-reduce:transform-none";
 
-const FORMATS = ["logo", "flyer", "story", "post", "menu", "card", "cv", "presentation"] as const;
+const FORMATS = [["logo","logo"],["flyer","flyer"],["story","story-whatsapp"],["post","publication"],["menu","menu"],["card","carte-de-visite"],["cv","cv"],["presentation","presentation"]] as const;
 const FORMAT_TONES = [
   "bg-emerald-400 text-emerald-950",
   "bg-amber-400 text-amber-950",
@@ -85,9 +85,9 @@ export function SiteFooter() {
         <nav className="grid content-start" aria-label={t("footer.formats")}>
           <ColumnTitle>{t("footer.formats")}</ColumnTitle>
           <ol className="grid">
-            {FORMATS.map((key, i) => (
+            {FORMATS.map(([key, slug], i) => (
               <li key={key}>
-                <Link href="/inscription" className={`${linkClass} gap-3`}>
+                <Link href={`/modeles/${slug}`} className={`${linkClass} gap-3`}>
                   <span
                     className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-black ${FORMAT_TONES[i]}`}
                     aria-hidden="true"

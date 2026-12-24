@@ -2846,6 +2846,14 @@ export const httpClient: ApiClient = {
         return cleaned ? [cleaned] : [];
       }),
     markRead: (id) => patch(`/notifications/${id}/read`, {}),
+    markAllRead: async () => {
+      const raw = asRecord(await patch<unknown>("/notifications/read-all", {}));
+      const updated =
+        raw && typeof raw.updated === "number" && Number.isInteger(raw.updated) && raw.updated >= 0 && raw.updated <= 100_000
+          ? raw.updated
+          : 0;
+      return { updated };
+    },
   },
 
   billing: {
