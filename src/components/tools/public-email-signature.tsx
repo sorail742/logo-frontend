@@ -17,12 +17,12 @@ export function PublicEmailSignature() {
   );
   return (
     <div className="grid gap-6">
-      <div className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_auto]">
+      <div className="marka-living-shadow grid items-end gap-5 rounded-3xl border bg-card p-6 sm:grid-cols-[1fr_auto] sm:p-7">
         <Field label={t("organisation")} htmlFor="pub-org">
-          <Input id="pub-org" value={organisation} onChange={(e) => setOrganisation(e.target.value)} autoComplete="organization" />
+          <Input id="pub-org" className="h-14 text-base" value={organisation} onChange={(e) => setOrganisation(e.target.value)} autoComplete="organization" />
         </Field>
         <Field label={t("color")} htmlFor="pub-color">
-          <input id="pub-color" type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} className="h-8 w-16 cursor-pointer rounded border" />
+          <input id="pub-color" type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} className="h-14 w-24 cursor-pointer rounded-2xl border" />
         </Field>
       </div>
       <EmailSignatureBuilder brand={brand} />

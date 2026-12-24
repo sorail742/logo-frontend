@@ -35,14 +35,14 @@ export function NameTry() {
   return (
     <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
       <form
-        className="grid content-start gap-4 rounded-xl border bg-card p-5"
+        className="marka-living-shadow grid content-start gap-5 rounded-3xl border bg-card p-6 sm:p-7"
         onSubmit={(event) => {
           event.preventDefault();
           run.mutate();
         }}
       >
         <Field label={t("type")} htmlFor="try-type">
-          <NativeSelect id="try-type" value={entityType} onChange={(e) => setEntityType(e.target.value as EntityType)}>
+          <NativeSelect className="[&_select]:h-14 [&_select]:rounded-2xl [&_select]:text-base" id="try-type" value={entityType} onChange={(e) => setEntityType(e.target.value as EntityType)}>
             {ENTITY_TYPES.map((type) => (
               <option key={type} value={type}>
                 {tc(`entityTypes.${type}`)}
@@ -51,12 +51,12 @@ export function NameTry() {
           </NativeSelect>
         </Field>
         <Field label={t("sector")} htmlFor="try-sector">
-          <Input id="try-sector" value={sector} onChange={(e) => setSector(e.target.value)} placeholder={t("sectorPlaceholder")} />
+          <Input id="try-sector" className="h-14 text-base" value={sector} onChange={(e) => setSector(e.target.value)} placeholder={t("sectorPlaceholder")} />
         </Field>
         <Field label={t("keywords")} htmlFor="try-keywords">
-          <TagInput id="try-keywords" value={keywords} onChange={setKeywords} placeholder={t("keywordsPlaceholder")} max={5} />
+          <div className="[&>div]:min-h-14 [&>div]:rounded-2xl [&>div]:px-3"><TagInput id="try-keywords" value={keywords} onChange={setKeywords} placeholder={t("keywordsPlaceholder")} max={5} /></div>
         </Field>
-        <Button type="submit" size="lg" disabled={run.isPending || (!sector.trim() && !keywords.length)}>
+        <Button type="submit" size="lg" className="h-14 rounded-full text-lg font-black" disabled={run.isPending || (!sector.trim() && !keywords.length)}>
           <Sparkles />
           {t("submit")}
         </Button>
@@ -71,23 +71,23 @@ export function NameTry() {
         {run.data ? (
           <div className="grid gap-4">
             <ul className="grid gap-3 sm:grid-cols-2">
-              {run.data.names.map((name) => (
-                <li key={name.value} className="rounded-xl border bg-card p-4">
-                  <p className="text-lg font-semibold">{name.value}</p>
+              {run.data.names.map((name, index) => (
+                <li key={name.value} className="marka-tool-in marka-living-shadow rounded-3xl border bg-card p-6" style={{ animationDelay: `${index * 60}ms` }}>
+                  <p className="text-2xl font-black tracking-tight">{name.value}</p>
                   <Badge variant="secondary" className="mt-1">
                     {tn(name.style)}
                   </Badge>
-                  <p className="mt-2 text-sm text-muted-foreground">{name.meaning}</p>
+                  <p className="mt-2 text-base leading-relaxed text-muted-foreground">{name.meaning}</p>
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent p-4 text-sm text-accent-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-emerald-950 p-6 text-base font-semibold text-white">
               {t("signupCta")}
-              <ButtonLink href="/inscription">{tc("nav.signup")}</ButtonLink>
+              <ButtonLink href="/inscription" className="h-14 rounded-full bg-amber-400 px-8 text-lg font-black text-emerald-950 hover:bg-amber-300">{tc("nav.signup")}</ButtonLink>
             </div>
           </div>
         ) : (
-          <div className="flex h-full min-h-48 items-center justify-center rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{t("empty")}</div>
+          <div className="relative flex h-full min-h-64 items-center justify-center overflow-hidden rounded-3xl bg-emerald-50 p-8 text-center dark:bg-emerald-950/40"><span aria-hidden className="marka-aurora absolute -top-16 -right-10 size-56 rounded-full bg-amber-300/40 blur-3xl" /><p className="relative max-w-sm text-2xl leading-snug font-black text-emerald-950 dark:text-emerald-50">{t("empty")}</p></div>
         )}
       </div>
     </div>

@@ -135,7 +135,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <HomeMotion />
         <div className="marka-aurora absolute -top-32 right-[-10%] -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_35%,transparent),transparent_65%)]" aria-hidden="true" />
         <div className="marka-aurora absolute bottom-[-20%] left-[-8%] -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_28%,transparent),transparent_65%)]" aria-hidden="true" />
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-12 pb-14 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="mx-auto grid max-w-[92rem] items-center gap-10 px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="marka-rise">
             <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
               <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
@@ -196,7 +196,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Formats colorés ─── */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 pb-10 sm:px-6">
         <h2 className="font-heading text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.formatsTitle")}</h2>
         <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {FORMATS.map(({ key, icon: Icon, tone }, i) => (
@@ -212,7 +212,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Modèles défilants ─── */}
       <section className="overflow-hidden bg-gradient-to-br from-primary via-emerald-700 to-teal-900 py-14 text-primary-foreground">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 sm:px-6">
           <h2 className="font-heading max-w-3xl text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.marqueeTitle")}</h2>
         </div>
         <div className="marka-marquee-mask mt-10 overflow-hidden"><div className="flex w-max gap-5 pr-5 marka-marquee" aria-hidden="true">
@@ -238,7 +238,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Usages guinéens ─── */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
         <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.usagesTitle")}</h2>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2">
           {USAGES.map(({ key, src, width, height }, i) => (
@@ -256,7 +256,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Différenciateurs ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
           <h2 className="font-heading max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.diffTitle")}</h2>
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {DIFFS.map(({ key, icon: Icon, tone }) => (
@@ -274,9 +274,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
 
       {/* ─── Produit en action ─── */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-emerald-950 via-primary to-teal-900 py-20 text-white">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-emerald-950 via-primary to-teal-900 py-12 text-white">
         <div className="marka-aurora absolute -top-24 left-[-6%] -z-10 size-[28rem] rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="mx-auto grid max-w-[92rem] items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr]">
           <div className="marka-reveal">
             <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.demo.title")}</h2>
             <p className="mt-5 max-w-xl text-xl leading-relaxed text-emerald-50/90">{t("home.demo.body")}</p>
@@ -322,7 +322,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Constat ─── */}
-      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
             <Kicker>{t("problem.kicker")}</Kicker>
@@ -341,7 +341,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Modules ─── */}
       <section id="fonctionnalites" className="scroll-mt-16 bg-muted/40">
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             <Kicker>{t("bento.kicker")}</Kicker>
             <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("bento.title")}</h2>
@@ -420,7 +420,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       {/* ─── Studio ─── */}
       <section id="studio" className="relative isolate scroll-mt-16 overflow-hidden bg-emerald-950 text-white">
         <div className="absolute top-0 left-1/2 -z-10 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
-        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_320px] lg:items-center">
+        <div className="mx-auto grid max-w-[92rem] gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_320px] lg:items-center">
           <div>
             <Kicker className="text-emerald-300">{t("studio.kicker")}</Kicker>
             <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("studio.title")}</h2>
@@ -465,7 +465,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Parcours ─── */}
-      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
         <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:items-center">
           <div>
             <Kicker>{t("journey.kicker")}</Kicker>
@@ -507,7 +507,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Publics ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
           <Kicker>{t("personas.kicker")}</Kicker>
           <h2 className="font-heading mt-3 text-4xl font-black tracking-tight md:text-6xl">{t("personas.title")}</h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -522,7 +522,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Paiement ─── */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-10 sm:px-6">
         <div className="marka-living-shadow grid items-center gap-6 rounded-[2rem] border bg-gradient-to-br from-amber-50 to-orange-50 p-8 md:grid-cols-[auto_1fr_auto] dark:from-amber-950/40 dark:to-orange-950/30">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-[#ff7900] text-white shadow-lg shadow-orange-500/30">
             <Smartphone className="size-7" aria-hidden="true" />
@@ -537,9 +537,91 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
+
+      {/* ─── Galerie produit dense ─── */}
+      <section className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-heading max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.galleryTitle")}</h2>
+            <p className="mt-3 max-w-2xl text-xl text-muted-foreground">{t("home.galleryBody")}</p>
+          </div>
+          <ButtonLink href="/inscription" size="lg" data-magnetic className="marka-magnetic marka-living-shadow h-14 rounded-full px-8 text-lg font-black">
+            {t("hero.cta")}
+            <ArrowRight />
+          </ButtonLink>
+        </div>
+        <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {([
+            { key: "story", tone: "from-emerald-600 to-teal-800", logo: 0, tall: true },
+            { key: "flyer", tone: "from-amber-400 to-orange-600", logo: 2, tall: false },
+            { key: "menu", tone: "from-red-500 to-rose-700", logo: 1, tall: false },
+            { key: "card", tone: "from-emerald-800 to-green-950", logo: 3, tall: false },
+            { key: "cv", tone: "from-teal-600 to-emerald-900", logo: 0, tall: true },
+            { key: "presentation", tone: "from-orange-500 to-amber-700", logo: 2, tall: false },
+          ] as const).map(({ key, tone, logo, tall }, i) => (
+            <li key={key} className={cn("marka-reveal marka-living-shadow group relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-6 text-white shadow-xl shadow-primary/20", tone, tall ? "row-span-2 min-h-[28rem]" : "min-h-56")} style={{ animationDelay: `${i * 60}ms` }}>
+              <div className="absolute -right-10 -top-10 size-44 rounded-full bg-white/15 blur-xl transition duration-500 group-hover:scale-150 motion-reduce:transform-none" aria-hidden="true" />
+              <div className="relative flex h-full flex-col justify-between gap-6">
+                <span className="w-fit rounded-full bg-white px-4 py-2 shadow-lg" aria-hidden="true">
+                  <SvgView svg={logos[logo]!} className="h-8 w-36" />
+                </span>
+                <div>
+                  <h3 className="font-heading text-3xl font-black sm:text-4xl">{t(`home.gallery.${key}`)}</h3>
+                  <p className="mt-2 flex items-center gap-2 text-base font-bold text-white/90">
+                    <BadgeCheck className="size-5" aria-hidden="true" />
+                    {t("home.demo.ready")}
+                  </p>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ─── Outils gratuits ─── */}
+      <section className="mx-auto max-w-[92rem] px-4 pb-12 sm:px-6">
+        <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.toolsTitle")}</h2>
+        <p className="mt-3 text-xl text-muted-foreground">{t("home.toolsBody")}</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {([
+            { key: "names", href: "/outils/generateur-de-noms", icon: Type, tone: "from-primary to-emerald-800" },
+            { key: "signature", href: "/outils/signature-email", icon: Stamp, tone: "from-amber-500 to-orange-700" },
+          ] as const).map(({ key, href, icon: Icon, tone }) => (
+            <article key={key} className="marka-reveal marka-living-shadow relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-8 text-white shadow-xl shadow-primary/20" style={{ backgroundImage: undefined }}>
+              <div className={cn("absolute inset-0 bg-gradient-to-br", tone)} aria-hidden="true" />
+              <div className="relative">
+                <Icon className="size-12" aria-hidden="true" />
+                <h3 className="font-heading mt-5 text-3xl font-black sm:text-4xl">{t(`home.tools.${key}.title`)}</h3>
+                <p className="mt-2 max-w-md text-lg text-white/90">{t(`home.tools.${key}.body`)}</p>
+                <ButtonLink href={href} size="lg" className="mt-6 h-14 rounded-full bg-white px-8 text-lg font-black text-emerald-950 hover:bg-amber-100">
+                  {t(`home.tools.${key}.cta`)}
+                  <ArrowRight />
+                </ButtonLink>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* ─── FAQ ─── */}
+      <section className="bg-muted/40">
+        <div className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
+          <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.faqTitle")}</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {(["q1", "q2", "q3", "q4"] as const).map((q, i) => (
+              <article key={q} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
+                <span className="flex size-10 items-center justify-center rounded-full bg-primary text-base font-black text-primary-foreground">{i + 1}</span>
+                <h3 className="mt-4 text-2xl font-black">{t(`pricing.faq.${q}`)}</h3>
+                <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{t(`pricing.faq.a${i + 1}`)}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ─── Appel final ─── */}
       <section className="px-4 pb-20">
-        <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary via-emerald-700 to-teal-900 px-8 py-14 text-primary-foreground shadow-xl md:px-14">
+        <div className="relative isolate mx-auto max-w-[92rem] overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary via-emerald-700 to-teal-900 px-8 py-14 text-primary-foreground shadow-xl md:px-14">
           <div className="absolute -right-20 -bottom-24 -z-10 size-80 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
           <div className="absolute top-0 left-0 -z-10 size-full bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.12)_1px,transparent_0)] [background-size:22px_22px]" aria-hidden="true" />
           <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">

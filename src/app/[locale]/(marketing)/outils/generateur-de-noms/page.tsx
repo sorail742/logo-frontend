@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NameTry } from "@/components/tools/name-try";
+import { ToolHero } from "@/components/tools/tool-hero";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/outils/generateur-de-noms">): Promise<Metadata> {
   const { locale } = await params;
@@ -13,9 +14,14 @@ export default async function NameToolPage({ params }: PageProps<"/[locale]/outi
   setRequestLocale(locale);
   const t = await getTranslations("marketing.nameTool");
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-muted-foreground">{t("subtitle")}</p>
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8">
+      <ToolHero
+        variant="names"
+        title={t("title")}
+        subtitle={t("subtitle")}
+        demoLabel={t("demo")}
+        examples={t.raw("examples") as string[]}
+      />
       <NameTry />
     </div>
   );

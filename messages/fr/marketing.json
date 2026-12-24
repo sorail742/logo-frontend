@@ -162,11 +162,23 @@
     "submit": "Générer 10 noms",
     "remaining": "{count, plural, =0 {Plus d'essai aujourd'hui} one {# essai restant aujourd'hui} other {# essais restants aujourd'hui}}",
     "signupCta": "Créez un compte gratuit pour vérifier la disponibilité et garder vos favoris.",
-    "empty": "Vos idées de noms apparaîtront ici."
+    "empty": "Vos idées de noms apparaîtront ici.",
+    "demo": "Gratuit, sans compte",
+    "examples": [
+      "Siguiri Solaire",
+      "Kaloum Couture",
+      "Fouta Saveurs",
+      "Kindia Connect",
+      "Boké Bâtiment",
+      "Nimba Nature"
+    ]
   },
   "emailTool": {
     "title": "Générateur de signature e-mail gratuit",
-    "subtitle": "Créez une signature professionnelle compatible Gmail, Outlook et Apple Mail, sans compte."
+    "subtitle": "Créez une signature professionnelle compatible Gmail, Outlook et Apple Mail, sans compte.",
+    "demo": "Gratuit, sans compte",
+    "signatureName": "Votre nom",
+    "signatureRole": "Votre fonction, votre entreprise"
   },
   "showcase": {
     "chipResize": "Redimensionnement magique",
@@ -330,7 +342,32 @@
       ],
       "ready": "Prêt à envoyer",
       "caption": "Exemple de démonstration, vos créations prendront votre marque."
-    }
+    },
+    "galleryTitle": "Tout ce que vous allez publier, dès aujourd'hui",
+    "galleryBody": "Story, flyer, menu, carte, CV, présentation : chaque format naît avec votre logo, vos couleurs et vos polices. Exemples de démonstration.",
+    "gallery": {
+      "story": "Story WhatsApp",
+      "flyer": "Flyer boutique",
+      "menu": "Menu du jour",
+      "card": "Carte de visite",
+      "cv": "CV",
+      "presentation": "Présentation"
+    },
+    "toolsTitle": "Essayez tout de suite, sans compte",
+    "toolsBody": "Deux outils gratuits pour sentir Marka avant de vous inscrire.",
+    "tools": {
+      "names": {
+        "title": "Générateur de noms",
+        "body": "Des noms expliqués, avec disponibilité des domaines vérifiée.",
+        "cta": "Générer des noms"
+      },
+      "signature": {
+        "title": "Signature e-mail",
+        "body": "Une signature propre pour Gmail et Outlook, en une minute.",
+        "cta": "Créer ma signature"
+      }
+    },
+    "faqTitle": "Vos questions, nos réponses franches"
   },
   "authShowcase": {
     "kicker": "Votre espace Marka",

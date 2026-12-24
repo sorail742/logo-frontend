@@ -231,3 +231,16 @@
 @keyframes marka-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .marka-type { display: inline-block; animation: marka-type 1.6s steps(28, end) both; }
 @media (prefers-reduced-motion: reduce) { .marka-demo-pop, .marka-demo-step, .marka-type { animation: none; opacity: 1; transform: none; clip-path: none; } }
+
+/* Outils publics vivants : noms qui naissent en cascade, signature qui se dessine. */
+@keyframes marka-tool-chip { 0%, 100% { transform: translateY(0) scale(1); } 12% { transform: translateY(-8px) scale(1.04); } 24% { transform: translateY(0) scale(1); } }
+.marka-tool-chip { animation: marka-tool-chip 5.4s cubic-bezier(.22,1,.36,1) infinite; will-change: transform; }
+@keyframes marka-tool-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-tool-in { animation: marka-tool-in .45s cubic-bezier(.22,1,.36,1) both; }
+@keyframes marka-sig-draw { 0% { stroke-dashoffset: 100; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+.marka-sig-draw { stroke-dasharray: 100; animation: marka-sig-draw 5s cubic-bezier(.22,1,.36,1) infinite; }
+@keyframes marka-sig-line { 0%, 100% { transform: scaleX(.72); opacity: .55; } 50% { transform: scaleX(1); opacity: 1; } }
+.marka-sig-line { transform-origin: left; animation: marka-sig-line 5s cubic-bezier(.22,1,.36,1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .marka-tool-chip, .marka-tool-in, .marka-sig-draw, .marka-sig-line { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
+}
