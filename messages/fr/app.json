@@ -273,7 +273,26 @@
     "export": "Exporter mes données",
     "delete": "Supprimer mon compte",
     "deleteConfirm": "Votre compte sera supprimé définitivement après 30 jours. Cette action ne peut pas être annulée.",
-    "deleted": "Compte supprimé"
+    "deleted": "Compte supprimé",
+    "kicker": "Votre compte Marka",
+    "subtitle": "Votre identité, votre sécurité et vos données, au même endroit.",
+    "memberSince": "Membre depuis le {date}",
+    "emailVerified": "E-mail vérifié",
+    "emailUnverified": "E-mail non vérifié",
+    "health": "Compte complété",
+    "healthBody": "Chaque contrôle vient de vos vraies informations, rien d'inventé.",
+    "checks": {
+      "name": "Nom complet",
+      "contact": "E-mail ou téléphone",
+      "verified": "E-mail vérifié",
+      "totp": "Double authentification",
+      "avatar": "Photo de profil"
+    },
+    "identity": "Votre identité",
+    "identityBody": "Le nom qui signe vos créations et vos invitations.",
+    "unsaved": "Modifications non enregistrées",
+    "securityBody": "Un code à 6 chiffres en plus de votre mot de passe, pour garder votre marque à vous.",
+    "dataBody": "Exportez tout ce que Marka garde sur vous, ou fermez votre compte."
   },
   "notifications": {
     "title": "Notifications",

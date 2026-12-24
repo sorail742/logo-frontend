@@ -116,7 +116,14 @@ function currentUser() {
 
 function toUser(user: ReturnType<typeof currentUser>): User {
   const { password: _password, suspendedAt: _suspended, ...rest } = user;
-  return rest;
+  const missing = [
+    rest.fullName.trim().length >= 2 ? null : "name",
+    rest.email || rest.phone ? null : "contact",
+    rest.emailVerifiedAt ? null : "verified",
+    rest.totpEnabled ? null : "totp",
+    rest.avatarUrl ? null : "avatar",
+  ].filter((key): key is string => key !== null);
+  return { ...rest, accountHealth: { score: Math.round(((5 - missing.length) / 5) * 100), missing } };
 }
 
 function roleIn(workspaceId: string): WorkspaceRole | null {

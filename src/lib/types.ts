@@ -45,6 +45,8 @@ export interface User {
   emailVerifiedAt: string | null;
   totpEnabled: boolean;
   createdAt: string;
+  /** Santé du compte calculée par le serveur depuis les champs réels. */
+  accountHealth?: { score: number; missing: string[] };
 }
 
 export interface Workspace {

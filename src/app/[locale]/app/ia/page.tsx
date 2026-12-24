@@ -58,14 +58,14 @@ import { downloadBlob } from "@/lib/render/export";
 import { useSessionStore } from "@/stores/session";
 
 const TEMPLATES: { key: string; format: string; icon: LucideIcon; tone: string }[] = [
-  { key: "slide", format: "slide", icon: Presentation, tone: "from-orange-500 to-amber-600" },
-  { key: "post", format: "post-square", icon: ImageIcon, tone: "from-rose-500 to-pink-600" },
-  { key: "story", format: "story", icon: Smartphone, tone: "from-violet-500 to-fuchsia-600" },
-  { key: "logo", format: "logo-canvas", icon: Shapes, tone: "from-sky-500 to-cyan-600" },
-  { key: "flyer", format: "flyer-a5", icon: LayoutTemplate, tone: "from-emerald-500 to-teal-600" },
-  { key: "poster", format: "poster-a3", icon: LayoutTemplate, tone: "from-indigo-500 to-blue-600" },
-  { key: "card", format: "business-card", icon: Wallet, tone: "from-amber-500 to-orange-600" },
-  { key: "cover", format: "facebook-cover", icon: ImageIcon, tone: "from-blue-600 to-sky-500" },
+  { key: "slide", format: "slide", icon: Presentation, tone: "bg-emerald-700" },
+  { key: "post", format: "post-square", icon: ImageIcon, tone: "bg-emerald-700" },
+  { key: "story", format: "story", icon: Smartphone, tone: "bg-amber-500" },
+  { key: "logo", format: "logo-canvas", icon: Shapes, tone: "bg-amber-500" },
+  { key: "flyer", format: "flyer-a5", icon: LayoutTemplate, tone: "bg-emerald-700" },
+  { key: "poster", format: "poster-a3", icon: LayoutTemplate, tone: "bg-amber-500" },
+  { key: "card", format: "business-card", icon: Wallet, tone: "bg-emerald-700" },
+  { key: "cover", format: "facebook-cover", icon: ImageIcon, tone: "bg-amber-500" },
 ];
 
 type TurnImage = { assetId?: string; url: string; downloadUrl?: string; width: number; height: number; favorite?: boolean; title?: string | null; sizeBytes?: number | null; mimeType?: string | null };
@@ -137,12 +137,12 @@ function PaletteDots({ colors }: { colors: string[] }) {
 const STYLES: { id: ImageStyle; tone: string }[] = [
   { id: "auto", tone: "from-primary to-amber-500" },
   { id: "abstract", tone: "from-violet-500 to-fuchsia-500" },
-  { id: "gradient", tone: "from-sky-400 to-indigo-500" },
-  { id: "geometric", tone: "from-emerald-500 to-teal-600" },
+  { id: "gradient", tone: "bg-emerald-700" },
+  { id: "geometric", tone: "bg-emerald-700" },
   { id: "waves", tone: "from-cyan-400 to-blue-600" },
   { id: "wax", tone: "from-orange-500 to-red-500" },
   { id: "bogolan", tone: "from-amber-700 to-yellow-600" },
-  { id: "confetti", tone: "from-rose-500 to-amber-400" },
+  { id: "confetti", tone: "bg-emerald-700" },
 ];
 
 /** Un échange du fil : l'idée de l'utilisateur, puis la réponse de l'IA Marka. */
@@ -164,10 +164,8 @@ type Turn = {
 };
 
 const SKELETON_TONES = [
-  "from-emerald-200 to-teal-100 dark:from-emerald-900 dark:to-teal-950",
-  "from-amber-200 to-orange-100 dark:from-amber-900 dark:to-orange-950",
-  "from-teal-200 to-emerald-100 dark:from-teal-900 dark:to-emerald-950",
-  "from-orange-200 to-amber-100 dark:from-orange-900 dark:to-amber-950",
+  "from-slate-100 to-slate-50 dark:from-slate-800 dark:to-slate-900",
+  "from-emerald-50 to-white dark:from-emerald-950 dark:to-slate-900",
 ];
 
 export default function AiChatPage() {
@@ -809,10 +807,10 @@ export default function AiChatPage() {
       {turns.length === 0 ? (
         <>
           <div className="marka-rise flex flex-1 flex-col items-center justify-center py-10 text-center">
-            <span className="marka-float flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-xl shadow-primary/30">
+            <span className="marka-float flex size-16 items-center justify-center rounded-3xl bg-emerald-700 text-white shadow-md">
               <Sparkles className="size-7" aria-hidden="true" />
             </span>
-            <h1 className="marka-shine mt-5 bg-gradient-to-r from-emerald-800 via-primary to-amber-600 bg-clip-text text-4xl font-semibold tracking-tight text-balance text-transparent sm:text-5xl dark:from-emerald-300 dark:via-emerald-400 dark:to-amber-400">
+            <h1 className="mt-5 text-slate-900 dark:text-white">
               {t("hello", { name: user?.fullName.split(" ")[0] ?? "" })}
             </h1>
             <p className="mt-3 max-w-xl text-muted-foreground">{t("body")}</p>
@@ -841,7 +839,7 @@ export default function AiChatPage() {
               >
                 <span
                   className={cn(
-                    "flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md transition duration-300 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none",
+                    "flex size-12 items-center justify-center rounded-2xl text-white shadow-sm transition duration-300 group-hover:scale-110 group-hover:rotate-3 motion-reduce:transition-none",
                     tone,
                   )}
                 >
@@ -972,7 +970,7 @@ export default function AiChatPage() {
               <div className="marka-rise flex gap-3">
                 <span
                   aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-emerald-600 to-amber-500 text-white shadow-md shadow-primary/30"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-sm"
                 >
                   <Sparkles className="size-5" />
                 </span>
@@ -1370,7 +1368,7 @@ export default function AiChatPage() {
                     </div>
                   ))}
               </DialogHeader>
-              <figure className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-emerald-50 to-amber-50 dark:from-emerald-950/40 dark:to-amber-950/40">
+              <figure className="relative overflow-hidden rounded-2xl border bg-white dark:bg-card">
                 {/* eslint-disable-next-line @next/next/no-img-element -- image générée par l'API */}
                 <img
                   src={previewDetail?.url ?? preview.image.url}

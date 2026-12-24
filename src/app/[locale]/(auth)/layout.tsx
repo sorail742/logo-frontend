@@ -16,10 +16,8 @@ export default async function AuthLayout({ children, params }: LayoutProps<"/[lo
   return (
     <>
       <MockBanner />
-      <div className="grid flex-1 bg-gradient-to-br from-amber-50 via-white to-emerald-50 lg:grid-cols-[1fr_1.05fr]">
+      <div className="grid flex-1 bg-white lg:grid-cols-[1fr_1.05fr]">
         <div className="relative flex min-w-0 flex-col overflow-hidden">
-          <div className="marka-aurora pointer-events-none absolute -top-24 -left-24 size-80 rounded-full bg-emerald-300/35 blur-3xl" aria-hidden="true" />
-          <div className="marka-aurora pointer-events-none absolute -right-20 -bottom-28 size-96 rounded-full bg-amber-300/40 blur-3xl [animation-delay:-7s]" aria-hidden="true" />
           <header className="relative z-10 flex w-full items-center justify-between px-4 py-4 sm:px-6">
             <Link href="/" aria-label="Accueil">
               <PlatformLogo />

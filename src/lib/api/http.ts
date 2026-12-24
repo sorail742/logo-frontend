@@ -76,7 +76,18 @@ const cleanUser = (raw: unknown): User | null => {
     emailVerifiedAt: cleanNullableText(user.emailVerifiedAt, 40),
     totpEnabled: user.totpEnabled === true,
     createdAt: cleanText(user.createdAt, 40),
+    accountHealth: cleanAccountHealth(user.accountHealth),
   };
+};
+
+const HEALTH_KEYS = ["name", "contact", "verified", "totp", "avatar"] as const;
+const cleanAccountHealth = (raw: unknown): User["accountHealth"] => {
+  const health = asRecord(raw);
+  if (!health || typeof health.score !== "number" || !Number.isFinite(health.score)) return undefined;
+  const missing = Array.isArray(health.missing)
+    ? health.missing.filter((key): key is string => typeof key === "string" && (HEALTH_KEYS as readonly string[]).includes(key))
+    : [];
+  return { score: Math.min(100, Math.max(0, Math.round(health.score))), missing: [...new Set(missing)] };
 };
 
 const cleanUserOrThrow = (raw: unknown): User => {

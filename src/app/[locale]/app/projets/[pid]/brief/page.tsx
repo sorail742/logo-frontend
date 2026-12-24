@@ -98,7 +98,7 @@ function BriefForm() {
           <CardDescription>{t("app.brief.description")}</CardDescription>
           <div className="mt-3">
             <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-              <div className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full bg-emerald-600 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">{t("app.brief.completion", { pct })}</p>
           </div>

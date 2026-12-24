@@ -96,7 +96,7 @@ export function PlansGrid({
             onMouseMove={trackCursor}
             onMouseLeave={resetCursor}
             style={{ "--d": `${planIndex * 70}ms` } as React.CSSProperties}
-            className={cn("marka-plan flex flex-col rounded-3xl border bg-card p-6 shadow-md shadow-primary/5 hover:shadow-2xl hover:shadow-primary/20", plan.highlighted && "border-primary bg-gradient-to-b from-primary/10 to-card shadow-xl shadow-primary/20 ring-2 ring-primary/30")}
+            className={cn("marka-plan flex flex-col rounded-3xl border bg-card p-6 shadow-md shadow-primary/5 hover:shadow-2xl hover:shadow-primary/20", plan.highlighted && "border-emerald-600 bg-white shadow-xl shadow-primary/20 ring-2 ring-primary/30")}
           >
             {plan.highlighted && <Badge className="marka-badge-pop absolute -top-2.5 left-5">{t("pricing.popular")}</Badge>}
             <h3 className="text-xl font-black tracking-tight">{plan.name}</h3>

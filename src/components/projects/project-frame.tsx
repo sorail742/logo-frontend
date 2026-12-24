@@ -22,7 +22,7 @@ export function ProjectFrame({ children }: Readonly<{ children: ReactNode }>) {
         ) : (
           <div className="flex flex-wrap items-center gap-3">
             <span
-              className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-emerald-700 text-xl font-bold text-primary-foreground shadow-md shadow-primary/20"
+              className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-700 text-xl font-bold text-primary-foreground shadow-md shadow-primary/20"
               aria-hidden="true"
             >
               {title.trim().charAt(0).toUpperCase() || "M"}

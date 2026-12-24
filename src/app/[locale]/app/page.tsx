@@ -74,22 +74,20 @@ export default function DashboardPage() {
 
   const base = latest ? `/app/projets/${latest.id}` : "/app/projets/nouveau";
   const formats: { key: string; href: string; icon: LucideIcon; tone: string }[] = [
-    { key: "ai", href: latest ? `${base}/studio` : base, icon: Sparkles, tone: "from-primary to-emerald-700" },
-    { key: "logo", href: latest ? `${base}/logos` : base, icon: Shapes, tone: "from-amber-500 to-orange-600" },
-    { key: "name", href: latest ? `${base}/noms` : base, icon: Type, tone: "from-emerald-500 to-teal-600" },
-    { key: "flyer", href: latest ? `${base}/studio` : base, icon: LayoutTemplate, tone: "from-teal-500 to-emerald-600" },
-    { key: "card", href: latest ? `${base}/studio` : base, icon: Wallet, tone: "from-amber-600 to-yellow-500" },
-    { key: "slide", href: latest ? `${base}/studio` : base, icon: Presentation, tone: "from-orange-500 to-amber-500" },
-    { key: "story", href: latest ? `${base}/studio` : base, icon: Smartphone, tone: "from-emerald-600 to-teal-500" },
-    { key: "site", href: latest ? `${base}/site` : base, icon: Globe, tone: "from-teal-500 to-emerald-600" },
+    { key: "ai", href: latest ? `${base}/studio` : base, icon: Sparkles, tone: "bg-emerald-700" },
+    { key: "logo", href: latest ? `${base}/logos` : base, icon: Shapes, tone: "bg-emerald-700" },
+    { key: "name", href: latest ? `${base}/noms` : base, icon: Type, tone: "bg-emerald-700" },
+    { key: "flyer", href: latest ? `${base}/studio` : base, icon: LayoutTemplate, tone: "bg-emerald-700" },
+    { key: "card", href: latest ? `${base}/studio` : base, icon: Wallet, tone: "bg-emerald-700" },
+    { key: "slide", href: latest ? `${base}/studio` : base, icon: Presentation, tone: "bg-emerald-700" },
+    { key: "story", href: latest ? `${base}/studio` : base, icon: Smartphone, tone: "bg-emerald-700" },
+    { key: "site", href: latest ? `${base}/site` : base, icon: Globe, tone: "bg-emerald-700" },
   ];
 
   return (
     <>
-      <section className="marka-rise relative isolate mb-10 overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-6 text-white shadow-2xl sm:p-10">
-        <div className="marka-aurora absolute -top-24 -right-16 -z-10 size-80 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="marka-aurora absolute -bottom-32 -left-16 -z-10 size-80 rounded-full bg-emerald-400/25 blur-3xl" aria-hidden="true" />
-        <p className="text-center text-base font-bold text-amber-300">{t("app.dashboard.hello", { name: user?.fullName.split(" ")[0] ?? "" })}</p>
+      <section className="marka-rise relative isolate mb-10 overflow-hidden rounded-[2rem] border bg-white p-6 shadow-md sm:p-10">
+        <p className="text-center text-base font-bold text-emerald-700">{t("app.dashboard.hello", { name: user?.fullName.split(" ")[0] ?? "" })}</p>
         <h1 className="mx-auto mt-2 max-w-3xl text-center text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("app.dashboard.createToday")}</h1>
         <form className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full bg-white p-2 shadow-xl" onSubmit={(e) => { e.preventDefault(); router.push(`/app/ia${prompt.trim() ? `?prompt=${encodeURIComponent(prompt.trim())}` : ""}`); }}>
           <Sparkles className="ml-3 size-6 shrink-0 text-emerald-700" aria-hidden="true" />
@@ -100,8 +98,8 @@ export default function DashboardPage() {
         </form>
         <nav className="mt-8 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] lg:justify-center [&::-webkit-scrollbar]:hidden" aria-label={t("app.dashboard.createToday")}>
           {formats.map(({ key, href, icon: Icon, tone }) => (
-            <Link key={key} href={href} className="group flex w-24 shrink-0 flex-col items-center gap-2 rounded-3xl p-2 text-center transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none">
-              <span className={cn("flex size-14 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-lg transition group-hover:-translate-y-1 group-hover:scale-105 motion-reduce:transition-none", tone)}>
+            <Link key={key} href={href} className="group flex w-24 shrink-0 flex-col items-center gap-2 rounded-3xl p-2 text-center transition hover:bg-emerald-50 focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-none">
+              <span className={cn("flex size-14 items-center justify-center rounded-full text-white shadow-md transition group-hover:-translate-y-1 group-hover:scale-105 motion-reduce:transition-none", tone)}>
                 <Icon className="size-7" aria-hidden="true" />
               </span>
               <span className="text-sm leading-tight font-bold">{t(`app.dashboard.formats.${key}`)}</span>
@@ -110,7 +108,7 @@ export default function DashboardPage() {
         </nav>
         <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quick.filter((item) => !item.disabled).map(({ key, href, icon: Icon, tone }) => (
-            <Link key={key} href={href} className="marka-living-shadow group flex min-h-20 items-center gap-3 rounded-3xl bg-white/95 p-4 text-slate-900 focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-none">
+            <Link key={key} href={href} className="marka-living-shadow group flex min-h-20 items-center gap-3 rounded-3xl border bg-white p-4 text-slate-900 shadow-sm focus-visible:ring-4 focus-visible:ring-amber-300 focus-visible:outline-none">
               <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm transition group-hover:scale-105", tone)}><Icon className="size-6" aria-hidden="true" /></span>
               <span className="min-w-0">
                 <span className="block text-base font-black">{t(`app.dashboard.quick.${key}.title`)}</span>
@@ -162,18 +160,17 @@ export default function DashboardPage() {
         </div>
       ) : shown.length === 0 ? (
         hasFilters ? (
-          <div className="rounded-[2rem] bg-gradient-to-br from-amber-100 to-emerald-50 p-10 text-center dark:from-amber-950 dark:to-emerald-950">
+          <div className="rounded-[2rem] bg-[#faf9f6] p-10 text-center">
             <Search className="mx-auto size-14 text-amber-600" aria-hidden="true" />
             <h3 className="mt-4 text-2xl font-black">{t("app.dashboard.noResults")}</h3>
             <p className="mx-auto mt-2 max-w-md text-base text-muted-foreground">{t("app.dashboard.noResultsBody")}</p>
             <button type="button" onClick={clearFilters} className="mt-6 inline-flex min-h-14 items-center rounded-full bg-emerald-700 px-7 text-base font-black text-white">{t("app.dashboard.clear")}</button>
           </div>
         ) : (
-          <div className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-900 to-teal-900 p-10 text-center text-white sm:p-14">
-            <div className="marka-aurora absolute -top-20 right-0 -z-10 size-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-            <FolderPlus className="marka-float mx-auto size-16 text-amber-300" aria-hidden="true" />
+          <div className="relative isolate overflow-hidden rounded-[2rem] border bg-[#faf9f6] p-10 text-center sm:p-14">
+            <FolderPlus className="marka-float mx-auto size-16 text-emerald-700" aria-hidden="true" />
             <h3 className="mx-auto mt-5 max-w-xl text-3xl font-black text-balance sm:text-4xl">{t("app.dashboard.emptyTitle")}</h3>
-            <p className="mx-auto mt-3 max-w-lg text-lg text-emerald-50">{t("app.dashboard.emptyBody")}</p>
+            <p className="mx-auto mt-3 max-w-lg text-lg text-slate-600">{t("app.dashboard.emptyBody")}</p>
             {can("project.create") && (
               <ButtonLink href="/app/projets/nouveau" size="lg" className="mt-7 min-h-14 rounded-full bg-white px-8 text-base font-black text-emerald-900 hover:bg-amber-100">
                 {t("app.dashboard.start")} <ArrowRight />
