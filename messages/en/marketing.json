@@ -317,6 +317,31 @@
         "title": "History and translation included",
         "body": "Versions, French English translation and resizing included, where others lock them away."
       }
+    },
+    "demo": {
+      "title": "Watch Marka work, live",
+      "body": "One sentence is enough. The name arrives, the logo draws itself, the flyer takes your colours, the QR opens your WhatsApp.",
+      "prompt": "A flyer for my fabric shop in Madina",
+      "steps": [
+        "Name",
+        "Logo",
+        "Flyer",
+        "WhatsApp"
+      ],
+      "ready": "Ready to send",
+      "caption": "Demonstration example, your creations will carry your brand."
     }
+  },
+  "authShowcase": {
+    "kicker": "Your Marka space",
+    "title": "Your brand is waiting for you.",
+    "body": "Pick up your names, logos and visuals exactly where you left them.",
+    "points": [
+      "Projects and brand in one place",
+      "History and translation included",
+      "Pay in GNF with Orange Money"
+    ],
+    "alt": "Smiling creator in a green blazer holding her laptop, illustration photo",
+    "caption": "Illustration photo"
   }
 }

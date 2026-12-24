@@ -317,6 +317,31 @@
         "title": "Historique et traduction inclus",
         "body": "Versions, traduction français anglais et redimensionnement compris, là où d'autres verrouillent."
       }
+    },
+    "demo": {
+      "title": "Regardez Marka travailler, en direct",
+      "body": "Une phrase suffit. Le nom arrive, le logo se dessine, le flyer prend vos couleurs, le QR ouvre votre WhatsApp.",
+      "prompt": "Un flyer pour ma boutique de tissus à Madina",
+      "steps": [
+        "Nom",
+        "Logo",
+        "Flyer",
+        "WhatsApp"
+      ],
+      "ready": "Prêt à envoyer",
+      "caption": "Exemple de démonstration, vos créations prendront votre marque."
     }
+  },
+  "authShowcase": {
+    "kicker": "Votre espace Marka",
+    "title": "Votre marque vous attend.",
+    "body": "Reprenez vos noms, vos logos et vos visuels exactement là où vous les avez laissés.",
+    "points": [
+      "Projets et marque au même endroit",
+      "Historique et traduction inclus",
+      "Paiement en GNF par Orange Money"
+    ],
+    "alt": "Créatrice souriante en blazer vert tenant son ordinateur, photo d'illustration",
+    "caption": "Photo d'illustration"
   }
 }
