@@ -68,7 +68,20 @@
       "story": "Story",
       "site": "Site web",
       "ai": "IA Marka"
-    }
+    },
+    "kicker": "Votre espace de création",
+    "prompt": "Décrivez votre idée, l'IA Marka crée avec vous",
+    "create": "Créer",
+    "count": "{count, plural, =0 {Aucun projet} one {# projet} other {# projets}}",
+    "sortRecent": "Récents d'abord",
+    "sortName": "Nom A à Z",
+    "grid": "Grille",
+    "list": "Liste",
+    "clear": "Effacer les filtres",
+    "noResultsBody": "Essaie un autre mot, ou efface les filtres pour tout revoir.",
+    "emptyTitle": "Votre première marque commence ici",
+    "start": "Commencer mon projet",
+    "all": "Tous"
   },
   "trash": {
     "title": "Corbeille",

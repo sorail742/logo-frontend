@@ -63,5 +63,25 @@
     "note": "Details",
     "delta": "Credits"
   },
-  "currency": "Display currency"
+  "currency": "Display currency",
+  "kicker": "Your Marka vault",
+  "heroTitle": "Your credits, in full light",
+  "creditsUnit": "credits available",
+  "currentPlan": "Current plan",
+  "choosePlan": "Choose a plan",
+  "freeTitle": "Free generations today",
+  "freeBody": "Every day, Marka gives you free generations. Here is what you have left, live.",
+  "freeNames": "Name batches",
+  "freeLogos": "Logo batches",
+  "freeImages": "Studio images",
+  "freeRemaining": "{remaining} of {quota} left",
+  "freeResets": "Refills on {date} at {time}, Conakry time",
+  "photoAlt": "Smiling shopkeeper holding her phone in her shop, illustration photo",
+  "photoCaption": "Illustration photo",
+  "promoBody": "Got a code from Marka? Apply it here, credits arrive right away.",
+  "ledgerBody": "Every purchase, generation and refund, in order, with nothing hidden.",
+  "invoicesBody": "Your numbered invoices, ready for your accounting.",
+  "ownerOnlyBody": "Ask the workspace owner to manage credits and the subscription.",
+  "backHome": "Back to home",
+  "pdfUnavailable": "PDF coming soon"
 }

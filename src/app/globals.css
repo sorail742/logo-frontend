@@ -377,3 +377,31 @@
 @keyframes marka-countdown { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .marka-countdown { transform-origin: left; animation: marka-countdown .9s cubic-bezier(.22,1,.36,1) both; }
 @media (prefers-reduced-motion: reduce) { .marka-countdown { animation: none; } }
+
+/* Facturation vivante : cycle animation (Active Theory / Lusion / Rive adaptés, rien copié).
+   But : le solde se lit en mouvement, le quota du jour se déploie, chaque ligne répond.
+   État de repos toujours visible, révélation en amélioration progressive seulement. */
+@keyframes marka-billing-in { from { opacity: 0; transform: translateY(24px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-billing-in { animation: marka-billing-in .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+/* Photo du coffre en respiration lente : profondeur douce façon Lusion. */
+@keyframes marka-billing-breathe { from { transform: scale(1.03) translateY(0); } to { transform: scale(1.1) translateY(-2%); } }
+.marka-billing-photo { animation: marka-billing-breathe 22s ease-in-out infinite alternate; will-change: transform; }
+/* Pièces de crédits qui flottent en décalé, micro état façon Rive. */
+@keyframes marka-coin-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-9px) rotate(5deg); } }
+.marka-coin { animation: marka-coin-float 4.2s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+/* Jauges du quota gratuit : la part restante se déploie depuis la gauche. */
+@keyframes marka-gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.marka-gauge { transform-origin: left; animation: marka-gauge .9s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+/* Lignes du grand livre et factures : cascade d'entrée, glissement au survol. */
+.marka-ledger-row { animation: marka-billing-in .45s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); transition: transform .2s cubic-bezier(.22,1,.36,1), background-color .2s ease; }
+.marka-ledger-row:hover { transform: translateX(5px); }
+.marka-ledger-row .marka-delta { display: inline-block; transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
+.marka-ledger-row:hover .marka-delta { transform: scale(1.14) rotate(-2deg); }
+@media (prefers-reduced-motion: reduce) {
+  .marka-billing-in, .marka-billing-photo, .marka-coin, .marka-gauge, .marka-ledger-row { animation: none; opacity: 1; transform: none; }
+  .marka-ledger-row, .marka-ledger-row .marka-delta { transition: none; }
+  .marka-ledger-row:hover, .marka-ledger-row:hover .marka-delta { transform: none; }
+}
+@media (hover: none) {
+  .marka-ledger-row:hover { transform: none; }
+}

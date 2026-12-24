@@ -1648,6 +1648,7 @@ const cleanCredits = (raw: unknown) => {
     balance: Number.isSafeInteger(credits.balance) ? (credits.balance as number) : 0,
     planCode: cleanOneOf(credits.planCode, ["FREE", "PACK", "ASSOCIATION", "PRO", "AGENCY"] as const, "FREE"),
     renewsAt: cleanNullableText(credits.renewsAt, 40),
+    freeResetsAt: cleanNullableText(credits.freeResetsAt, 40),
     freeToday,
   };
 };
