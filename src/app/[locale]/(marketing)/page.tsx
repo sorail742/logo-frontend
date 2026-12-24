@@ -38,6 +38,7 @@ import { SvgView } from "@/components/brand/svg-view";
 import { StudioShowcase } from "@/components/marketing/studio-showcase";
 import { HomeMotion } from "@/components/marketing/home-motion";
 import { HeroPrompt } from "@/components/marketing/hero-prompt";
+import { ToolsTabs, type ToolsTab } from "@/components/marketing/tools-tabs";
 import { renderLogoSvg } from "@/lib/render/logo";
 import { renderStampSvg } from "@/lib/render/stamp";
 import type { LogoSpec } from "@/lib/types";
@@ -132,29 +133,31 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
   return (
     <>
       {/* ─── Grand accueil aéré, logique Canva : centré, pilule, formats ─── */}
-      <section data-hero-stage className="relative isolate overflow-hidden">
+      <section data-hero-stage className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#064e3b_0%,#0f6b5c_34%,#0d9488_58%,#fde68a_86%,#ffffff_100%)]">
         <HomeMotion />
         <div className="marka-aurora absolute -top-40 left-1/2 -z-10 size-[36rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_22%,transparent),transparent_65%)]" aria-hidden="true" />
         <div className="marka-aurora absolute top-24 right-[4%] -z-10 size-72 rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_30%,transparent),transparent_65%)]" aria-hidden="true" />
-        <div className="mx-auto max-w-4xl px-4 pt-14 pb-10 text-center sm:px-6 md:pt-20">
-          <p className="marka-rise mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+        <div className="marka-float absolute top-40 left-[4%] z-10 hidden w-52 -rotate-6 rounded-3xl bg-white p-4 shadow-2xl lg:block" aria-hidden="true"><SvgView svg={logos[0]!} className="h-14 w-full" /></div>
+        <div className="marka-float absolute top-56 right-[4%] z-10 hidden items-center gap-2 rounded-full bg-[var(--brand-accent)] px-5 py-3 text-base font-bold text-emerald-950 shadow-2xl lg:flex" style={{ animationDelay: "1.2s" }} aria-hidden="true"><QrCode className="size-5" />{t("home.demo.ready")}</div>
+        <div className="relative mx-auto max-w-6xl px-4 pt-16 pb-8 text-center sm:px-6 md:pt-24">
+          <p className="marka-rise mb-6 inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">
             <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
             {t("hero.eyebrow")}
           </p>
           {/* Titre calme, taille Canva : moyen-grand, deux lignes, pas écrasant */}
-          <h1 className="font-heading text-4xl leading-[1.12] font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.75rem]">
+          <h1 className="font-heading mx-auto max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-white sm:text-5xl lg:text-[3.75rem]">
             {t("home.question").split(" ").map((word, i) => (
               <span key={i} className="marka-word" style={{ animationDelay: `${i * 70}ms` }}>
                 {word}
                 {"\u00a0"}
               </span>
             ))}
-            <span className="marka-word block text-primary underline decoration-[var(--brand-accent)] decoration-4 underline-offset-8" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
+            <span className="marka-word block text-amber-300 underline decoration-white/70 decoration-4 underline-offset-8" style={{ animationDelay: "560ms" }}>{t("hero.titleAccent")}</span>
           </h1>
-          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground" style={{ animationDelay: "200ms" }}>{t("home.subtitleShort")}</p>
+          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-white/90" style={{ animationDelay: "200ms" }}>{t("home.subtitleShort")}</p>
           {/* Un seul bouton commencer, centré, comme chez Canva */}
           <div className="marka-rise mt-8 flex justify-center" style={{ animationDelay: "280ms" }}>
-            <ButtonLink href="/inscription" className="marka-living-shadow h-14 rounded-full px-9 text-base font-bold shadow-xl shadow-primary/25">
+            <ButtonLink href="/inscription" className="marka-living-shadow h-14 rounded-full bg-white px-9 text-base font-bold text-emerald-950 shadow-xl shadow-black/20 hover:bg-amber-100">
               {t("hero.start")}
               <ArrowRight className="size-5" aria-hidden="true" />
             </ButtonLink>
@@ -162,11 +165,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <div className="marka-rise mx-auto mt-7 max-w-2xl" style={{ animationDelay: "360ms" }}>
             <HeroPrompt label={t("home.promptLabel")} button={t("home.promptButton")} examples={t.raw("home.promptExamples") as string[]} />
           </div>
-          <ul className="marka-rise mt-8 flex flex-wrap items-start justify-center gap-x-3 gap-y-5" style={{ animationDelay: "440ms" }} aria-label={t("home.formatsTitle")}>
+          <ul className="marka-rise mt-10 flex flex-nowrap items-start justify-start gap-1 overflow-x-auto px-1 pt-2 pb-3 [scrollbar-width:none] lg:justify-center [&::-webkit-scrollbar]:hidden" style={{ animationDelay: "440ms" }} aria-label={t("home.formatsTitle")}>
             {FORMATS.map(({ key, icon: Icon, tone }, i) => (
-              <li key={key} className="marka-rise" style={{ animationDelay: `${440 + i * 60}ms` }}>
-                <ButtonLink href="/inscription" variant="ghost" className="group flex h-auto w-20 flex-col items-center gap-2 rounded-3xl px-1 py-2 text-sm font-bold hover:bg-transparent sm:w-24">
-                  <span className={cn("marka-format marka-living-shadow flex size-14 items-center justify-center rounded-full text-white shadow-lg transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 motion-reduce:transform-none sm:size-16", tone)}>
+              <li key={key} className="marka-rise shrink-0" style={{ animationDelay: `${440 + i * 60}ms` }}>
+                <ButtonLink href="/inscription" variant="ghost" className="group flex h-auto w-[6.5rem] flex-col items-center gap-2 rounded-3xl px-1 py-2 text-center text-[13px] leading-tight font-bold text-emerald-950 hover:bg-white/40 sm:w-28 sm:text-sm">
+                  <span className={cn("marka-format marka-living-shadow flex size-14 items-center justify-center rounded-full text-white shadow-lg transition duration-300 group-hover:-translate-y-1 group-hover:scale-110 motion-reduce:transform-none", tone)}>
                     <Icon className="size-7" aria-hidden="true" />
                   </span>
                   {t(`home.formats.${key}`)}
@@ -174,7 +177,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               </li>
             ))}
           </ul>
-          <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-muted-foreground">
+          <ul className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-medium text-emerald-950/80">
             {(t.raw("hero.proofItems") as string[]).map((item) => (
               <li key={item} className="flex items-center gap-2">
                 <BadgeCheck className="size-4 text-primary" aria-hidden="true" />
@@ -199,7 +202,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       {/* ─── Modèles défilants ─── */}
       <section className="overflow-hidden bg-gradient-to-br from-primary via-emerald-700 to-teal-900 py-14 text-primary-foreground">
         <div className="mx-auto max-w-[92rem] px-4 sm:px-6">
-          <h2 className="font-heading max-w-3xl text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.marqueeTitle")}</h2>
+          <h2 className="font-heading max-w-3xl text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">{t("home.marqueeTitle")}</h2>
         </div>
         <div className="marka-marquee-mask mt-10 overflow-hidden"><div className="flex w-max gap-5 pr-5 marka-marquee" aria-hidden="true">
           {[...logos, ...logos, ...logos, ...logos].map((svg, i) => (
@@ -223,15 +226,23 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
+      {/* ─── Outils, grande pilule onglets logique Canva ─── */}
+      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
+        <h2 className="font-heading mx-auto max-w-3xl text-center text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.toolsTabs.title")}</h2>
+        <div className="mx-auto mt-10 max-w-5xl">
+          <ToolsTabs tabs={(["ia", "studio", "whatsapp", "templates"] as const).map((key): ToolsTab => ({ key, label: t(`home.toolsTabs.tabs.${key}.label`), title: t(`home.toolsTabs.tabs.${key}.title`), body: t(`home.toolsTabs.tabs.${key}.body`), cta: t(`home.toolsTabs.tabs.${key}.cta`) }))} />
+        </div>
+      </section>
+
       {/* ─── Usages guinéens ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
-        <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.usagesTitle")}</h2>
+      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
+        <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.usagesTitle")}</h2>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2">
           {USAGES.map(({ key, src, width, height }, i) => (
             <li key={key} className={cn("marka-reveal marka-living-shadow group relative overflow-hidden rounded-[2rem] shadow-xl shadow-primary/15", i % 2 ? "sm:translate-y-8" : "")}>
               <Image src={src} alt={t(`home.usages.${key}.alt`)} width={width} height={height} className="h-96 w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-6 pt-24 text-white">
-                <h3 className="font-heading text-3xl font-black">{t(`home.usages.${key}.title`)}</h3>
+                <h3 className="font-heading text-2xl font-bold">{t(`home.usages.${key}.title`)}</h3>
                 <p className="mt-2 max-w-md text-base leading-relaxed text-white/90">{t(`home.usages.${key}.body`)}</p>
                 <p className="mt-3 text-xs font-semibold text-white/70">{t("home.photoCaption")}</p>
               </div>
@@ -242,8 +253,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Différenciateurs ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
-          <h2 className="font-heading max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.diffTitle")}</h2>
+        <div className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
+          <h2 className="font-heading max-w-3xl text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.diffTitle")}</h2>
           <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {DIFFS.map(({ key, icon: Icon, tone }) => (
               <li key={key} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
@@ -264,7 +275,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         <div className="marka-aurora absolute -top-24 left-[-6%] -z-10 size-[28rem] rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
         <div className="mx-auto grid max-w-[92rem] items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr]">
           <div className="marka-reveal">
-            <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.demo.title")}</h2>
+            <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.demo.title")}</h2>
             <p className="mt-5 max-w-xl text-xl leading-relaxed text-emerald-50/90">{t("home.demo.body")}</p>
             <ol className="mt-9 flex flex-wrap gap-3">
               {(t.raw("home.demo.steps") as string[]).map((step, i) => (
@@ -308,11 +319,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Constat ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
             <Kicker>{t("problem.kicker")}</Kicker>
-            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("problem.title")}</h2>
+            <h2 className="font-heading mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("problem.title")}</h2>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
             {(["cost", "skills", "tools", "taken"] as const).map((key) => (
@@ -327,10 +338,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Modules ─── */}
       <section id="fonctionnalites" className="scroll-mt-16 bg-muted/40">
-        <div className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
           <div className="mx-auto max-w-3xl text-center">
             <Kicker>{t("bento.kicker")}</Kicker>
-            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("bento.title")}</h2>
+            <h2 className="font-heading mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("bento.title")}</h2>
             <p className="mt-5 text-xl text-pretty text-muted-foreground">{t("bento.subtitle")}</p>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-6">
@@ -406,10 +417,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       {/* ─── Studio ─── */}
       <section id="studio" className="relative isolate scroll-mt-16 overflow-hidden bg-emerald-950 text-white">
         <div className="absolute top-0 left-1/2 -z-10 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
-        <div className="mx-auto grid max-w-[92rem] gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_320px] lg:items-center">
+        <div className="mx-auto grid max-w-[92rem] gap-12 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1fr_320px] lg:items-center">
           <div>
             <Kicker className="text-emerald-300">{t("studio.kicker")}</Kicker>
-            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("studio.title")}</h2>
+            <h2 className="font-heading mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("studio.title")}</h2>
             <p className="mt-5 max-w-2xl text-xl leading-relaxed text-pretty text-emerald-50/85">{t("studio.body")}</p>
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
               {studioFeatures.map(({ key, icon: Icon, tone }) => (
@@ -451,11 +462,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Parcours ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
         <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:items-center">
           <div>
             <Kicker>{t("journey.kicker")}</Kicker>
-            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("journey.title")}</h2>
+            <h2 className="font-heading mt-3 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("journey.title")}</h2>
             <ol className="relative mt-10 grid gap-5"><span aria-hidden="true" className="marka-line-grow absolute top-2 bottom-2 left-[17px] w-0.5 rounded-full bg-gradient-to-b from-primary to-[var(--brand-accent)]" />
               {steps.map((step) => (
                 <li key={step} className="relative flex items-center gap-4">
@@ -493,9 +504,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Publics ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
+        <div className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
           <Kicker>{t("personas.kicker")}</Kicker>
-          <h2 className="font-heading mt-3 text-4xl font-black tracking-tight md:text-6xl">{t("personas.title")}</h2>
+          <h2 className="font-heading mt-3 text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-[2.75rem]">{t("personas.title")}</h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {personas.map(({ key, icon: Icon }) => (
               <li key={key} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
@@ -514,7 +525,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             <Smartphone className="size-7" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-heading text-3xl font-black">{t("payment.title")}</h2>
+            <h2 className="font-heading text-2xl font-bold">{t("payment.title")}</h2>
             <p className="mt-2 text-lg text-muted-foreground">{t("payment.body")}</p>
           </div>
           <ButtonLink href="/tarifs" variant="outline" size="lg" className="h-14 rounded-full bg-background px-8 text-lg font-black">
@@ -525,10 +536,10 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
 
       {/* ─── Galerie produit dense ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
+      <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-heading max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.galleryTitle")}</h2>
+            <h2 className="font-heading max-w-3xl text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.galleryTitle")}</h2>
             <p className="mt-3 max-w-2xl text-xl text-muted-foreground">{t("home.galleryBody")}</p>
           </div>
           <ButtonLink href="/inscription" size="lg" data-magnetic className="marka-magnetic marka-living-shadow h-14 rounded-full px-8 text-lg font-black">
@@ -552,7 +563,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                   <SvgView svg={logos[logo]!} className="h-8 w-36" />
                 </span>
                 <div>
-                  <h3 className="font-heading text-3xl font-black sm:text-4xl">{t(`home.gallery.${key}`)}</h3>
+                  <h3 className="font-heading text-2xl font-bold sm:text-3xl">{t(`home.gallery.${key}`)}</h3>
                   <p className="mt-2 flex items-center gap-2 text-base font-bold text-white/90">
                     <BadgeCheck className="size-5" aria-hidden="true" />
                     {t("home.demo.ready")}
@@ -566,7 +577,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Outils gratuits ─── */}
       <section className="mx-auto max-w-[92rem] px-4 pb-12 sm:px-6">
-        <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.toolsTitle")}</h2>
+        <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.toolsTitle")}</h2>
         <p className="mt-3 text-xl text-muted-foreground">{t("home.toolsBody")}</p>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {([
@@ -577,7 +588,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
               <div className={cn("absolute inset-0 bg-gradient-to-br", tone)} aria-hidden="true" />
               <div className="relative">
                 <Icon className="size-12" aria-hidden="true" />
-                <h3 className="font-heading mt-5 text-3xl font-black sm:text-4xl">{t(`home.tools.${key}.title`)}</h3>
+                <h3 className="font-heading mt-5 text-2xl font-bold sm:text-3xl">{t(`home.tools.${key}.title`)}</h3>
                 <p className="mt-2 max-w-md text-lg text-white/90">{t(`home.tools.${key}.body`)}</p>
                 <ButtonLink href={href} size="lg" className="mt-6 h-14 rounded-full bg-white px-8 text-lg font-black text-emerald-950 hover:bg-amber-100">
                   {t(`home.tools.${key}.cta`)}
@@ -591,8 +602,8 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── FAQ ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-[92rem] px-4 py-12 sm:px-6">
-          <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.faqTitle")}</h2>
+        <div className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">
+          <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("home.faqTitle")}</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {(["q1", "q2", "q3", "q4"] as const).map((q, i) => (
               <article key={q} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
@@ -612,7 +623,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
           <div className="absolute top-0 left-0 -z-10 size-full bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.12)_1px,transparent_0)] [background-size:22px_22px]" aria-hidden="true" />
           <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-xl">
-              <h2 className="font-heading text-4xl font-black tracking-tight text-balance md:text-6xl">{t("cta.title")}</h2>
+              <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">{t("cta.title")}</h2>
               <p className="mt-4 text-xl text-pretty opacity-90">{t("cta.body")}</p>
             </div>
             <div className="flex flex-wrap gap-3">
