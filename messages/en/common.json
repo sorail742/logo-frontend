@@ -83,7 +83,26 @@
     "account": "Your account",
     "language": "Language",
     "start": "Start my project",
-    "note": "Built in Guinea, in French first, prices in Guinean francs."
+    "note": "Built in Guinea, in French first, prices in Guinean francs.",
+    "description": "Marka takes you from name to logo, from flyer to WhatsApp shop, in French first and in Guinean francs.",
+    "signature": "NAME • LOGO • STUDIO • WHATSAPP",
+    "zone": "Serving Conakry and all of Guinea, on mobile and desktop alike.",
+    "navigation": "Navigation",
+    "home": "Home",
+    "formats": "Formats to create",
+    "accountLegal": "Account and legal",
+    "seePricing": "See pricing",
+    "madeIn": "Built in Guinea, for local shops, associations and creators.",
+    "formatsList": {
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "story": "WhatsApp story",
+      "post": "Post",
+      "menu": "Menu",
+      "card": "Business card",
+      "cv": "CV",
+      "presentation": "Presentation"
+    }
   },
   "offline": "You are offline: projects you already opened remain available.",
   "comingSoon": {

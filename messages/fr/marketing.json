@@ -69,7 +69,16 @@
   "payment": {
     "title": "Payez comme vous en avez l'habitude",
     "body": "Prix affichés en francs guinéens. Paiement par Orange Money, autres portefeuilles mobiles et carte bancaire. Factures numérotées.",
-    "cta": "Voir les tarifs"
+    "cta": "Voir les tarifs",
+    "kicker": "Paiement local",
+    "items": [
+      "Prix affichés en francs guinéens",
+      "Orange Money et autres portefeuilles mobiles",
+      "Carte bancaire acceptée",
+      "Factures numérotées pour votre comptabilité"
+    ],
+    "phoneTitle": "Paiement confirmé",
+    "phoneBody": "Votre facture numérotée est prête dans votre espace."
   },
   "cta": {
     "title": "Votre identité commence par un nom",
