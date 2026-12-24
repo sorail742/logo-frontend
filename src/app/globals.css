@@ -244,3 +244,54 @@
 @media (prefers-reduced-motion: reduce) {
   .marka-tool-chip, .marka-tool-in, .marka-sig-draw, .marka-sig-line { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
 }
+
+/* Tarifs vivants : cycle animation (Active Theory / Lusion / Rive adaptés).
+   But : le prix se lit en mouvement, la carte répond au curseur, rien ne bouge sans raison. */
+/* Photo hero en lente respiration : profondeur douce façon Lusion, jamais de saut. */
+@keyframes marka-kenburns { from { transform: scale(1.02) translateY(0); } to { transform: scale(1.1) translateY(-1.5%); } }
+.marka-kenburns { animation: marka-kenburns 18s ease-in-out infinite alternate; will-change: transform; }
+/* Cartes offres : cascade d'entrée (backwards seulement, le tilt reprend la main après),
+   inclinaison et halo qui suivent le curseur via --rx/--ry/--mx/--my. */
+@keyframes marka-plan-in { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-plan { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)); transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; animation: marka-plan-in .6s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); }
+.marka-plan:hover, .marka-plan:focus-within { --lift: -6px; }
+.marka-plan::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklch, var(--brand-accent) 26%, transparent), transparent 65%); opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+.marka-plan:hover::before, .marka-plan:focus-within::before { opacity: 1; }
+/* Pastille « Le plus choisi » : petit rebond d'appel façon Rive, discret. */
+@keyframes marka-badge-pop { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+.marka-badge-pop { animation: marka-badge-pop 3.2s ease-in-out infinite; }
+/* Coches des avantages : elles naissent en cascade quand la carte est survolée ou focus. */
+@keyframes marka-check-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.marka-plan:hover .marka-check, .marka-plan:focus-within .marka-check { animation: marka-check-pop .45s cubic-bezier(.34,1.56,.64,1) both; animation-delay: var(--d, 0ms); }
+/* Lignes de coûts : glissement et pastille crédits qui grandit au survol. */
+.marka-cost-row { transition: transform .2s cubic-bezier(.22,1,.36,1); }
+.marka-cost-row:hover { transform: translateX(6px); }
+.marka-cost-row .marka-cost-pill { display: inline-block; transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
+.marka-cost-row:hover .marka-cost-pill { transform: scale(1.12) rotate(-2deg); }
+/* FAQ accordéon natif : ouverture douce quand le navigateur sait animer, instantanée sinon.
+   Sans JavaScript, details/summary fonctionne toujours. */
+.marka-faq { interpolate-size: allow-keywords; }
+.marka-faq::details-content { block-size: 0; overflow: clip; transition: block-size .35s cubic-bezier(.22,1,.36,1), content-visibility .35s allow-discrete; }
+.marka-faq[open]::details-content { block-size: auto; }
+.marka-faq summary { cursor: pointer; list-style: none; }
+.marka-faq summary::-webkit-details-marker { display: none; }
+.marka-faq .marka-faq-chevron { transition: transform .3s cubic-bezier(.22,1,.36,1); }
+.marka-faq[open] .marka-faq-chevron { transform: rotate(180deg); }
+/* Bande Studio : reflet qui balaie, étincelle qui pulse. */
+.marka-studio-shine { position: relative; overflow: hidden; }
+.marka-studio-shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, color-mix(in oklch, var(--brand-accent) 22%, transparent) 50%, transparent 65%); transform: translateX(-130%); animation: marka-studio-sweep 5.5s cubic-bezier(.22,1,.36,1) infinite; pointer-events: none; }
+@keyframes marka-studio-sweep { 0%, 55% { transform: translateX(-130%); } 85%, 100% { transform: translateX(130%); } }
+@keyframes marka-sparkle-pulse { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.14) rotate(10deg); } }
+.marka-sparkle-pulse { animation: marka-sparkle-pulse 2.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .marka-kenburns, .marka-plan, .marka-badge-pop, .marka-studio-shine::after, .marka-sparkle-pulse { animation: none; }
+  .marka-plan, .marka-cost-row, .marka-cost-row .marka-cost-pill, .marka-faq .marka-faq-chevron { transition: none; }
+  .marka-plan:hover .marka-check, .marka-plan:focus-within .marka-check { animation: none; }
+  .marka-plan:hover, .marka-cost-row:hover { transform: none; }
+  .marka-faq::details-content { transition: none; }
+}
+@media (hover: none) {
+  .marka-plan:hover { --lift: 0px; }
+  .marka-plan:hover::before { opacity: 0; }
+  .marka-cost-row:hover { transform: none; }
+}

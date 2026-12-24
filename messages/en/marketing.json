@@ -367,7 +367,16 @@
         "cta": "Create my signature"
       }
     },
-    "faqTitle": "Your questions, our straight answers"
+    "faqTitle": "Your questions, our straight answers",
+    "subtitleShort": "Name, logo, flyers and WhatsApp shop, in French and English, prices in Guinean francs.",
+    "promptLabel": "Describe what you want to create",
+    "promptButton": "Create",
+    "promptExamples": [
+      "A flyer for my fabric shop in Madina",
+      "A name for my restaurant in Conakry",
+      "A WhatsApp story for my new arrivals",
+      "A logo for my youth association"
+    ]
   },
   "authShowcase": {
     "kicker": "Your Marka space",

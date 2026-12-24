@@ -20,7 +20,12 @@ export function NameTry() {
   const tc = useTranslations("common");
   const tn = useTranslations("names.styles");
   const [entityType, setEntityType] = useState<EntityType>("ASSOCIATION");
-  const [sector, setSector] = useState("");
+  // Idée venue de la pilule de l'accueil (?idee=…), bornée comme le serveur (120).
+  const [sector, setSector] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.search).get("idee") ?? "").trim().replace(/\s+/g, " ").slice(0, 120),
+  );
   const [keywords, setKeywords] = useState<string[]>([]);
   const run = useMutation({
     mutationFn: () =>
