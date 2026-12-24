@@ -76,7 +76,19 @@
     "empty": "The trash is empty.",
     "deletedOn": "Deleted {date}",
     "restored": "Project restored",
-    "ownerOnly": "The trash is reserved for the workspace owner."
+    "ownerOnly": "The trash is reserved for the workspace owner.",
+    "kicker": "Nothing is lost right away",
+    "count": "{count, plural, =0 {No project waiting} one {# recoverable project} other {# recoverable projects}}",
+    "loading": "Opening the trash…",
+    "errorTitle": "The trash did not answer",
+    "errorBody": "Your deleted projects are still there. Try again in a moment.",
+    "retry": "Try again",
+    "emptyBody": "No deleted project. Everything you create stays safe in your projects.",
+    "backToProjects": "See my projects",
+    "ownerOnlyBody": "Only the workspace owner can see and restore deleted projects.",
+    "daysLeft": "{count, plural, =0 {Last day to restore} one {# day left to restore} other {# days left to restore}}",
+    "stepsDone": "{count, plural, one {# brand step already ready} other {# brand steps already ready}}",
+    "restore": "Restore"
   },
   "steps": {
     "overview": "Overview",

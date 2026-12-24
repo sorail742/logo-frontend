@@ -76,7 +76,19 @@
     "empty": "La corbeille est vide.",
     "deletedOn": "Supprimé le {date}",
     "restored": "Projet restauré",
-    "ownerOnly": "La corbeille est réservée au propriétaire de l'espace."
+    "ownerOnly": "La corbeille est réservée au propriétaire de l'espace.",
+    "kicker": "Rien n'est perdu tout de suite",
+    "count": "{count, plural, =0 {Aucun projet en attente} one {# projet récupérable} other {# projets récupérables}}",
+    "loading": "Ouverture de la corbeille…",
+    "errorTitle": "La corbeille n'a pas répondu",
+    "errorBody": "Tes projets supprimés sont toujours là. Réessaie dans un instant.",
+    "retry": "Réessayer",
+    "emptyBody": "Aucun projet supprimé. Tout ce que tu crées reste bien au chaud dans tes projets.",
+    "backToProjects": "Voir mes projets",
+    "ownerOnlyBody": "Seul le propriétaire de l'espace peut voir et restaurer les projets supprimés.",
+    "daysLeft": "{count, plural, =0 {Dernier jour pour restaurer} one {Plus que # jour pour restaurer} other {Plus que # jours pour restaurer}}",
+    "stepsDone": "{count, plural, one {# étape de marque déjà prête} other {# étapes de marque déjà prêtes}}",
+    "restore": "Restaurer"
   },
   "steps": {
     "overview": "Aperçu",

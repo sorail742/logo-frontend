@@ -14,7 +14,8 @@
     "signup": "Créer un compte",
     "dashboard": "Mon espace",
     "skip": "Aller au contenu",
-    "studio": "Studio"
+    "studio": "Studio",
+    "models": "Modèles"
   },
   "actions": {
     "save": "Enregistrer",
