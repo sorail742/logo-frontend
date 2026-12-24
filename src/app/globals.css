@@ -177,3 +177,48 @@
 .marka-living-shadow { box-shadow: 0 18px 40px -18px color-mix(in oklch, var(--primary) 45%, transparent); transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
 .marka-living-shadow:hover { transform: translateY(-4px); box-shadow: 0 30px 60px -20px color-mix(in oklch, var(--primary) 55%, transparent), 0 12px 32px -12px color-mix(in oklch, var(--brand-accent) 60%, transparent); }
 @media (prefers-reduced-motion: reduce) { .marka-rise,.marka-float,.marka-aurora,.marka-shine,.marka-marquee { animation: none; } .marka-living-shadow:hover { transform: none; } }
+
+/* ── Grand accueil viral : cycle animation (Active Theory / Lusion / Rive adaptés) ── */
+/* Titre révélé mot à mot : état de repos visible, sans JS aussi. */
+@keyframes marka-word { from { opacity: 0; transform: translateY(0.55em) rotate(2deg); } to { opacity: 1; transform: translateY(0) rotate(0); } }
+.marka-word { display: inline-block; animation: marka-word .8s cubic-bezier(.22,1,.36,1) both; }
+/* Halo magnétique des boutons principaux : suit le curseur via --mx/--my. */
+.marka-magnetic { position: relative; overflow: hidden; transition: transform .18s cubic-bezier(.22,1,.36,1); will-change: transform; }
+.marka-magnetic::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.45), transparent 65%); opacity: 0; transition: opacity .25s ease; pointer-events: none; }
+.marka-magnetic:hover::before { opacity: 1; }
+.marka-magnetic:active { transform: scale(.97); }
+/* Formats vivants façon Rive : icône qui rebondit, reflet qui balaie, enfoncement. */
+.marka-format { position: relative; overflow: hidden; }
+.marka-format::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s cubic-bezier(.22,1,.36,1); pointer-events: none; }
+.marka-format:hover::after, .marka-format:focus-visible::after { transform: translateX(120%); }
+.marka-format svg { transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.marka-format:hover svg, .marka-format:focus-visible svg { transform: translateY(-4px) rotate(-6deg) scale(1.18); }
+.marka-format:active { transform: scale(.96); }
+/* Modèles défilants en profondeur : bords fondus, légère perspective. */
+.marka-marquee-mask { mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent); }
+@keyframes marka-marquee-reverse { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.marka-marquee-reverse { animation: marka-marquee-reverse 55s linear infinite; }
+.marka-marquee-reverse:hover, .marka-marquee-reverse:focus-within { animation-play-state: paused; }
+/* Révélations au défilement en CSS pur : sans support, tout reste visible. */
+@supports (animation-timeline: view()) {
+  @keyframes marka-reveal { from { opacity: .25; transform: translateY(34px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .marka-reveal { animation: marka-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  @keyframes marka-line-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .marka-line-grow { transform-origin: top; animation: marka-line-grow linear both; animation-timeline: view(); animation-range: entry 10% cover 55%; }
+}
+/* Transitions de page douces quand le navigateur les offre. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: marka-page-out .22s ease both; }
+::view-transition-new(root) { animation: marka-page-in .32s cubic-bezier(.22,1,.36,1) both; }
+@keyframes marka-page-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes marka-page-in { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .marka-word, .marka-marquee-reverse, .marka-reveal, .marka-line-grow { animation: none; }
+  .marka-magnetic, .marka-format, .marka-format svg, .marka-format::after { transition: none; }
+  .marka-magnetic:active, .marka-format:active, .marka-format:hover svg { transform: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+@media (hover: none) {
+  .marka-format:hover::after { transform: translateX(-120%); }
+  .marka-format:hover svg { transform: none; }
+}
