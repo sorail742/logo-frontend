@@ -78,7 +78,12 @@
     "privacy": "Confidentialité",
     "terms": "CGU",
     "contact": "Contact",
-    "rights": "© {year} Marka. Nom provisoire."
+    "rights": "© {year} Marka. Nom provisoire.",
+    "product": "Produit",
+    "account": "Votre compte",
+    "language": "Langue",
+    "start": "Commencer mon projet",
+    "note": "Conçu en Guinée, en français, prix en francs guinéens."
   },
   "offline": "Vous êtes hors ligne : les projets déjà ouverts restent consultables.",
   "comingSoon": {
