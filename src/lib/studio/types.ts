@@ -169,6 +169,14 @@ export interface ImageFilters {
   blur: number;
 }
 
+/** Maquette façon Canva : l'image posée dans un cadre dessiné, inclus sans mur payant. */
+export type MockupKind = "phone" | "laptop" | "tshirt" | "mug" | "poster" | "card";
+export interface Mockup {
+  kind: MockupKind;
+  /** Couleur du cadre ou du support, au format #rrggbb. */
+  color: string;
+}
+
 export interface ImageElement extends ElementBase {
   type: "image";
   /** Texte alternatif (accessibilité), 300 caractères maximum. */
@@ -196,6 +204,36 @@ export interface ImageElement extends ElementBase {
   /** Contour « autocollant » autour de la forme visible. */
   outline?: PhotoOutline | null;
   glow?: PhotoGlow | null;
+  /** Maquette (téléphone, t-shirt…) : cadre dessiné autour de l'image, rendu canevas et serveur. */
+  mockup?: Mockup | null;
+}
+
+/** Clips vidéo du document, inclus sans mur payant (mêmes bornes que le serveur). */
+export const MAX_VIDEO_CLIPS = 4;
+export const MAX_VIDEO_BYTES = 6_000_000;
+
+/**
+ * Clip vidéo façon Canva : importé sur la page, lu dans le canevas et en
+ * présentation, rogné début/fin, volume, silence et boucle réglables.
+ * L'affiche capturée à l'import sert aux exports image et PDF, le fichier
+ * vidéo voyage dans les exports ZIP.
+ */
+export interface VideoElement extends ElementBase {
+  type: "video";
+  /** data URL vidéo (MP4 ou WebM), bornée à 6 Mo. */
+  src: string;
+  /** Affiche JPEG capturée à l'import (exports image, PDF, vignettes). */
+  poster?: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  durationSec: number;
+  fit: "cover" | "contain";
+  radius?: number;
+  volume: number;
+  muted?: boolean;
+  loop?: boolean;
+  startSec?: number;
+  endSec?: number;
 }
 
 /** SVG prêt à l'emploi : logo du projet, cachet, illustration (balisage nettoyé). */
@@ -205,18 +243,31 @@ export interface SvgElement extends ElementBase {
   source: "logo" | "stamp" | "graphic" | "drawing";
 }
 
-export type DesignElement = TextElement | ShapeElement | IconElement | ImageElement | SvgElement;
+export type DesignElement = TextElement | ShapeElement | IconElement | ImageElement | VideoElement | SvgElement;
 export type ElementType = DesignElement["type"];
+
+/** Provenance d'une page importée (PDF éditable), bornée des deux côtés. */
+export interface PageSource {
+  kind: "pdf";
+  /** Nom du fichier d'origine, sans extension, 160 caractères maximum. */
+  name: string;
+  /** Numéro de page dans le fichier d'origine, à partir de 1. */
+  page: number;
+}
 
 export interface DesignPage {
   id: string;
   name?: string;
+  /** Page importée d'un PDF : origine affichée dans le panneau Importer. */
+  source?: PageSource;
   /** Notes du présentateur pour cette page (jamais rendues dans l'export). */
   notes?: string;
   /** Page masquée : exclue de la présentation et de l'export navigateur par défaut. */
   hidden?: boolean;
   /** Page verrouillée : ses éléments ne sont pas modifiables tant qu'elle l'est. */
   locked?: boolean;
+  /** Durée de la page dans la timeline vidéo, en secondes (1 à 120). */
+  durationSec?: number;
   background: Paint;
   elements: DesignElement[];
 }
@@ -225,6 +276,32 @@ export interface PrintSpec {
   widthMm: number;
   heightMm: number;
   bleedMm: number;
+}
+
+/** Pistes audio du document, incluses sans mur payant (mêmes bornes que le serveur). */
+export const MAX_AUDIO_TRACKS = 6;
+export const MAX_AUDIO_BYTES = 3_000_000;
+export type AudioKind = "voice" | "music" | "sound";
+
+/**
+ * Piste audio façon Canva : voix off enregistrée sur une page, musique de
+ * fond de toute la création ou son importé. Volume, boucle, silence et
+ * rognage début/fin ; jouée en présentation, jointe aux exports ZIP.
+ */
+export interface AudioTrack {
+  id: string;
+  name: string;
+  kind: AudioKind;
+  /** data URL audio (MP3, M4A, OGG, WebM ou WAV), bornée à 3 Mo. */
+  src: string;
+  durationSec: number;
+  volume: number;
+  muted?: boolean;
+  loop?: boolean;
+  /** Page de la voix off ; absent = toute la création. */
+  pageId?: string;
+  startSec?: number;
+  endSec?: number;
 }
 
 export interface DesignDoc {
@@ -238,6 +315,8 @@ export interface DesignDoc {
   /** Format imprimé : dimensions réelles et fond perdu (PDF d'impression). */
   print?: PrintSpec | null;
   pages: DesignPage[];
+  /** Pistes audio (voix off, musique, sons), 6 au plus. */
+  audio?: AudioTrack[];
 }
 
 export interface StudioDesign {

@@ -12,6 +12,8 @@ import {
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, MonitorPlay, NotebookPen, Pause, Play, RotateCcw, Timer, X } from "lucide-react";
 import { labelSvg } from "@/lib/render/svg";
+import { playTrack, tracksForPage } from "@/lib/studio/audio";
+import { pageDuration, playClip } from "@/lib/studio/video";
 import { renderPage } from "@/lib/studio/render";
 import { ANIMATION_CSS } from "@/lib/studio/wave2";
 import type { DesignDoc } from "@/lib/studio/types";
@@ -126,7 +128,7 @@ export function PresentationMode({
   const [autoplaySeconds, setAutoplaySeconds] = useState(5);
   const [elapsed, setElapsed] = useState(0);
 
-  const slides = useMemo(() => indices.map((i) => fitted(renderPage(doc, i, { projectName, animate: true }))), [doc, projectName, indices]);
+  const slides = useMemo(() => indices.map((i) => fitted(renderPage(doc, i, { projectName, animate: true, liveVideo: true }))), [doc, projectName, indices]);
   const label = (position: number) => doc.pages[indices[position] ?? 0]?.name ?? t("slide", { number: (indices[position] ?? 0) + 1 });
 
   const go = useCallback(
@@ -141,15 +143,55 @@ export function PresentationMode({
     [index, total],
   );
 
-  // Lecture automatique : avance toutes les N secondes, s'arrête à la dernière page visible.
+  // Lecture automatique : avance selon la durée timeline de la page quand
+  // elle est réglée ou porte un clip, sinon toutes les N secondes ; s'arrête
+  // à la dernière page visible.
   useEffect(() => {
     if (!autoplay || overview || blank || index >= total - 1) return;
+    const page = doc.pages[pageIndex];
+    const timed = page && (page.durationSec || page.elements.some((el) => el.type === "video" && !el.hidden));
+    const seconds = timed && page ? pageDuration(page) : autoplaySeconds;
     const timer = setTimeout(() => {
       go(index + 1);
       if (index + 1 >= total - 1) setAutoplay(false);
-    }, autoplaySeconds * 1000);
+    }, seconds * 1000);
     return () => clearTimeout(timer);
-  }, [autoplay, autoplaySeconds, index, total, overview, blank, go]);
+    // doc figé pendant la présentation ; la page pilote la durée.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoplay, autoplaySeconds, index, total, overview, blank, go, pageIndex]);
+
+  // Audio de la page : voix off de la diapositive et musique de toute la
+  // création, volume, rognage et boucle respectés ; tout s'arrête au
+  // changement de page, en vue d'ensemble, écran masqué et à la fermeture.
+  const pageId = doc.pages[pageIndex]?.id;
+  useEffect(() => {
+    if (overview || blank) return undefined;
+    const players = tracksForPage(doc, pageId)
+      .filter((track) => !track.muted)
+      .map((track) => playTrack(track));
+    return () => players.forEach((player) => player.pause());
+    // doc figé pendant la présentation ; la page pilote la lecture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, overview, blank]);
+
+  // Clips vidéo de la page : lecture réelle avec volume, rognage et boucle
+  // réglés ; tout s'arrête au changement de page, en vue d'ensemble, écran
+  // masqué et à la fermeture. Le son refusé par le navigateur retombe en
+  // lecture muette, l'image bouge toujours.
+  useEffect(() => {
+    if (overview || blank) return undefined;
+    const page = doc.pages[pageIndex];
+    if (!page) return undefined;
+    const videos = Array.from(incoming.current?.querySelectorAll<HTMLVideoElement>("video[data-video-id]") ?? []);
+    for (const video of videos) {
+      const el = page.elements.find((item) => item.type === "video" && item.id === video.dataset.videoId);
+      if (el && el.type === "video" && !el.hidden) playClip(video, el, true);
+      else video.pause();
+    }
+    return () => videos.forEach((video) => video.pause());
+    // doc figé pendant la présentation ; la page pilote la lecture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, overview, blank]);
 
   // Minuteur de présentation (vue présentateur).
   useEffect(() => {
