@@ -257,5 +257,66 @@
       "Résolution des photos",
       "Couleurs de la charte"
     ]
+  },
+  "home": {
+    "metaTitle": "Marka Guinée : nom, logo, flyers et boutique WhatsApp",
+    "metaDescription": "Créez votre nom, votre logo et vos designs en Guinée : flyers, stories, menus et cartes prêts pour WhatsApp, avec votre marque appliquée partout. En français, prix en GNF.",
+    "question": "Qu'allez-vous créer aujourd'hui ?",
+    "formatsTitle": "Choisissez un format, votre marque suit partout",
+    "formats": {
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "story": "Story WhatsApp",
+      "post": "Publication",
+      "menu": "Menu",
+      "card": "Carte de visite",
+      "cv": "CV",
+      "presentation": "Présentation"
+    },
+    "marqueeTitle": "Des modèles qui prennent vos couleurs, votre logo, vos polices",
+    "photoCaption": "Photo d'illustration",
+    "heroAlt": "Commerçante souriante sur un marché, photo d'illustration",
+    "usagesTitle": "Pensé pour la vie d'ici",
+    "usages": {
+      "boutique": {
+        "title": "Boutique WhatsApp",
+        "body": "Publiez vos produits en story et en statut, lisibles sur petit téléphone, avec un QR qui ouvre votre conversation de vente.",
+        "alt": "Vendeuse de fruits souriante à son étal, photo d'illustration"
+      },
+      "restaurant": {
+        "title": "Restaurant et traiteur",
+        "body": "Menus, affiches du jour et flyers appétissants, prêts à envoyer à vos clients avant le service.",
+        "alt": "Plat coloré dressé avec soin, photo d'illustration"
+      },
+      "association": {
+        "title": "Association et ONG",
+        "body": "Logo, tampon, signatures et affiches d'événement cohérents, du premier jour à la grande campagne.",
+        "alt": "Femme souriante tenant son téléphone sur un marché, photo d'illustration"
+      },
+      "formation": {
+        "title": "Formation et école",
+        "body": "Présentations, certificats et affiches de rentrée aux couleurs de votre établissement, sans designer.",
+        "alt": "Élèves concentrés en classe, photo d'illustration"
+      }
+    },
+    "diffTitle": "Ce que Marka inclut, sans mur payant",
+    "diff": {
+      "whatsapp": {
+        "title": "Prêt WhatsApp",
+        "body": "Lisibilité mesurée sur mobile avant l'envoi et export adapté à WhatsApp en un clic."
+      },
+      "qr": {
+        "title": "QR de vente",
+        "body": "Le client scanne votre flyer et tombe dans votre conversation WhatsApp. Le flyer devient un canal de vente."
+      },
+      "brand": {
+        "title": "Marque automatique",
+        "body": "Modèles, tableaux, graphiques et QR prennent votre logo, vos couleurs et vos polices tout seuls."
+      },
+      "included": {
+        "title": "Historique et traduction inclus",
+        "body": "Versions, traduction français anglais et redimensionnement compris, là où d'autres verrouillent."
+      }
+    }
   }
 }

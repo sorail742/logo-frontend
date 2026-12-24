@@ -257,5 +257,66 @@
       "Photo resolution",
       "Brand colors"
     ]
+  },
+  "home": {
+    "metaTitle": "Marka Guinea: name, logo, flyers and WhatsApp shop",
+    "metaDescription": "Create your name, logo and designs in Guinea: flyers, stories, menus and cards ready for WhatsApp, with your brand applied everywhere. In French and English, prices in GNF.",
+    "question": "What will you create today?",
+    "formatsTitle": "Pick a format, your brand follows everywhere",
+    "formats": {
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "story": "WhatsApp story",
+      "post": "Post",
+      "menu": "Menu",
+      "card": "Business card",
+      "cv": "CV",
+      "presentation": "Presentation"
+    },
+    "marqueeTitle": "Templates that take your colours, your logo, your fonts",
+    "photoCaption": "Illustrative photo",
+    "heroAlt": "Smiling trader at a market, illustrative photo",
+    "usagesTitle": "Made for life here",
+    "usages": {
+      "boutique": {
+        "title": "WhatsApp shop",
+        "body": "Post your products as stories and statuses, readable on a small phone, with a QR code that opens your sales chat.",
+        "alt": "Smiling fruit seller at her stall, illustrative photo"
+      },
+      "restaurant": {
+        "title": "Restaurant and catering",
+        "body": "Menus, daily specials and tasty flyers, ready to send to your customers before service.",
+        "alt": "Colourful plated dish, illustrative photo"
+      },
+      "association": {
+        "title": "Association and NGO",
+        "body": "Logo, stamp, signatures and event posters that stay consistent, from day one to the big campaign.",
+        "alt": "Smiling woman holding her phone at a market, illustrative photo"
+      },
+      "formation": {
+        "title": "Training and school",
+        "body": "Presentations, certificates and back to school posters in your school colours, no designer needed.",
+        "alt": "Focused students in class, illustrative photo"
+      }
+    },
+    "diffTitle": "What Marka includes, with no paywall",
+    "diff": {
+      "whatsapp": {
+        "title": "WhatsApp ready",
+        "body": "Mobile readability measured before sending and a WhatsApp sized export in one click."
+      },
+      "qr": {
+        "title": "Sales QR code",
+        "body": "Customers scan your flyer and land in your WhatsApp chat. The flyer becomes a sales channel."
+      },
+      "brand": {
+        "title": "Automatic brand",
+        "body": "Templates, tables, charts and QR codes take your logo, colours and fonts by themselves."
+      },
+      "included": {
+        "title": "History and translation included",
+        "body": "Versions, French English translation and resizing included, where others lock them away."
+      }
+    }
   }
 }

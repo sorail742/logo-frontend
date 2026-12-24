@@ -1,5 +1,17 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import {
   ArrowRight,
+  BadgeCheck,
+  FileText,
+  IdCard,
+  Languages,
+  Megaphone,
+  MessageCircle,
+  MonitorPlay,
+  QrCode,
+  ScrollText,
+  UtensilsCrossed,
   Check,
   CircleCheck,
   FileArchive,
@@ -44,6 +56,45 @@ const SAMPLE_NAMES = [
 
 const PALETTE = ["#0f6b5c", "#e9a400", "#14281d", "#f6fbf4"];
 
+export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "marketing.home" });
+  return {
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    openGraph: {
+      title: t("metaTitle"),
+      description: t("metaDescription"),
+      images: [{ url: "/marketing/accueil-hero.svg", width: 900, height: 1350 }],
+    },
+  };
+}
+
+const FORMATS = [
+  { key: "logo", icon: PenTool, tone: "bg-emerald-600 hover:bg-emerald-500" },
+  { key: "flyer", icon: Megaphone, tone: "bg-amber-500 hover:bg-amber-400" },
+  { key: "story", icon: Smartphone, tone: "bg-teal-600 hover:bg-teal-500" },
+  { key: "post", icon: Sparkles, tone: "bg-orange-500 hover:bg-orange-400" },
+  { key: "menu", icon: UtensilsCrossed, tone: "bg-red-500 hover:bg-red-400" },
+  { key: "card", icon: IdCard, tone: "bg-green-700 hover:bg-green-600" },
+  { key: "cv", icon: FileText, tone: "bg-yellow-600 hover:bg-yellow-500" },
+  { key: "presentation", icon: MonitorPlay, tone: "bg-emerald-800 hover:bg-emerald-700" },
+] as const;
+
+const USAGES = [
+  { key: "boutique", src: "/marketing/accueil-boutique.svg", width: 800, height: 864 },
+  { key: "restaurant", src: "/marketing/accueil-restaurant.svg", width: 900, height: 598 },
+  { key: "association", src: "/marketing/accueil-association.svg", width: 800, height: 1000 },
+  { key: "formation", src: "/marketing/accueil-formation.svg", width: 900, height: 608 },
+] as const;
+
+const DIFFS = [
+  { key: "whatsapp", icon: MessageCircle, tone: "bg-emerald-600 shadow-emerald-600/30" },
+  { key: "qr", icon: QrCode, tone: "bg-amber-500 shadow-amber-500/30" },
+  { key: "brand", icon: ScrollText, tone: "bg-teal-700 shadow-teal-700/30" },
+  { key: "included", icon: Languages, tone: "bg-orange-500 shadow-orange-500/30" },
+] as const;
+
 function Kicker({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn("inline-flex items-center gap-2.5 text-sm font-semibold text-primary before:h-0.5 before:w-7 before:rounded-full before:bg-brand-accent before:content-['']", className)}>{children}</p>;
 }
@@ -78,53 +129,120 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
   return (
     <>
-      {/* ─── Accroche ─── */}
+      {/* ─── Grand accueil vivant ─── */}
       <section className="relative isolate overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_85%_10%,color-mix(in_oklch,var(--primary)_18%,transparent),transparent),radial-gradient(40%_40%_at_10%_90%,color-mix(in_oklch,var(--brand-accent)_22%,transparent),transparent)]" />
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] bg-[size:56px_56px] opacity-40" />
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-14 pb-16 md:pt-20 lg:grid-cols-[1fr_1.05fr]">
-          <div>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium shadow-sm backdrop-blur">
-              <span className="flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                <Sparkles className="size-2.5" aria-hidden="true" />
-              </span>
+        <div className="marka-aurora absolute -top-32 right-[-10%] -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--brand-accent)_35%,transparent),transparent_65%)]" aria-hidden="true" />
+        <div className="marka-aurora absolute bottom-[-20%] left-[-8%] -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklch,var(--primary)_28%,transparent),transparent_65%)]" aria-hidden="true" />
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-12 pb-14 sm:px-6 md:pt-16 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="marka-rise">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
+              <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
               {t("hero.eyebrow")}
             </p>
-            <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              {t("hero.title")}{" "}
-              <span className="text-primary underline decoration-brand-accent decoration-4 underline-offset-8">{t("hero.titleAccent")}</span>
+            <h1 className="font-heading text-5xl leading-[0.98] font-black tracking-tight text-balance sm:text-6xl lg:text-7xl">
+              {t("home.question")}{" "}
+              <span className="text-primary underline decoration-[var(--brand-accent)] decoration-[6px] underline-offset-[10px]">{t("hero.titleAccent")}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">{t("hero.subtitle")}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/inscription" size="lg" className="h-12 rounded-xl px-6 text-base shadow-lg shadow-primary/25">
+            <p className="mt-6 max-w-xl text-xl leading-relaxed text-pretty text-muted-foreground">{t("hero.subtitle")}</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <ButtonLink href="/inscription" size="lg" className="marka-living-shadow h-14 rounded-full px-8 text-lg font-black shadow-lg shadow-primary/30">
                 {t("hero.cta")}
                 <ArrowRight />
               </ButtonLink>
-              <ButtonLink href="/outils/generateur-de-noms" variant="outline" size="lg" className="h-12 rounded-xl bg-background/70 px-6 text-base">
+              <ButtonLink href="/outils/generateur-de-noms" variant="outline" size="lg" className="h-14 rounded-full bg-background/80 px-8 text-lg font-bold">
                 {t("hero.secondary")}
               </ButtonLink>
             </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-base font-medium text-muted-foreground">
               {(t.raw("hero.proofItems") as string[]).map((item) => (
-                <li key={item} className="flex items-center gap-1.5">
-                  <Check className="size-4 text-primary" aria-hidden="true" />
+                <li key={item} className="flex items-center gap-2">
+                  <BadgeCheck className="size-5 text-primary" aria-hidden="true" />
                   {item}
                 </li>
               ))}
             </ul>
           </div>
+          <div className="relative">
+            <figure className="marka-living-shadow relative overflow-hidden rounded-[2rem] shadow-2xl shadow-primary/25">
+              <Image src="/marketing/accueil-hero.svg" alt={t("home.heroAlt")} width={900} height={1350} priority className="h-[30rem] w-full object-cover object-[50%_18%] sm:h-[36rem]" />
+              <figcaption className="absolute right-4 bottom-4 rounded-full bg-black/55 px-3 py-1 text-xs font-semibold text-white backdrop-blur">{t("home.photoCaption")}</figcaption>
+            </figure>
+            <div className="marka-float absolute -bottom-6 left-4 w-56 rounded-3xl border bg-background/95 p-4 shadow-2xl shadow-primary/25 backdrop-blur sm:-left-8">
+              <SvgView svg={logos[0]!} className="h-12 w-full" />
+              <p className="mt-2 flex items-center gap-2 text-sm font-bold">
+                <MessageCircle className="size-4 text-primary" aria-hidden="true" />
+                {t("home.diff.whatsapp.title")}
+              </p>
+            </div>
+            <div className="marka-float absolute top-6 -right-2 flex items-center gap-2 rounded-full bg-[var(--brand-accent)] px-4 py-2 text-sm font-black text-[oklch(0.25_0.06_75)] shadow-xl [animation-delay:1.2s] sm:right-6">
+              <QrCode className="size-4" aria-hidden="true" />
+              {t("home.diff.qr.title")}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Formats colorés ─── */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+        <h2 className="font-heading text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.formatsTitle")}</h2>
+        <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {FORMATS.map(({ key, icon: Icon, tone }, i) => (
+            <li key={key} className="marka-rise" style={{ animationDelay: `${i * 60}ms` }}>
+              <ButtonLink href="/inscription" variant="outline" className={cn("marka-living-shadow h-24 w-full flex-col items-start justify-between rounded-3xl border-0 p-4 text-left text-lg font-black text-white", tone)}>
+                <Icon className="size-7" aria-hidden="true" />
+                {t(`home.formats.${key}`)}
+              </ButtonLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ─── Modèles défilants ─── */}
+      <section className="overflow-hidden bg-gradient-to-br from-primary via-emerald-700 to-teal-900 py-14 text-primary-foreground">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <h2 className="font-heading max-w-3xl text-3xl font-black tracking-tight text-balance sm:text-4xl">{t("home.marqueeTitle")}</h2>
+        </div>
+        <div className="mt-10 flex w-max gap-5 pr-5 marka-marquee" aria-hidden="true">
+          {[...logos, ...logos, ...logos, ...logos].map((svg, i) => (
+            <div key={i} className={cn("flex h-44 w-72 shrink-0 items-center rounded-3xl bg-white p-6 shadow-2xl shadow-black/25", i % 2 ? "rotate-2" : "-rotate-2")}>
+              <SvgView svg={svg} className="h-full w-full" />
+            </div>
+          ))}
+        </div>
+        <div className="mx-auto mt-12 max-w-4xl px-4 sm:px-6">
           <StudioShowcase />
         </div>
       </section>
 
-      {/* ─── Publics ─── */}
-      <section className="border-y bg-muted/30">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-6 md:flex-row md:justify-between">
-          <p className="shrink-0 text-sm font-medium text-muted-foreground">{t("audience.title")}</p>
-          <ul className="flex flex-wrap justify-center gap-2">
-            {(t.raw("audience.items") as string[]).map((item) => (
-              <li key={item} className="rounded-full border bg-background px-3 py-1 text-xs font-medium">
-                {item}
+      {/* ─── Usages guinéens ─── */}
+      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+        <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.usagesTitle")}</h2>
+        <ul className="mt-10 grid gap-5 sm:grid-cols-2">
+          {USAGES.map(({ key, src, width, height }, i) => (
+            <li key={key} className={cn("marka-living-shadow group relative overflow-hidden rounded-[2rem] shadow-xl shadow-primary/15", i % 2 ? "sm:translate-y-8" : "")}>
+              <Image src={src} alt={t(`home.usages.${key}.alt`)} width={width} height={height} className="h-96 w-full object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-6 pt-24 text-white">
+                <h3 className="font-heading text-3xl font-black">{t(`home.usages.${key}.title`)}</h3>
+                <p className="mt-2 max-w-md text-base leading-relaxed text-white/90">{t(`home.usages.${key}.body`)}</p>
+                <p className="mt-3 text-xs font-semibold text-white/70">{t("home.photoCaption")}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ─── Différenciateurs ─── */}
+      <section className="bg-muted/40">
+        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+          <h2 className="font-heading max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("home.diffTitle")}</h2>
+          <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {DIFFS.map(({ key, icon: Icon, tone }) => (
+              <li key={key} className="marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
+                <span className={cn("flex size-14 items-center justify-center rounded-2xl text-white shadow-lg", tone)}>
+                  <Icon className="size-7" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 text-xl font-black">{t(`home.diff.${key}.title`)}</h3>
+                <p className="mt-2 leading-relaxed text-muted-foreground">{t(`home.diff.${key}.body`)}</p>
               </li>
             ))}
           </ul>
