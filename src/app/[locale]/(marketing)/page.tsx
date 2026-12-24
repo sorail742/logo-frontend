@@ -562,22 +562,56 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
-      {/* ─── Paiement ─── */}
-      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6">
-        <div className="marka-living-shadow grid items-center gap-6 rounded-[2.5rem] border bg-gradient-to-br from-amber-100 via-orange-50 to-emerald-50 p-8 shadow-xl shadow-orange-500/10 sm:p-10 md:grid-cols-[auto_1fr_auto] dark:from-amber-950/40 dark:to-orange-950/30">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-[#ff7900] text-white shadow-lg shadow-orange-500/30">
-            <Smartphone className="size-7" aria-hidden="true" />
-          </span>
+      {/* ─── Paiement local, scène téléphone ─── */}
+      <section className="mx-auto max-w-[92rem] px-4 py-14 sm:px-6 md:py-20">
+        <div className="marka-living-shadow relative isolate grid items-center gap-10 overflow-hidden rounded-[2.5rem] bg-[linear-gradient(135deg,#064e3b,#0f6b5c_55%,#b45309_135%)] p-8 text-white shadow-2xl shadow-primary/30 sm:p-12 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="marka-aurora absolute -right-24 -top-24 -z-10 size-80 rounded-full bg-amber-300/35 blur-3xl" aria-hidden="true" />
           <div>
-            <h2 className="font-heading text-3xl font-bold">{t("payment.title")}</h2>
-            <p className="mt-2 text-lg text-muted-foreground">{t("payment.body")}</p>
+            <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-amber-200 before:h-0.5 before:w-7 before:rounded-full before:bg-amber-400 before:content-['']">
+              {t("payment.kicker")}
+            </p>
+            <h2 className="font-heading mt-3 max-w-xl text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
+              {t("payment.title")}
+            </h2>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+              {(t.raw("payment.items") as string[]).map((item, i) => (
+                <li
+                  key={item}
+                  className="marka-reveal flex items-start gap-3 rounded-3xl bg-white/10 p-4 text-base leading-snug font-bold backdrop-blur"
+                  style={{ animationDelay: `${i * 70}ms` }}
+                >
+                  <CircleCheck className="mt-0.5 size-6 shrink-0 text-amber-300" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <ButtonLink href="/tarifs" size="lg" data-magnetic className="marka-magnetic marka-living-shadow mt-9 h-14 rounded-full bg-white px-9 text-lg font-black text-emerald-950 hover:bg-amber-100">
+              {t("payment.cta")}
+              <ArrowRight />
+            </ButtonLink>
           </div>
-          <ButtonLink href="/tarifs" variant="outline" size="lg" className="h-14 rounded-full bg-background px-8 text-lg font-black">
-            {t("payment.cta")}
-          </ButtonLink>
+          <div className="relative mx-auto w-full max-w-[19rem]" aria-hidden="true">
+            <div className="marka-float rounded-[2.6rem] border-[10px] border-emerald-950 bg-white p-5 text-emerald-950 shadow-2xl">
+              <span className="mx-auto block h-1.5 w-16 rounded-full bg-emerald-950/15" />
+              <div className="mt-5 flex items-center justify-between">
+                <span className="flex size-12 items-center justify-center rounded-2xl bg-[#ff7900] text-white shadow-lg shadow-orange-500/30">
+                  <Smartphone className="size-6" />
+                </span>
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">GNF</span>
+              </div>
+              <p className="mt-5 flex items-center gap-2 text-xl font-black">
+                <BadgeCheck className="size-6 text-emerald-600" />
+                {t("payment.phoneTitle")}
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-emerald-950/70">{t("payment.phoneBody")}</p>
+              <div className="mt-5 rounded-2xl bg-emerald-50 p-3">
+                <SvgView svg={logos[0]!} className="h-10 w-full" />
+              </div>
+            </div>
+            <p className="mt-4 text-center text-xs font-semibold text-white/75">{t("home.demo.caption")}</p>
+          </div>
         </div>
       </section>
-
 
       {/* ─── Galerie produit dense ─── */}
       <section className="mx-auto max-w-[92rem] px-4 py-16 sm:px-6 md:py-20">

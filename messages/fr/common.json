@@ -83,7 +83,26 @@
     "account": "Votre compte",
     "language": "Langue",
     "start": "Commencer mon projet",
-    "note": "Conçu en Guinée, en français, prix en francs guinéens."
+    "note": "Conçu en Guinée, en français, prix en francs guinéens.",
+    "description": "Marka vous accompagne du nom au logo, du flyer à la boutique WhatsApp, en français et en francs guinéens.",
+    "signature": "NOM • LOGO • STUDIO • WHATSAPP",
+    "zone": "Zone d'intervention : Conakry et toute la Guinée, sur mobile comme sur ordinateur.",
+    "navigation": "Navigation",
+    "home": "Accueil",
+    "formats": "Formats à créer",
+    "accountLegal": "Compte et légal",
+    "seePricing": "Voir les tarifs",
+    "madeIn": "Conçu en Guinée, pour les commerçants, associations et créateurs d'ici.",
+    "formatsList": {
+      "logo": "Logo",
+      "flyer": "Flyer",
+      "story": "Story WhatsApp",
+      "post": "Publication",
+      "menu": "Menu",
+      "card": "Carte de visite",
+      "cv": "CV",
+      "presentation": "Présentation"
+    }
   },
   "offline": "Vous êtes hors ligne : les projets déjà ouverts restent consultables.",
   "comingSoon": {

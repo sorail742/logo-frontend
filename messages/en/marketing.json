@@ -69,7 +69,16 @@
   "payment": {
     "title": "Pay the way you are used to",
     "body": "Prices in Guinean francs. Pay with Orange Money, other mobile wallets and card. Numbered invoices.",
-    "cta": "See pricing"
+    "cta": "See pricing",
+    "kicker": "Local payment",
+    "items": [
+      "Prices shown in Guinean francs",
+      "Orange Money and other mobile wallets",
+      "Bank cards accepted",
+      "Numbered invoices for your records"
+    ],
+    "phoneTitle": "Payment confirmed",
+    "phoneBody": "Your numbered invoice is ready in your workspace."
   },
   "cta": {
     "title": "Your identity starts with a name",
