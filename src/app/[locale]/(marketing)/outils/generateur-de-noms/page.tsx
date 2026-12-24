@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NameTry } from "@/components/tools/name-try";
 import { ToolHero } from "@/components/tools/tool-hero";
+import { ToolPageSections } from "@/components/tools/tool-page-sections";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/outils/generateur-de-noms">): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "marketing.nameTool" });
-  return { title: t("title"), description: t("subtitle") };
+  return { title: t("seoTitle"), description: t("subtitle") };
 }
 
 export default async function NameToolPage({ params }: PageProps<"/[locale]/outils/generateur-de-noms">) {
@@ -21,8 +22,20 @@ export default async function NameToolPage({ params }: PageProps<"/[locale]/outi
         subtitle={t("subtitle")}
         demoLabel={t("demo")}
         examples={t.raw("examples") as string[]}
+        startLabel={t("start")}
       />
-      <NameTry />
+      <div id="outil" className="scroll-mt-24">
+        <NameTry />
+      </div>
+      <ToolPageSections
+        stepsTitle={t("stepsTitle")}
+        steps={t.raw("steps") as { title: string; text: string }[]}
+        faqTitle={t("faqTitle")}
+        faqs={t.raw("faqs") as { q: string; a: string }[]}
+        ctaTitle={t("ctaTitle")}
+        ctaText={t("ctaText")}
+        ctaButton={t("ctaButton")}
+      />
     </div>
   );
 }

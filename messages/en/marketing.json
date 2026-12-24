@@ -181,14 +181,84 @@
       "Kindia Connect",
       "Boké Building",
       "Nimba Nature"
-    ]
+    ],
+    "seoTitle": "Free name generator in Guinea · Marka",
+    "start": "Start, it is free",
+    "stepsTitle": "From idea to a name your customers remember",
+    "steps": [
+      {
+        "title": "Describe your project",
+        "text": "Organisation type, sector and the words that matter to you. One sentence is enough to start."
+      },
+      {
+        "title": "Get 10 explained ideas",
+        "text": "Every name comes with its style and meaning, so you choose with confidence."
+      },
+      {
+        "title": "Continue in Marka",
+        "text": "Keep your favourites, check availability, then create the logo and brand kit for the chosen name."
+      }
+    ],
+    "faqTitle": "Frequently asked questions about names",
+    "faqs": [
+      {
+        "q": "Is it really free?",
+        "a": "Yes. You get 3 tries per day without an account, and each try gives 10 name ideas."
+      },
+      {
+        "q": "Are the names suited to Guinea?",
+        "a": "Yes. Marka suggests names designed for your customers here, French first, with local references when they make sense."
+      },
+      {
+        "q": "What comes after the name?",
+        "a": "With a free account, you keep favourites, check availability, then generate the logo, flyers and WhatsApp shop in the same brand."
+      }
+    ],
+    "ctaTitle": "Your next name is waiting",
+    "ctaText": "Try it now, no account needed. When a name speaks to you, create your project and watch the logo come to life.",
+    "ctaButton": "Start my project"
   },
   "emailTool": {
     "title": "Free email signature generator",
     "subtitle": "Create a professional signature compatible with Gmail, Outlook and Apple Mail, no account needed.",
     "demo": "Free, no account needed",
     "signatureName": "Your name",
-    "signatureRole": "Your role, your business"
+    "signatureRole": "Your role, your business",
+    "seoTitle": "Free email signature in Guinea · Marka",
+    "start": "Create my signature",
+    "stepsTitle": "A professional signature in three moves",
+    "steps": [
+      {
+        "title": "Your organisation, your colour",
+        "text": "Your organisation name and brand colour are enough to set the identity."
+      },
+      {
+        "title": "Your details, live",
+        "text": "Name, role and contacts take shape as you type, with nothing to install."
+      },
+      {
+        "title": "Paste into your mailbox",
+        "text": "Paste the result into Gmail, Outlook or Apple Mail. Every email you send becomes a business card."
+      }
+    ],
+    "faqTitle": "Frequently asked questions about signatures",
+    "faqs": [
+      {
+        "q": "Do I need an account?",
+        "a": "No. The signature is created without an account. With a free account, it automatically uses your project logo and colours."
+      },
+      {
+        "q": "Which mailboxes does it work with?",
+        "a": "It is designed for Gmail, Outlook and Apple Mail, the mailboxes your customers and partners use most."
+      },
+      {
+        "q": "Why a polished signature?",
+        "a": "Because it builds trust with every send: customers see a serious organisation, with your details always within reach."
+      }
+    ],
+    "ctaTitle": "Every email can carry your brand",
+    "ctaText": "Create the signature now, then find the same logo and colours across your whole Marka kit.",
+    "ctaButton": "Start my project"
   },
   "showcase": {
     "chipResize": "Magic resize",

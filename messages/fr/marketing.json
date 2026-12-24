@@ -181,14 +181,84 @@
       "Kindia Connect",
       "Boké Bâtiment",
       "Nimba Nature"
-    ]
+    ],
+    "seoTitle": "Générateur de noms gratuit en Guinée · Marka",
+    "start": "Commencer, c'est gratuit",
+    "stepsTitle": "De l'idée au nom que vos clients retiennent",
+    "steps": [
+      {
+        "title": "Décrivez votre projet",
+        "text": "Type de structure, secteur et mots qui comptent pour vous. Une phrase suffit pour commencer."
+      },
+      {
+        "title": "Recevez 10 idées expliquées",
+        "text": "Chaque nom arrive avec son style et sa signification, pour choisir en connaissance de cause."
+      },
+      {
+        "title": "Continuez dans Marka",
+        "text": "Gardez vos favoris, vérifiez la disponibilité, puis créez le logo et le kit de marque du nom retenu."
+      }
+    ],
+    "faqTitle": "Questions fréquentes sur les noms",
+    "faqs": [
+      {
+        "q": "C'est vraiment gratuit ?",
+        "a": "Oui. Vous avez 3 essais par jour sans compte, et chaque essai donne 10 idées de noms."
+      },
+      {
+        "q": "Les noms sont-ils adaptés à la Guinée ?",
+        "a": "Oui. Marka propose des noms pensés pour vos clients ici, en français d'abord, avec des références locales quand elles ont du sens."
+      },
+      {
+        "q": "Et après le nom ?",
+        "a": "Avec un compte gratuit, vous gardez vos favoris, vérifiez la disponibilité, puis générez le logo, les flyers et la boutique WhatsApp à la même marque."
+      }
+    ],
+    "ctaTitle": "Votre prochain nom vous attend",
+    "ctaText": "Essayez tout de suite, sans compte. Quand un nom vous parle, créez votre projet et voyez le logo naître.",
+    "ctaButton": "Commencer mon projet"
   },
   "emailTool": {
     "title": "Générateur de signature e-mail gratuit",
     "subtitle": "Créez une signature professionnelle compatible Gmail, Outlook et Apple Mail, sans compte.",
     "demo": "Gratuit, sans compte",
     "signatureName": "Votre nom",
-    "signatureRole": "Votre fonction, votre entreprise"
+    "signatureRole": "Votre fonction, votre entreprise",
+    "seoTitle": "Signature e-mail gratuite en Guinée · Marka",
+    "start": "Créer ma signature",
+    "stepsTitle": "Une signature pro en trois gestes",
+    "steps": [
+      {
+        "title": "Votre organisation, votre couleur",
+        "text": "Le nom de votre structure et la couleur de votre marque suffisent pour poser l'identité."
+      },
+      {
+        "title": "Vos coordonnées, en direct",
+        "text": "Nom, fonction et contacts se mettent en forme pendant que vous tapez, sans rien installer."
+      },
+      {
+        "title": "Copiez dans votre messagerie",
+        "text": "Collez le résultat dans Gmail, Outlook ou Apple Mail. Chaque e-mail envoyé devient une carte de visite."
+      }
+    ],
+    "faqTitle": "Questions fréquentes sur la signature",
+    "faqs": [
+      {
+        "q": "Faut-il un compte ?",
+        "a": "Non. La signature se crée sans compte. Avec un compte gratuit, elle reprend automatiquement le logo et les couleurs de votre projet."
+      },
+      {
+        "q": "Elle marche dans quelles messageries ?",
+        "a": "Elle est pensée pour Gmail, Outlook et Apple Mail, les messageries les plus utilisées par vos clients et partenaires."
+      },
+      {
+        "q": "Pourquoi une signature soignée ?",
+        "a": "Parce qu'elle inspire confiance à chaque envoi : vos clients voient une structure sérieuse, avec vos coordonnées toujours à portée."
+      }
+    ],
+    "ctaTitle": "Chaque e-mail peut porter votre marque",
+    "ctaText": "Créez la signature maintenant, puis retrouvez le même logo et les mêmes couleurs dans tout votre kit Marka.",
+    "ctaButton": "Commencer mon projet"
   },
   "showcase": {
     "chipResize": "Redimensionnement magique",
