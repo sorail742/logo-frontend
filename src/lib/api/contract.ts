@@ -36,6 +36,7 @@ import type {
   PaymentProvider,
   Plan,
   PlanCode,
+  PlatformRole,
   Project,
   ProjectStatus,
   PublicKit,
@@ -477,7 +478,7 @@ export interface ApiClient {
 
   admin: {
     stats(): Promise<AdminStats>;
-    users(q?: string): Promise<AdminUser[]>;
+    users(input?: { q?: string; role?: PlatformRole; suspended?: boolean }): Promise<AdminUser[]>;
     updateUser(uid: string, patch: { suspended?: boolean; reset2fa?: boolean }): Promise<AdminUser>;
     adjustCredits(input: { workspaceId: string; delta: number; reason: string }): Promise<void>;
     /** Support : propose un ajustement, appliqué après validation d'un admin. */

@@ -2915,8 +2915,10 @@ export const httpClient: ApiClient = {
 
   admin: {
     stats: async () => cleanAdminStats(await get("/admin/stats")),
-    users: async (q) =>
-      ((await items<unknown>(`/admin/users${qs({ q })}`)) ?? []).flatMap((entry) => {
+    users: async (input) =>
+      ((await items<unknown>(
+        `/admin/users${qs({ q: input?.q, role: cleanOptionalUpperEnum(input?.role), suspended: input?.suspended })}`,
+      )) ?? []).flatMap((entry) => {
         const cleaned = cleanAdminUser(entry);
         return cleaned ? [cleaned] : [];
       }),

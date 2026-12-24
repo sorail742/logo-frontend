@@ -63,5 +63,9 @@
   },
   "batchReady": "Nouveaux noms générés",
   "compareShort": "Comparer",
-  "logoPreviews": "Pistes de logo pour ce nom"
+  "logoPreviews": "Pistes de logo pour ce nom",
+  "heroBadge": "Nom de marque",
+  "heroTitle": "Trouvez le nom qui porte votre marque",
+  "chosenBody": "Votre marque a son nom. Place maintenant à son logo.",
+  "logoCta": "Créer le logo de ce nom"
 }

@@ -215,7 +215,13 @@
     "section2Body": "Who it is for, and what matters to you.",
     "section3": "The name you want",
     "section3Body": "The style the AI should aim for.",
-    "completion": "Brief {pct}% complete"
+    "completion": "Brief {pct}% complete",
+    "heroBadge": "Where your brand begins",
+    "heroTitle": "Tell us about your brand",
+    "previewTitle": "Your brand takes shape",
+    "previewHint": "Every answer feeds the names, logos and taglines generated next.",
+    "previewEmpty": "Your mission will appear here as soon as you describe it.",
+    "unsaved": "Unsaved changes"
   },
   "nameStyles": {
     "DESCRIPTIVE": "Descriptive",

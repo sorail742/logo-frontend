@@ -138,5 +138,16 @@
     "png": "PNG transparent HD",
     "requiresSave": "Enregistrez d'abord pour exporter."
   },
-  "saved": "Enregistrés"
+  "saved": "Enregistrés",
+  "heroBadge": "Votre signature de marque",
+  "heroTitle": "Quatre signatures, un seul visage officiel",
+  "count": "{count, plural, =0 {Aucune signature enregistrée pour l'instant} one {# signature enregistrée} other {# signatures enregistrées}}",
+  "stateReady": "Prêt",
+  "stateTodo": "À créer",
+  "tabBody": {
+    "slogan": "La phrase qui reste en tête, retenue en un toucher.",
+    "email": "Prête à coller dans Gmail, Outlook et Apple Mail.",
+    "handwritten": "Votre paraphe, dessiné au doigt ou en police manuscrite.",
+    "stamp": "Le cachet officiel, prêt pour le tampon."
+  }
 }

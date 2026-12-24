@@ -65,8 +65,8 @@ export function StampPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <Card>
-        <CardContent className="grid gap-4">
+      <Card className="rounded-[2rem] shadow-sm">
+        <CardContent className="grid gap-5 p-6 sm:p-7">
           <Field label={t("stamp.shape")} htmlFor="stamp-shape">
             <NativeSelect id="stamp-shape" value={data.shape} onChange={(e) => set("shape", e.target.value as StampData["shape"])}>
               {(["round", "oval", "rectangle"] as const).map((shape) => (
@@ -99,12 +99,12 @@ export function StampPanel({
           <Field label={t("stamp.ink")}>
             <InkPicker value={data.ink} onChange={(ink) => set("ink", ink)} />
           </Field>
-          <label className="flex items-center justify-between text-sm">
+          <label className="flex min-h-12 items-center justify-between text-base font-bold">
             {t("stamp.inkEffect")}
             <Switch checked={data.inkEffect} onCheckedChange={(checked) => set("inkEffect", checked)} />
           </label>
           {terms.length > 0 && (
-            <p className="flex gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="alert">
+            <p className="flex gap-3 rounded-[1.25rem] bg-amber-50 p-4 text-base font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="alert">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               {t("stamp.officialWarning", { terms: terms.join(", ") })}
             </p>
@@ -112,23 +112,24 @@ export function StampPanel({
         </CardContent>
       </Card>
       <div className="grid content-start gap-4">
-        <SvgView svg={svg} className="bg-checker aspect-square rounded-xl border p-6" label={data.ringText} />
-        {status === "PENDING_REVIEW" && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950">{t("stamp.pendingStatus")}</p>}
-        {status === "REJECTED" && <p className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{t("stamp.rejected")}</p>}
+        <SvgView svg={svg} className="marka-living-shadow bg-checker aspect-square rounded-[2rem] border-2 p-8" label={data.ringText} />
+        {status === "PENDING_REVIEW" && <p className="rounded-[1.25rem] bg-amber-100 p-4 text-base font-bold text-amber-950">{t("stamp.pendingStatus")}</p>}
+        {status === "REJECTED" && <p className="rounded-[1.25rem] bg-red-100 p-4 text-base font-bold text-red-900">{t("stamp.rejected")}</p>}
         <Attestation checked={attested} onChange={setAttested} />
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={save} disabled={saving || !data.ringText.trim()}>
+            <Button className="h-14 rounded-full px-8 text-base font-black" onClick={save} disabled={saving || !data.ringText.trim()}>
               <Save />
               {t("stamp.save")}
             </Button>
             <CreditCost cost={CREDIT_COSTS.HANDWRITTEN_OR_STAMP} />
-            <Button variant="outline" disabled={!exportable} onClick={() => downloadSvg(svg, "cachet.svg")} title={exportable ? undefined : t("export.requiresSave")}>
+            <Button variant="outline" className="h-14 rounded-full px-6 text-base font-black" disabled={!exportable} onClick={() => downloadSvg(svg, "cachet.svg")} title={exportable ? undefined : t("export.requiresSave")}>
               <Download />
               {t("export.svg")}
             </Button>
             <Button
               variant="outline"
+              className="h-14 rounded-full px-6 text-base font-black"
               disabled={!exportable}
               onClick={async () => downloadBlob(await svgToPngBlob(svg, { size: 2400 }), "cachet.png")}
               title={exportable ? undefined : t("export.requiresSave")}

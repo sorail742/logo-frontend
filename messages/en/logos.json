@@ -1,6 +1,9 @@
 {
   "title": "Logo generator",
   "description": "8 vector proposals per batch, built from the chosen name and acronym.",
+  "heroBadge": "Your symbol",
+  "heroTitle": "Eight logos, one face for your brand",
+  "count": "{count, plural, one {# proposal} other {# proposals}}",
   "noName": "No name chosen: logos will use the working title.",
   "chooseName": "Choose a name",
   "params": "Settings",

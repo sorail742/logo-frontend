@@ -1,6 +1,9 @@
 {
   "title": "Générateur de logos",
   "description": "8 propositions vectorielles par lot, construites à partir du nom retenu et du sigle.",
+  "heroBadge": "Votre symbole",
+  "heroTitle": "Huit logos, un seul visage pour votre marque",
+  "count": "{count, plural, one {# proposition} other {# propositions}}",
   "noName": "Aucun nom retenu : les logos utiliseront le titre de travail.",
   "chooseName": "Choisir un nom",
   "params": "Paramètres",

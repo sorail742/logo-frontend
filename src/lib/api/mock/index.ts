@@ -3018,12 +3018,14 @@ export const mockClient: ApiClient = {
         daily: days,
       };
     },
-    async users(q) {
+    async users(input) {
       requirePlatform("SUPPORT");
-      const term = q?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
+      const term = input?.q?.trim().replace(/\s+/g, " ").toLowerCase() ?? "";
       const data = db();
       return data.users
         .filter((u) => !term || u.fullName.toLowerCase().includes(term) || u.email.toLowerCase().includes(term))
+        .filter((u) => !input?.role || u.role === input.role)
+        .filter((u) => input?.suspended === undefined || Boolean(u.suspendedAt) === input.suspended)
         .map((u) => ({ id: u.id, fullName: u.fullName, email: u.email, role: u.role, createdAt: u.createdAt, suspendedAt: u.suspendedAt, totpEnabled: u.totpEnabled, workspaces: data.memberships.filter((m) => m.userId === u.id).length }));
     },
     async updateUser(uid, patch) {

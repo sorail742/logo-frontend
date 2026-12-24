@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Check, CloudOff, Loader2, Rocket } from "lucide-react";
+import { Check, CloudOff, Eye, Globe, LayoutTemplate, Loader2, Mail, Palette, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeader } from "@/components/common/page-header";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { useProject } from "@/hooks/use-project";
 import { api, errorMessage } from "@/lib/api";
@@ -44,8 +43,8 @@ function SaveIndicator({ state }: Readonly<{ state: SaveState }>) {
   const icons = { saving: Loader2, saved: Check, error: CloudOff } as const;
   const Icon = icons[state];
   return (
-    <output className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <Icon className={state === "saving" ? "size-3.5 animate-spin" : "size-3.5"} aria-hidden="true" />
+    <output className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-black text-primary">
+      <Icon className={state === "saving" ? "size-4 animate-spin" : "size-4"} aria-hidden="true" />
       {t(state)}
     </output>
   );
@@ -166,38 +165,80 @@ export function SiteEditor({ website, logos }: Readonly<{ website: Website; logo
 
   const panelProps = { brand, mediaActions, disabled: !canEdit };
 
+  const visibleSections = content.sections.filter((section) => section.visible).length;
+  const tabs = [
+    { value: "content", icon: LayoutTemplate },
+    { value: "style", icon: Palette },
+    { value: "publish", icon: Rocket },
+    ...(canEdit ? [{ value: "messages", icon: Mail }] : []),
+  ] as const;
+
   return (
     <div>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        actions={
-          <>
-            <SaveIndicator state={saveState} />
-            <SiteStatus website={website} />
-            {canEdit && (!website.published || website.dirty) && (
-              <Button type="button" disabled={publish.isPending} onClick={() => publish.mutate()}>
-                {publish.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}
-                {website.published ? t("publish.republish") : t("publish.publish")}
-              </Button>
+      <header className="marka-rise mb-8 flex flex-wrap items-end justify-between gap-5">
+        <div className="min-w-0">
+          <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-black text-primary">
+            <Globe className="size-4" aria-hidden="true" />
+            {t("heroBadge")}
+          </p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">{t("heroTitle")}</h1>
+          <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{t("description")}</p>
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm font-black">
+            <span className="rounded-full bg-primary/10 px-3 py-1.5 text-primary">{t("sectionsCount", { count: visibleSections })}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5">
+              <Eye className="size-4 text-primary" aria-hidden="true" />
+              {t("publish.views", { count: website.views })}
+            </span>
+            <span className="rounded-full border bg-white px-3 py-1.5">/site/{website.slug}</span>
+            {website.unreadMessages > 0 && (
+              <span className="rounded-full bg-amber-400/20 px-3 py-1.5 text-amber-700 dark:text-amber-300">
+                {t("unreadCount", { count: website.unreadMessages })}
+              </span>
             )}
-          </>
-        }
-      />
-      {!canEdit && <p className="mb-4 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">{t("readOnly")}</p>}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <SaveIndicator state={saveState} />
+          <SiteStatus website={website} />
+          {canEdit && (!website.published || website.dirty) && (
+            <Button
+              type="button"
+              disabled={publish.isPending}
+              onClick={() => publish.mutate()}
+              className="marka-living-shadow h-14 rounded-full px-7 text-base font-black"
+            >
+              {publish.isPending ? <Loader2 className="size-5 animate-spin" /> : <Rocket className="size-5" />}
+              {website.published ? t("publish.republish") : t("publish.publish")}
+            </Button>
+          )}
+        </div>
+      </header>
+      {!canEdit && (
+        <p className="marka-rise mb-5 rounded-[1.5rem] border bg-white px-5 py-4 text-base font-bold text-muted-foreground">{t("readOnly")}</p>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="min-w-0">
-          <TabsList className="w-full">
-            <TabsTrigger value="content">{t("tabs.content")}</TabsTrigger>
-            <TabsTrigger value="style">{t("tabs.style")}</TabsTrigger>
-            <TabsTrigger value="publish">{t("tabs.publish")}</TabsTrigger>
-            {canEdit && (
-              <TabsTrigger value="messages">
-                {t("tabs.messages")}
-                {website.unreadMessages > 0 && <Badge className="ml-1 h-4 px-1.5 text-[10px]">{website.unreadMessages}</Badge>}
+          <TabsList className={`grid h-auto w-full grid-cols-2 gap-3 bg-transparent p-0 ${canEdit ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {tabs.map(({ value, icon: Icon }, index) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="marka-rise marka-living-shadow min-h-28 flex-col items-start justify-start gap-2 rounded-[1.5rem] border bg-white px-4 py-4 text-left whitespace-normal data-active:border-primary data-active:bg-primary/5"
+                style={{ animationDelay: `${index * 60}ms` }}
+              >
+                <span className="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <span className="flex items-center gap-2 text-base font-black text-foreground">
+                  {t(`tabs.${value}`)}
+                  {value === "messages" && website.unreadMessages > 0 && (
+                    <Badge className="h-6 min-w-6 rounded-full bg-amber-400 px-2 text-xs font-black text-amber-950">{website.unreadMessages}</Badge>
+                  )}
+                </span>
+                <span className="text-sm font-semibold leading-snug text-muted-foreground">{t(`tabHints.${value}`)}</span>
               </TabsTrigger>
-            )}
+            ))}
           </TabsList>
           <TabsContent value="content" className="mt-4">
             <SiteContentPanel content={content} onChange={change} open={open} onOpen={setOpen} {...panelProps} />
@@ -231,7 +272,7 @@ export function SiteEditor({ website, logos }: Readonly<{ website: Website; logo
             </TabsContent>
           )}
         </Tabs>
-        <div className="lg:sticky lg:top-4">
+        <div className="marka-rise lg:sticky lg:top-4" style={{ animationDelay: "120ms" }}>
           <SitePreview website={website} content={content} brand={brand} loading={brandLoading} focus={tab === "content" ? open : null} />
         </div>
       </div>
