@@ -1,0 +1,201 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { Clapperboard, Film, Trash2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { formatDuration } from "@/lib/studio/audio";
+import { createVideo, mapPage } from "@/lib/studio/doc";
+import { MAX_VIDEO_CLIPS, type VideoElement } from "@/lib/studio/types";
+import { VIDEO_ACCEPT, clipLength, pageDuration, probeVideo, totalDuration, videosInDoc } from "@/lib/studio/video";
+import { useStudio } from "@/stores/studio";
+import { cn } from "@/lib/utils";
+import { SliderField } from "../fields";
+import { addCentered, pageUnit } from "../placement";
+
+// Vidéo et timeline façon Canva, incluses sans mur payant : importer un clip
+// MP4 ou WebM sur la page, le régler dans l'inspecteur (rognage, volume,
+// boucle), et régler la durée de chaque page sur la timeline. La
+// présentation lit les clips et avance selon ces durées.
+
+export function VideoPanel() {
+  const t = useTranslations("studio.video");
+  const doc = useStudio((s) => s.doc);
+  const pageIndex = useStudio((s) => s.pageIndex);
+  const change = useStudio((s) => s.change);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!doc) return null;
+  const clips = videosInDoc(doc);
+  const full = clips.length >= MAX_VIDEO_CLIPS;
+  const page = doc.pages[pageIndex]!;
+  const total = totalDuration(doc);
+
+  const importFile = async (file: File | undefined) => {
+    if (!file || full) return;
+    setBusy(true);
+    try {
+      const probed = await probeVideo(file);
+      const max = pageUnit() * 0.72;
+      const scale = Math.min(1, max / Math.max(probed.naturalWidth, probed.naturalHeight));
+      const el = createVideo(probed, {
+        name: file.name.replace(/\.[^.]+$/, "").slice(0, 120) || t("clipName"),
+        width: Math.round(probed.naturalWidth * scale),
+        height: Math.round(probed.naturalHeight * scale),
+      });
+      addCentered([el]);
+      toast.success(t("added"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      toast.error(message === "size" ? t("tooLarge") : message === "type" ? t("badType") : t("failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeClip = (el: VideoElement, atPage: number) => {
+    change((current) =>
+      mapPage(current, atPage, (p) => ({ ...p, elements: p.elements.filter((item) => item.id !== el.id) })),
+    );
+    toast.success(t("deleted"));
+  };
+
+  const openClip = (el: VideoElement, atPage: number) => {
+    const state = useStudio.getState();
+    if (atPage !== pageIndex) state.setPage(atPage);
+    state.select([el.id]);
+  };
+
+  return (
+    <div className="grid gap-4">
+      <p className="text-sm leading-relaxed text-muted-foreground">{t("help")}</p>
+
+      <button
+        type="button"
+        disabled={full || busy}
+        onClick={() => fileInput.current?.click()}
+        className="flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-primary px-5 text-base font-black text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110 disabled:opacity-50"
+      >
+        <Upload className="size-6" aria-hidden="true" />
+        {busy ? t("importing") : t("import")}
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept={VIDEO_ACCEPT}
+        className="sr-only"
+        aria-label={t("import")}
+        onChange={(event) => {
+          void importFile(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      <p className="text-xs leading-relaxed text-muted-foreground">{full ? t("full", { max: MAX_VIDEO_CLIPS }) : t("limits", { max: MAX_VIDEO_CLIPS })}</p>
+
+      {clips.length === 0 ? (
+        <div className="grid place-items-center gap-2 rounded-2xl border-2 border-dashed border-primary/25 bg-[#fdfaf3] px-4 py-10 text-center">
+          <Clapperboard className="size-10 text-primary" aria-hidden="true" />
+          <p className="text-base font-black">{t("empty")}</p>
+          <p className="text-sm text-muted-foreground">{t("emptyHelp")}</p>
+        </div>
+      ) : (
+        <ul className="grid gap-3">
+          {clips.map(({ el, pageIndex: atPage }) => (
+            <li key={el.id} className="flex items-center gap-3 rounded-2xl border bg-white p-3 shadow-sm">
+              <button
+                type="button"
+                onClick={() => openClip(el, atPage)}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                aria-label={t("open", { name: el.name ?? t("clipName") })}
+              >
+                {el.poster ? (
+                  // Affiche capturée du clip, image de données locale.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={el.poster} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover shadow-sm" />
+                ) : (
+                  <span className="grid h-14 w-20 shrink-0 place-items-center rounded-xl bg-[#052e22] text-white">
+                    <Film className="size-6" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="min-w-0">
+                  <span className="block truncate text-base font-black">{el.name ?? t("clipName")}</span>
+                  <span className="block text-xs font-semibold text-muted-foreground">
+                    {t("onPage", { number: atPage + 1 })} · {formatDuration(clipLength(el))}
+                    {el.muted ? ` · ${t("mute")}` : ""}
+                    {el.loop ? ` · ${t("loop")}` : ""}
+                  </span>
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={t("delete", { name: el.name ?? t("clipName") })}
+                title={t("delete", { name: el.name ?? t("clipName") })}
+                onClick={() => removeClip(el, atPage)}
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="size-5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <section aria-label={t("timeline")} className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-base font-black">{t("timeline")}</h3>
+          <p className="text-sm font-bold text-primary">{t("total", { time: formatDuration(total) })}</p>
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="list" aria-label={t("timeline")}>
+          {doc.pages.map((p, i) => {
+            const seconds = pageDuration(p);
+            const hasClip = p.elements.some((el) => el.type === "video" && !el.hidden);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="listitem"
+                onClick={() => useStudio.getState().setPage(i)}
+                aria-current={i === pageIndex ? "true" : undefined}
+                aria-label={t("timelinePage", { number: i + 1, time: formatDuration(seconds) })}
+                style={{ flexGrow: Math.max(1, seconds), flexBasis: 56 }}
+                className={cn(
+                  "grid min-h-14 shrink-0 content-center gap-0.5 rounded-xl border-2 px-2 text-center transition",
+                  i === pageIndex
+                    ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                    : "border-primary/20 bg-[#fdfaf3] text-foreground hover:border-primary/60",
+                  p.hidden && "opacity-45",
+                )}
+              >
+                <span className="flex items-center justify-center gap-1 text-sm font-black">
+                  {hasClip && <Film className="size-3.5" aria-hidden="true" />}
+                  {i + 1}
+                </span>
+                <span className={cn("text-xs font-bold", i === pageIndex ? "text-primary-foreground/85" : "text-muted-foreground")}>
+                  {formatDuration(seconds)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <SliderField
+          label={t("pageDuration", { number: pageIndex + 1 })}
+          value={pageDuration(page)}
+          min={1}
+          max={60}
+          step={0.5}
+          format={(value) => formatDuration(value)}
+          onChange={(value) =>
+            change(
+              (current) => mapPage(current, pageIndex, (p) => ({ ...p, durationSec: value })),
+              { merge: `page-duration-${page.id}` },
+            )
+          }
+        />
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("timelineHelp")}</p>
+      </section>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">{t("rights")}</p>
+    </div>
+  );
+}

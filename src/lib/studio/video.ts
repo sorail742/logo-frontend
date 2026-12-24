@@ -1,0 +1,153 @@
+import { MAX_VIDEO_BYTES, type DesignDoc, type DesignPage, type VideoElement } from "./types";
+
+// Vidéo du Studio : clips importés et timeline des pages, inclus sans mur
+// payant. Mêmes bornes que le serveur (render/design-doc.ts) : 4 clips,
+// 6 Mo par clip, MP4 ou WebM, durée 0,1 à 600 s.
+
+export const VIDEO_ACCEPT = "video/mp4,video/webm,.mp4,.webm";
+const VIDEO_TYPES = new Set(["video/mp4", "video/webm"]);
+
+export function videoMime(type: string): string | null {
+  const base = type.split(";")[0]!.trim().toLowerCase();
+  return VIDEO_TYPES.has(base) ? base : null;
+}
+
+export function videoExtension(el: Pick<VideoElement, "src">): string {
+  return el.src.startsWith("data:video/webm") ? "webm" : "mp4";
+}
+
+/** Longueur utile d'un clip après rognage, en secondes. */
+export function clipLength(el: Pick<VideoElement, "durationSec" | "startSec" | "endSec">): number {
+  return Math.max(0.1, (el.endSec ?? el.durationSec) - (el.startSec ?? 0));
+}
+
+/** Tous les clips du document, avec leur page (0 = première). */
+export function videosInDoc(doc: DesignDoc): { el: VideoElement; pageIndex: number }[] {
+  return doc.pages.flatMap((page, pageIndex) =>
+    page.elements.filter((el): el is VideoElement => el.type === "video").map((el) => ({ el, pageIndex })),
+  );
+}
+
+/**
+ * Durée d'une page dans la timeline : celle réglée, sinon le plus long clip
+ * rogné de la page, sinon 5 s. Jamais inventée au-delà de ces règles.
+ */
+export function pageDuration(page: DesignPage): number {
+  if (page.durationSec) return Math.min(120, Math.max(1, page.durationSec));
+  const clips = page.elements.filter((el): el is VideoElement => el.type === "video" && !el.hidden);
+  if (clips.length) return Math.min(120, Math.max(...clips.map(clipLength)));
+  return 5;
+}
+
+export function totalDuration(doc: DesignDoc): number {
+  return doc.pages.filter((page) => !page.hidden).reduce((sum, page) => sum + pageDuration(page), 0);
+}
+
+export interface ProbedVideo {
+  src: string;
+  poster?: string;
+  naturalWidth: number;
+  naturalHeight: number;
+  durationSec: number;
+}
+
+/**
+ * Importe un fichier vidéo : bornes vérifiées, durée et dimensions mesurées
+ * par le navigateur, affiche JPEG capturée sur une image du clip (réduite,
+ * pour les exports image et les vignettes). Rejette avec « size », « type »
+ * ou « read » selon la cause.
+ */
+export function probeVideo(file: File): Promise<ProbedVideo> {
+  const mime = videoMime(file.type) ?? (/\.(mp4|webm)$/i.test(file.name) ? (file.name.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4") : null);
+  if (!mime) return Promise.reject(new Error("type"));
+  if (file.size > MAX_VIDEO_BYTES) return Promise.reject(new Error("size"));
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read"));
+    reader.onload = () => {
+      const payload = String(reader.result ?? "").split(",")[1] ?? "";
+      if (!payload) {
+        reject(new Error("read"));
+        return;
+      }
+      const src = `data:${mime};base64,${payload}`;
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      const timer = setTimeout(() => reject(new Error("read")), 15000);
+      const fail = () => {
+        clearTimeout(timer);
+        reject(new Error("read"));
+      };
+      video.onerror = fail;
+      video.onloadedmetadata = () => {
+        const duration = video.duration;
+        if (!Number.isFinite(duration) || duration < 0.1 || duration > 600 || !video.videoWidth || !video.videoHeight) {
+          fail();
+          return;
+        }
+        const done = (poster?: string) => {
+          clearTimeout(timer);
+          resolve({
+            src,
+            poster,
+            naturalWidth: video.videoWidth,
+            naturalHeight: video.videoHeight,
+            durationSec: Math.round(duration * 10) / 10,
+          });
+        };
+        // Affiche : une image un peu après le début, réduite à 640 px.
+        video.onseeked = () => {
+          try {
+            const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(2, Math.round(video.videoWidth * scale));
+            canvas.height = Math.max(2, Math.round(video.videoHeight * scale));
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              done();
+              return;
+            }
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const poster = canvas.toDataURL("image/jpeg", 0.8);
+            done(poster.length <= 800_000 ? poster : undefined);
+          } catch {
+            done();
+          }
+        };
+        video.onerror = () => done();
+        video.currentTime = Math.min(0.5, duration / 4);
+      };
+      video.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Applique volume, silence, boucle et rognage à un élément vidéo du DOM et
+ * lance la lecture. Si le navigateur refuse le son, relance en silence :
+ * l'image bouge toujours, le son réglé revient au prochain geste.
+ */
+export function playClip(video: HTMLVideoElement, el: VideoElement, sound: boolean): void {
+  const start = el.startSec ?? 0;
+  const end = el.endSec ?? el.durationSec;
+  video.volume = Math.min(1, Math.max(0, el.volume));
+  video.muted = !sound || !!el.muted;
+  video.loop = false;
+  video.onloadedmetadata = () => {
+    if (video.currentTime < start || video.currentTime >= end) video.currentTime = start;
+  };
+  video.ontimeupdate = () => {
+    if (video.currentTime >= end) {
+      if (el.loop) video.currentTime = start;
+      else video.pause();
+    }
+  };
+  if (video.readyState >= 1 && (video.currentTime < start || video.currentTime >= end)) video.currentTime = start;
+  void video.play().catch(() => {
+    video.muted = true;
+    void video.play().catch(() => undefined);
+  });
+}

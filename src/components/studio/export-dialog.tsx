@@ -14,6 +14,8 @@ import { api } from "@/lib/api";
 import { slugify } from "@/lib/format";
 import { downloadBlob, svgToPngBlob, svgToStandalone } from "@/lib/render/export";
 import { buildZip, type ZipEntry } from "@/lib/render/zip";
+import { audioExtension } from "@/lib/studio/audio";
+import { pageDuration, videoExtension, videosInDoc } from "@/lib/studio/video";
 import { documentFonts } from "@/lib/studio/doc";
 import { renderPage } from "@/lib/studio/render";
 import { ensureFonts } from "@/lib/studio/text";
@@ -47,6 +49,44 @@ function notesText(doc: DesignDoc, pages: number[]) {
   return pages
     .map((i) => `--- ${doc.pages[i]?.name ?? i + 1} ---\n${doc.pages[i]?.notes?.trim() ?? ""}`)
     .join("\n\n");
+}
+
+/** Pistes audio des pages exportées, jointes au ZIP avec leur manifeste. */
+async function audioEntries(doc: DesignDoc, pages: number[], base: string): Promise<ZipEntry[]> {
+  const pageIds = new Set(pages.map((i) => doc.pages[i]?.id));
+  const tracks = (doc.audio ?? []).filter((track) => !track.pageId || pageIds.has(track.pageId));
+  const entries: ZipEntry[] = [];
+  const manifest: string[] = [];
+  for (const [i, track] of tracks.entries()) {
+    const file = `${base}-audio-${i + 1}.${audioExtension(track)}`;
+    entries.push({ path: `audio/${file}`, data: await (await fetch(track.src)).blob() });
+    const page = track.pageId ? doc.pages.findIndex((pg) => pg.id === track.pageId) + 1 : 0;
+    manifest.push(
+      `${file} : ${track.name} (${track.kind}${page ? `, page ${page}` : ", toute la création"}, volume ${Math.round(track.volume * 100)} %${track.muted ? ", muet" : ""}${track.loop ? ", boucle" : ""}, ${(track.startSec ?? 0).toFixed(1)} s à ${(track.endSec ?? track.durationSec).toFixed(1)} s)`,
+    );
+  }
+  if (manifest.length) entries.push({ path: `${base}-audio.txt`, data: `${manifest.join("\n")}\n` });
+  return entries;
+}
+
+/** Clips vidéo des pages exportées, joints au ZIP avec leur manifeste et la timeline. */
+async function videoEntries(doc: DesignDoc, pages: number[], base: string): Promise<ZipEntry[]> {
+  const wanted = new Set(pages);
+  const clips = videosInDoc(doc).filter(({ el, pageIndex }) => wanted.has(pageIndex) && !el.hidden);
+  if (!clips.length) return [];
+  const entries: ZipEntry[] = [];
+  const manifest: string[] = [
+    `Timeline : ${pages.map((i) => `page ${i + 1} ${pageDuration(doc.pages[i]!).toFixed(1)} s`).join(", ")}`,
+  ];
+  for (const [i, { el, pageIndex }] of clips.entries()) {
+    const file = `${base}-video-${i + 1}.${videoExtension(el)}`;
+    entries.push({ path: `video/${file}`, data: await (await fetch(el.src)).blob() });
+    manifest.push(
+      `${file} : ${el.name ?? "Clip"} (page ${pageIndex + 1}, volume ${Math.round(el.volume * 100)} %${el.muted ? ", muet" : ""}${el.loop ? ", boucle" : ""}, ${(el.startSec ?? 0).toFixed(1)} s à ${(el.endSec ?? el.durationSec).toFixed(1)} s)`,
+    );
+  }
+  entries.push({ path: `${base}-video.txt`, data: `${manifest.join("\n")}\n` });
+  return entries;
 }
 
 /** Page sans son fond (PNG transparent). */
@@ -104,12 +144,16 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.${format}`, data: blob });
         }
         if (includeNotes) files.push({ path: `${base}-notes.txt`, data: notesText(doc, pages) });
+        files.push(...(await audioEntries(doc, pages, base)));
+        files.push(...(await videoEntries(doc, pages, base)));
         await deliver(files, format);
       } else if (format === "svg" && !server) {
         await ensureFonts(documentFonts(doc));
         const files: ZipEntry[] = [];
         for (const index of pages) files.push({ path: `${base}${pages.length > 1 ? `-${index + 1}` : ""}.svg`, data: await svgToStandalone(renderPage(doc, index, { projectName: brand?.name })) });
         if (includeNotes) files.push({ path: `${base}-notes.txt`, data: notesText(doc, pages) });
+        files.push(...(await audioEntries(doc, pages, base)));
+        files.push(...(await videoEntries(doc, pages, base)));
         await deliver(files, "svg");
       } else {
         await flush();

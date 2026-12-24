@@ -172,6 +172,8 @@ export function copyStyle(source: DesignElement, target: DesignElement): DesignE
       return target.type === "icon" ? { ...target, ...common, color: source.color, strokeWidth: source.strokeWidth } : target;
     case "image":
       return target.type === "image" ? { ...target, ...common, fit: source.fit, mask: source.mask, radius: source.radius, adjust: source.adjust ? structuredClone(source.adjust) : undefined, filters: source.filters ? { ...source.filters } : undefined } : target;
+    case "video":
+      return target.type === "video" ? { ...target, ...common, fit: source.fit, radius: source.radius, volume: source.volume, muted: source.muted, loop: source.loop } : target;
     case "svg":
       return { ...target, ...common };
   }
@@ -181,8 +183,8 @@ export function copyStyle(source: DesignElement, target: DesignElement): DesignE
 export function asBackground(doc: DesignDoc, pageIndex: number, elementId: string): DesignDoc {
   const page = doc.pages[pageIndex];
   const el = page?.elements.find((e) => e.id === elementId);
-  if (!page || !el || (el.type !== "shape" && el.type !== "image")) return doc;
-  const background: DesignElement = { ...el, x: 0, y: 0, width: doc.width, height: doc.height, rotation: 0, role: "background", locked: false, hidden: false, ...(el.type === "image" ? { fit: "cover" as const, mask: "none" as const } : {}) };
+  if (!page || !el || (el.type !== "shape" && el.type !== "image" && el.type !== "video")) return doc;
+  const background: DesignElement = { ...el, x: 0, y: 0, width: doc.width, height: doc.height, rotation: 0, role: "background", locked: false, hidden: false, ...(el.type === "image" ? { fit: "cover" as const, mask: "none" as const } : el.type === "video" ? { fit: "cover" as const, radius: 0 } : {}) };
   return {
     ...doc,
     pages: doc.pages.map((p, i) => (i === pageIndex ? { ...p, elements: [background, ...p.elements.filter((e) => e.id !== elementId)] } : p)),

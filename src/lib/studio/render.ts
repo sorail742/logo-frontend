@@ -2,6 +2,7 @@ import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@/lib/render/photo";
 import { escapeXml } from "@/lib/render/svg";
 import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
+import { mockupFrame, mockupInner } from "./mockup";
 import { listMarkerGlyph, validElementLink } from "./types";
 import type {
   DesignDoc,
@@ -14,6 +15,7 @@ import type {
   Stroke,
   SvgElement,
   TextElement,
+  VideoElement,
 } from "./types";
 
 // Rendu SVG d'une page du Studio. Le canevas de l'éditeur, les exports PNG/JPG du navigateur et
@@ -31,6 +33,8 @@ export interface RenderOptions {
   date?: Date;
   /** Joue les animations d'éléments (présentation seulement, jamais à l'export). */
   animate?: boolean;
+  /** Lit les clips vidéo en vrai (présentation) ; sinon leur affiche est rendue. */
+  liveVideo?: boolean;
 }
 
 // ─── Peintures, contours, ombres ───
@@ -297,6 +301,25 @@ function imageFilter(id: string, el: ImageElement) {
 }
 
 function renderImage(el: ImageElement, pid: string, defs: string[]) {
+  // Maquette : l'image remplit la zone d'impression ou l'écran du cadre
+  // dessiné (le masque et le recadrage sont mis de côté tant qu'elle est
+  // posée, les réglages de retouche restent appliqués).
+  if (el.mockup) {
+    const inner = mockupInner(el.mockup.kind, el.width, el.height);
+    const frame = mockupFrame(el.mockup.kind, el.width, el.height, el.mockup.color);
+    defs.push(
+      `<clipPath id="${pid}-clip"><rect x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" rx="${n(inner.radius)}"/></clipPath>`,
+    );
+    const filter = el.adjust
+      ? adjustFilter(`${pid}-img`, el.adjust, Math.max(inner.width, inner.height))
+      : imageFilter(`${pid}-img`, el);
+    if (filter) defs.push(filter);
+    const focus = (value: number | undefined) => (value === undefined || (value > 0.34 && value < 0.67) ? "Mid" : value <= 0.34 ? "Min" : "Max");
+    const par = `x${focus(el.focusX)}Y${focus(el.focusY)} ${el.fit === "cover" ? "slice" : "meet"}`;
+    const alt = el.alt?.trim() ? ` role="img" aria-label="${escapeXml(el.alt.trim().slice(0, 300))}"` : "";
+    const image = `<image href="${escapeXml(el.src)}" x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" preserveAspectRatio="${par}"${filter ? ` filter="url(#${pid}-img)"` : ""}${alt}/>`;
+    return `${frame.behind}<g clip-path="url(#${pid}-clip)"><rect x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" fill="#fffdf7"/>${image}</g>${frame.front}`;
+  }
   const place = photoPlacement(el);
   const { image, region } = place;
   defs.push(`<clipPath id="${pid}-clip">${imageMaskShape(el)}</clipPath>`);
@@ -326,6 +349,38 @@ function renderImage(el: ImageElement, pid: string, defs: string[]) {
   if (!effects) return framed;
   defs.push(effects);
   return `<g filter="url(#${pid}-fx)">${framed}</g>`;
+}
+
+/**
+ * Clip vidéo : en présentation, le vrai clip lu dans un foreignObject (ordre
+ * des calques conservé, texte par-dessus possible) ; partout ailleurs son
+ * affiche capturée à l'import, pastille de lecture comprise, pour que les
+ * exports image et PDF montrent honnêtement un clip.
+ */
+function renderVideo(el: VideoElement, pid: string, defs: string[], live: boolean) {
+  const radius = Math.min(el.radius ?? 0, el.width / 2, el.height / 2);
+  if (live) {
+    const fit = el.fit === "cover" ? "cover" : "contain";
+    return (
+      `<foreignObject x="0" y="0" width="${n(el.width)}" height="${n(el.height)}">` +
+      `<video xmlns="http://www.w3.org/1999/xhtml" data-video-id="${escapeXml(el.id)}" src="${escapeXml(el.src)}"` +
+      `${el.poster ? ` poster="${escapeXml(el.poster)}"` : ""} autoplay playsinline preload="auto"` +
+      ` style="width:100%;height:100%;object-fit:${fit};border-radius:${n(radius)}px;display:block;background:#052e22"></video>` +
+      `</foreignObject>`
+    );
+  }
+  defs.push(`<clipPath id="${pid}-clip"><rect x="0" y="0" width="${n(el.width)}" height="${n(el.height)}" rx="${n(radius)}"/></clipPath>`);
+  const par = el.fit === "cover" ? "xMidYMid slice" : "xMidYMid meet";
+  const frame = el.poster
+    ? `<image href="${escapeXml(el.poster)}" x="0" y="0" width="${n(el.width)}" height="${n(el.height)}" preserveAspectRatio="${par}"/>`
+    : `<rect x="0" y="0" width="${n(el.width)}" height="${n(el.height)}" fill="#052e22"/>`;
+  const badge = Math.min(el.width, el.height) * 0.16;
+  const cx = el.width / 2;
+  const cy = el.height / 2;
+  const play =
+    `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(badge)}" fill="#ffffff" fill-opacity="0.88"/>` +
+    `<path d="M ${n(cx - badge * 0.32)} ${n(cy - badge * 0.45)} L ${n(cx + badge * 0.52)} ${n(cy)} L ${n(cx - badge * 0.32)} ${n(cy + badge * 0.45)} Z" fill="#0f766e"/>`;
+  return `<g clip-path="url(#${pid}-clip)">${frame}${play}</g>`;
 }
 
 /** Dimensions et contenu d'un SVG (sans la racine ni le titre). */
@@ -387,7 +442,7 @@ export function svgId(id: string) {
   return `s${id.replace(/[^\w-]/g, "")}`;
 }
 
-export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean } = {}) {
+export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean; liveVideo?: boolean } = {}) {
   if (el.hidden) return "";
   const pid = svgId(el.id);
   const defs: string[] = [];
@@ -404,6 +459,9 @@ export function renderElement(el: DesignElement, ctx: DynamicTextContext & { ani
       break;
     case "image":
       body = renderImage(el, pid, defs);
+      break;
+    case "video":
+      body = renderVideo(el, pid, defs, !!ctx.liveVideo);
       break;
     case "svg":
       body = renderSvg(el, pid);
@@ -462,6 +520,7 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
         projectName: options.projectName,
         date: options.date,
         animate: options.animate,
+        liveVideo: options.liveVideo,
       }),
     )
     .join("");

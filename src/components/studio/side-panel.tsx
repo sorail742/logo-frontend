@@ -2,15 +2,17 @@
 
 import { useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { FolderOpen, ImageUp, Images, Layers, LayoutGrid, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, PenTool, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
+import { AudioLines, Clapperboard, FolderOpen, ImageUp, Images, Layers, LayoutGrid, LayoutTemplate, MessageSquare, Palette, PanelLeftClose, Shirt, PenTool, QrCode, Shapes, ShieldCheck, Type, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CommentsListPanel, useDesignThreads } from "./comments";
 import { AppsPanel } from "./panels/apps-panel";
+import { AudioPanel } from "./panels/audio-panel";
 import { BrandPanel } from "./panels/brand-panel";
 import { CheckPanel, useQuality } from "./panels/check-panel";
 import { ElementsPanel } from "./panels/elements-panel";
 import { GeneratePanel } from "./panels/generate-panel";
+import { MockupsPanel } from "./panels/mockups-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { PhotosPanel } from "./panels/photos-panel";
 import { ProjectsPanel } from "./panels/projects-panel";
@@ -19,10 +21,11 @@ import { TemplatesPanel } from "./panels/templates-panel";
 import { TextPanel } from "./panels/text-panel";
 import { ToolsPanel } from "./panels/tools-panel";
 import { UploadsPanel } from "./panels/uploads-panel";
+import { VideoPanel } from "./panels/video-panel";
 
 // Barre latérale : rail d'onglets et panneau correspondant (repliable).
 
-export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "tools" | "projects" | "apps" | "layers" | "check" | "comments";
+export type PanelId = "templates" | "elements" | "generate" | "photos" | "text" | "brand" | "qr" | "uploads" | "tools" | "projects" | "apps" | "layers" | "check" | "comments" | "audio" | "video" | "mockups";
 
 // Ordre inspiré des éditeurs connus (IA, Modèles, Éléments, Texte, Marque,
 // Importer, Outils, Projets, Applis), identité Marka ; rien n'est retiré.
@@ -33,6 +36,9 @@ const TABS: { id: PanelId; icon: ComponentType<{ className?: string }>; Panel: C
   { id: "text", icon: Type, Panel: TextPanel },
   { id: "brand", icon: Palette, Panel: BrandPanel },
   { id: "uploads", icon: ImageUp, Panel: UploadsPanel },
+  { id: "audio", icon: AudioLines, Panel: AudioPanel },
+  { id: "video", icon: Clapperboard, Panel: VideoPanel },
+  { id: "mockups", icon: Shirt, Panel: MockupsPanel },
   { id: "tools", icon: PenTool, Panel: ToolsPanel },
   { id: "projects", icon: FolderOpen, Panel: ProjectsPanel },
   { id: "apps", icon: LayoutGrid, Panel: AppsPanel },

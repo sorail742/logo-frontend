@@ -31,7 +31,8 @@ import { photoPlacement } from "@/lib/render/photo";
 import { elementTransform, renderBackground, renderElement } from "@/lib/studio/render";
 import { isFrame } from "@/lib/studio/smart";
 import { naturalWidth, relayout } from "@/lib/studio/text";
-import type { DesignElement, DesignPage, ImageElement, TextElement } from "@/lib/studio/types";
+import type { DesignElement, DesignPage, ImageElement, TextElement, VideoElement } from "@/lib/studio/types";
+import { playClip } from "@/lib/studio/video";
 import { MAX_ZOOM, MIN_ZOOM, useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { CommentLayer } from "./comments";
@@ -98,8 +99,57 @@ const ElementLayer = memo(function ElementLayer({
   el,
   dynamic,
 }: Readonly<{ el: DesignElement; dynamic: DynamicTextContext }>) {
+  if (el.type === "video") return <VideoLayer el={el} />;
   return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, dynamic) }} />;
 });
+
+/**
+ * Clip vidéo lu en vrai dans le canevas, à sa place dans les calques :
+ * muet dans l'éditeur (le son est pour la présentation), rognage et boucle
+ * respectés, aucun geste capté pour que glisser et redimensionner marchent.
+ * React réconcilie l'élément vidéo pendant les déplacements : pas de
+ * rechargement du clip à chaque mouvement.
+ */
+function VideoLayer({ el }: Readonly<{ el: VideoElement }>) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const { src, startSec, endSec, loop, volume, muted, durationSec } = el;
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || el.hidden) return undefined;
+    playClip(video, el, false);
+    return () => video.pause();
+    // Relance seulement quand le clip ou son rognage change, pas au déplacement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, startSec, endSec, loop, volume, muted, durationSec, el.hidden]);
+  if (el.hidden) return null;
+  const radius = Math.min(el.radius ?? 0, el.width / 2, el.height / 2);
+  return (
+    <g data-el={el.id} opacity={el.opacity < 1 ? el.opacity : undefined} style={el.blend && el.blend !== "normal" ? { mixBlendMode: el.blend } : undefined}>
+      <g transform={elementTransform(el)}>
+        <foreignObject x={0} y={0} width={el.width} height={el.height} style={{ pointerEvents: "none" }}>
+          <video
+            ref={ref}
+            src={el.src}
+            poster={el.poster}
+            muted
+            playsInline
+            preload="auto"
+            aria-label={el.name}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: el.fit,
+              borderRadius: radius,
+              display: "block",
+              background: "#052e22",
+              pointerEvents: "none",
+            }}
+          />
+        </foreignObject>
+      </g>
+    </g>
+  );
+}
 
 const BackgroundLayer = memo(function BackgroundLayer({ page, width, height }: Readonly<{ page: DesignPage; width: number; height: number }>) {
   return <g dangerouslySetInnerHTML={{ __html: renderBackground(page, { width, height }) }} />;

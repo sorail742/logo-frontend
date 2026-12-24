@@ -45,8 +45,9 @@ import { aabb, union } from "@/lib/studio/geometry";
 import { relayout } from "@/lib/studio/text";
 import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
-import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement } from "@/lib/studio/types";
+import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement, type VideoElement } from "@/lib/studio/types";
 import { ANIMATION_CSS, asBackground, copyStyle } from "@/lib/studio/wave2";
+import { formatDuration } from "@/lib/studio/audio";
 import { toast } from "sonner";
 import { randomInt } from "@/lib/random";
 import { GRID_SIZES, selectedElements, useStudio } from "@/stores/studio";
@@ -141,6 +142,7 @@ export function Inspector() {
         </Section>
       )}
       {single?.type === "image" && <ImageSection el={single} update={update} />}
+      {single?.type === "video" && <VideoSection el={single} update={update} />}
       {single?.type === "svg" && <SvgSection el={single} update={update} />}
 
       <Section title={t("layout")}>
@@ -421,7 +423,7 @@ function ElementWave2Section({ el, update }: Readonly<{ el: DesignElement; updat
             <ClipboardPaste /> {t("pasteStyle")}
           </Button>
         </div>
-        {(el.type === "shape" || el.type === "image") && (
+        {(el.type === "shape" || el.type === "image" || el.type === "video") && (
           <Button
             variant="outline"
             size="sm"
@@ -626,6 +628,70 @@ function ShapeSection({ el, update, colorProps }: Readonly<{ el: ShapeElement; u
           {t("reshape")}
         </Button>
       )}
+    </Section>
+  );
+}
+
+/** Réglages du clip vidéo : rognage, volume, silence, boucle, cadrage, coins. */
+function VideoSection({ el, update }: Readonly<{ el: VideoElement; update: Updater }>) {
+  const t = useTranslations("studio.inspector");
+  const tv = useTranslations("studio.video");
+  const video = (fn: (el: VideoElement) => VideoElement, key?: string) => update((e) => (e.type === "video" ? fn(e) : e), key);
+  return (
+    <Section title={tv("section")}>
+      <Row label={t("fit")}>
+        <ToggleButtons
+          label={t("fit")}
+          value={el.fit}
+          onChange={(fit) => video((e) => ({ ...e, fit }))}
+          options={[
+            { value: "cover", label: t("fits.cover"), icon: <span className="text-[10px] font-medium">{t("fits.cover")}</span> },
+            { value: "contain", label: t("fits.contain"), icon: <span className="text-[10px] font-medium">{t("fits.contain")}</span> },
+          ]}
+        />
+      </Row>
+      <SliderField
+        label={tv("start")}
+        value={el.startSec ?? 0}
+        min={0}
+        max={Math.max(0, el.durationSec - 0.1)}
+        step={0.1}
+        format={(value) => formatDuration(value)}
+        onChange={(value) => video((e) => ({ ...e, startSec: value || undefined, endSec: e.endSec && e.endSec <= value ? undefined : e.endSec }), "video-start")}
+      />
+      <SliderField
+        label={tv("end")}
+        value={el.endSec ?? el.durationSec}
+        min={Math.min(el.durationSec, (el.startSec ?? 0) + 0.1)}
+        max={el.durationSec}
+        step={0.1}
+        format={(value) => formatDuration(value)}
+        onChange={(value) => video((e) => ({ ...e, endSec: value >= el.durationSec ? undefined : value }), "video-end")}
+      />
+      <SliderField
+        label={tv("volume")}
+        value={Math.round(el.volume * 100)}
+        min={0}
+        max={100}
+        format={(value) => `${value} %`}
+        onChange={(value) => video((e) => ({ ...e, volume: value / 100 }), "video-volume")}
+      />
+      <SliderField
+        label={t("radius")}
+        value={Math.round(el.radius ?? 0)}
+        min={0}
+        max={Math.round(Math.min(el.width, el.height) / 2)}
+        onChange={(value) => video((e) => ({ ...e, radius: value }), "video-radius")}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant={el.muted ? "default" : "outline"} size="sm" aria-pressed={!!el.muted} onClick={() => video((e) => ({ ...e, muted: !e.muted }))}>
+          {tv("mute")}
+        </Button>
+        <Button variant={el.loop ? "default" : "outline"} size="sm" aria-pressed={!!el.loop} onClick={() => video((e) => ({ ...e, loop: !e.loop }))}>
+          {tv("loop")}
+        </Button>
+      </div>
+      <p className="text-xs leading-relaxed text-muted-foreground">{tv("inspectorHelp")}</p>
     </Section>
   );
 }
