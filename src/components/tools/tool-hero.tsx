@@ -11,6 +11,7 @@ export function ToolHero({
   examples,
   signatureName,
   signatureRole,
+  startLabel,
 }: {
   variant: "names" | "signature";
   title: string;
@@ -19,6 +20,7 @@ export function ToolHero({
   examples?: string[];
   signatureName?: string;
   signatureRole?: string;
+  startLabel?: string;
 }) {
   return (
     <header className="relative mb-10 overflow-hidden rounded-[2rem] bg-emerald-950 px-6 py-12 text-white shadow-2xl sm:px-10 lg:px-14 lg:py-16">
@@ -29,12 +31,20 @@ export function ToolHero({
           <p className="marka-rise inline-flex rounded-full bg-amber-400 px-4 py-1.5 text-sm font-black tracking-wide text-emerald-950 uppercase">
             {demoLabel}
           </p>
-          <h1 className="marka-rise mt-5 text-5xl leading-[1.02] font-black tracking-tight text-balance [animation-delay:80ms] sm:text-6xl lg:text-7xl">
+          <h1 className="marka-rise mt-5 text-4xl leading-[1.08] font-black tracking-tight text-balance [animation-delay:80ms] sm:text-5xl lg:text-6xl">
             {title}
           </h1>
           <p className="marka-rise mt-5 max-w-xl text-lg leading-relaxed font-medium text-emerald-50/90 [animation-delay:160ms] sm:text-xl">
             {subtitle}
           </p>
+          {startLabel ? (
+            <a
+              href="#outil"
+              className="marka-rise mt-8 inline-flex h-14 items-center rounded-full bg-white px-9 text-lg font-black text-emerald-950 shadow-xl transition hover:bg-amber-300 [animation-delay:240ms]"
+            >
+              {startLabel}
+            </a>
+          ) : null}
         </div>
         {variant === "names" ? (
           <ul aria-hidden className="relative grid grid-cols-2 gap-3 sm:gap-4">
