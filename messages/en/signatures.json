@@ -138,5 +138,16 @@
     "png": "HD transparent PNG",
     "requiresSave": "Save first to export."
   },
-  "saved": "Saved"
+  "saved": "Saved",
+  "heroBadge": "Your brand signature",
+  "heroTitle": "Four signatures, one official face",
+  "count": "{count, plural, =0 {No signature saved yet} one {# signature saved} other {# signatures saved}}",
+  "stateReady": "Ready",
+  "stateTodo": "To create",
+  "tabBody": {
+    "slogan": "The line people remember, chosen in one tap.",
+    "email": "Ready to paste into Gmail, Outlook and Apple Mail.",
+    "handwritten": "Your initials, drawn by finger or in a handwriting font.",
+    "stamp": "The official stamp, ready for the ink pad."
+  }
 }

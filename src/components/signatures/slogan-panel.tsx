@@ -61,8 +61,8 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
   return (
     <div className="grid gap-6">
       {canEdit && (
-        <Card>
-          <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <Card className="rounded-[2rem] shadow-sm">
+          <CardContent className="grid gap-5 p-6 sm:grid-cols-2 sm:p-7 lg:grid-cols-5 lg:items-end">
             <Field label={t("kind")} htmlFor="slogan-kind">
               <NativeSelect id="slogan-kind" value={kind} onChange={(e) => setKind(e.target.value as SloganKind)}>
                 {kinds.map((k) => (
@@ -92,7 +92,7 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
             </Field>
             <div className="flex items-center justify-end gap-3">
               <CreditCost cost={CREDIT_COSTS.SLOGANS_BATCH} />
-              <Button size="lg" onClick={() => generate.mutate()} disabled={generate.isPending || job.running}>
+              <Button onClick={() => generate.mutate()} disabled={generate.isPending || job.running} className="h-14 rounded-full px-8 text-base font-black">
                 <Sparkles />
                 {t("generate")}
               </Button>
@@ -100,18 +100,18 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
             <div className="sm:col-span-2 lg:col-span-5">
               <JobProgress event={job.event} running={job.running} />
             <AiProviderBadge provider={job.event?.provider} />
-              <p className="text-xs text-muted-foreground">{t("similarWarning")}</p>
+              <p className="text-base text-muted-foreground">{t("similarWarning")}</p>
             </div>
           </CardContent>
         </Card>
       )}
 
       {visible.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">{t("empty")}</p>
+        <p className="rounded-[2rem] border border-dashed bg-card px-6 py-14 text-center text-lg font-bold text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="grid gap-2 md:grid-cols-2">
+        <ul className="grid gap-4 md:grid-cols-2">
           {visible.map((slogan) => (
-            <li key={slogan.id} className={cn("flex items-center gap-2 rounded-xl border bg-card p-3", slogan.isChosen && "border-primary ring-2 ring-primary/20")}>
+            <li key={slogan.id} className={cn("marka-living-shadow flex items-center gap-3 rounded-[1.75rem] border-2 bg-card p-5", slogan.isChosen && "border-primary bg-primary/5")}>
               {editing?.id === slogan.id ? (
                 <form
                   className="flex flex-1 gap-2"
@@ -127,16 +127,16 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
                   </Button>
                 </form>
               ) : (
-                <button type="button" className="flex-1 text-left text-sm" onClick={() => canEdit && setEditing({ id: slogan.id, text: slogan.text })} title={canEdit ? t("edit") : undefined}>
+                <button type="button" className="min-h-12 flex-1 text-left text-lg font-bold" onClick={() => canEdit && setEditing({ id: slogan.id, text: slogan.text })} title={canEdit ? t("edit") : undefined}>
                   {slogan.text}
                 </button>
               )}
               {canEdit && (
                 <>
-                  <Button variant="ghost" size="icon-sm" onClick={() => update.mutate({ id: slogan.id, patch: { isFavorite: !slogan.isFavorite } })} aria-pressed={slogan.isFavorite} aria-label="Favori">
+                  <Button variant="ghost" className="size-12 shrink-0 rounded-full" onClick={() => update.mutate({ id: slogan.id, patch: { isFavorite: !slogan.isFavorite } })} aria-pressed={slogan.isFavorite} aria-label="Favori">
                     <Heart className={cn(slogan.isFavorite && "fill-red-500 text-red-500")} />
                   </Button>
-                  <Button variant={slogan.isChosen ? "secondary" : "outline"} size="sm" onClick={() => update.mutate({ id: slogan.id, patch: { isChosen: true } })} disabled={slogan.isChosen}>
+                  <Button variant={slogan.isChosen ? "secondary" : "outline"} className="h-12 shrink-0 rounded-full px-5 text-base font-black" onClick={() => update.mutate({ id: slogan.id, patch: { isChosen: true } })} disabled={slogan.isChosen}>
                     {slogan.isChosen && <Check />}
                     {slogan.isChosen ? t("chosen") : t("choose")}
                   </Button>
@@ -147,22 +147,22 @@ export function SloganPanel({ pid, canEdit, isAssociation, logoSpec }: { pid: st
         </ul>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">{t("withLogo")}</CardTitle>
-          <CardDescription>{t("withLogoBody")}</CardDescription>
+      <Card className="rounded-[2rem] shadow-sm">
+        <CardHeader className="p-6 pb-0 sm:p-7 sm:pb-0">
+          <CardTitle className="text-2xl font-black tracking-tight">{t("withLogo")}</CardTitle>
+          <CardDescription className="text-base">{t("withLogoBody")}</CardDescription>
         </CardHeader>
         <CardContent>
           {combined ? (
-            <div className="grid gap-3">
-              <SvgView svg={renderLogoSvg(combined).svg} className="bg-checker aspect-[3/1] rounded-lg p-4" label={combined.text} />
-              <Button variant="outline" className="justify-self-start" onClick={() => downloadSvg(renderLogoSvg(combined).svg, `${slugify(combined.text)}-signature.svg`)}>
+            <div className="grid gap-5">
+              <SvgView svg={renderLogoSvg(combined).svg} className="bg-checker aspect-[3/1] rounded-[1.5rem] p-6" label={combined.text} />
+              <Button variant="outline" className="h-14 justify-self-start rounded-full px-7 text-base font-black" onClick={() => downloadSvg(renderLogoSvg(combined).svg, `${slugify(combined.text)}-signature.svg`)}>
                 <Download />
                 {t("downloadSvg")}
               </Button>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">{t("noLogo")}</p>
+            <p className="text-base font-semibold text-muted-foreground">{t("noLogo")}</p>
           )}
         </CardContent>
       </Card>

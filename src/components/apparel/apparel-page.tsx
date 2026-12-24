@@ -100,7 +100,7 @@ function NewApparelDialog({
             <legend className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">
               {t("list.support")}
             </legend>
-            {templates.map((tpl) => (
+            {templates.map((tpl, i) => (
               <button
                 key={tpl.id}
                 type="button"
@@ -109,8 +109,9 @@ function NewApparelDialog({
                   setTemplateId(tpl.id);
                   setTechnique(DEFAULT_TECHNIQUE[tpl.category] ?? "DTF");
                 }}
+                style={{ animationDelay: `${i * 60}ms` }}
                 className={cn(
-                  "grid gap-1 rounded-xl border p-2 text-center text-xs font-medium transition",
+                  "group marka-pop grid gap-1 rounded-xl border p-2 text-center text-xs font-medium transition hover:-translate-y-0.5",
                   tpl.id === templateId ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted",
                 )}
               >
@@ -119,7 +120,7 @@ function NewApparelDialog({
                   view={tpl.zones.some((z) => z.view === "FRONT") ? "FRONT" : (tpl.zones[0]?.view ?? "FRONT")}
                   color={color}
                   zones={tpl.zones}
-                  className="bg-muted/60 mx-auto aspect-square w-full max-w-24 rounded-lg p-1"
+                  className="marka-garment bg-muted/60 mx-auto aspect-square w-full max-w-24 rounded-lg p-1"
                 />
                 {tpl.name}
               </button>
@@ -140,7 +141,7 @@ function NewApparelDialog({
                   title={c}
                   onClick={() => setColor(c)}
                   className={cn(
-                    "size-7 rounded-full border shadow-xs transition hover:scale-110",
+                    "size-8 rounded-full border shadow-xs transition hover:scale-125 active:scale-95",
                     color === c && "ring-primary ring-offset-background ring-2 ring-offset-2",
                   )}
                   style={{ background: c }}
@@ -191,10 +192,12 @@ function DesignCard({
   design,
   template,
   canEdit,
+  index = 0,
 }: Readonly<{
   design: ApparelDesignSummary;
   template?: ApparelTemplate;
   canEdit: boolean;
+  index?: number;
 }>) {
   const t = useTranslations("apparel");
   const format = useFormatter();
@@ -222,7 +225,7 @@ function DesignCard({
   const view = views.includes("FRONT") ? "FRONT" : (views[0] ?? "FRONT");
 
   return (
-    <div className="group bg-card relative overflow-hidden rounded-xl border shadow-xs transition hover:-translate-y-0.5 hover:shadow-md">
+    <div className="group marka-rise marka-living-shadow bg-card relative overflow-hidden rounded-2xl border shadow-xs" style={{ animationDelay: `${Math.min(index, 11) * 60}ms` }}>
       <Link href={`/textile/${design.id}`} className="block">
         <div className="bg-muted/50 flex aspect-[4/3.4] items-center justify-center p-3">
           {template ? (
@@ -232,16 +235,16 @@ function DesignCard({
               color={design.garmentColor}
               zones={template.zones}
               elements={full.data?.elements}
-              className="size-full"
+              className="marka-garment size-full"
               label={design.name}
             />
           ) : (
             <Shirt className="text-muted-foreground size-8" aria-hidden="true" />
           )}
         </div>
-        <div className="grid gap-1 border-t px-3 py-2.5">
+        <div className="grid gap-1 border-t px-4 py-3">
           <span className="flex items-center gap-2">
-            <span className="truncate text-sm font-medium">{design.name}</span>
+            <span className="truncate text-base font-bold">{design.name}</span>
             <Badge variant={STATUS_VARIANT[design.status]} className="ml-auto shrink-0">
               {t(`status.${design.status}`)}
             </Badge>
@@ -310,10 +313,10 @@ function EmptyDesigns({ canEdit, disabled, onNew }: Readonly<{ canEdit: boolean;
     { icon: BadgeCheck, key: "proof" },
   ] as const;
   return (
-    <div className="grid gap-6 rounded-2xl border border-dashed p-8 md:grid-cols-[1fr_1.2fr] md:items-center">
+    <div className="marka-rise grid gap-6 rounded-3xl border border-dashed p-8 md:grid-cols-[1fr_1.2fr] md:items-center">
       <div>
         <Shirt className="text-primary mb-3 size-8" aria-hidden="true" />
-        <p className="text-lg font-semibold">{t("emptyTitle")}</p>
+        <p className="text-2xl font-extrabold tracking-tight">{t("emptyTitle")}</p>
         <p className="text-muted-foreground mt-1 text-sm">{t("emptyBody")}</p>
         {canEdit && (
           <Button className="mt-4" onClick={onNew} disabled={disabled}>
@@ -323,8 +326,8 @@ function EmptyDesigns({ canEdit, disabled, onNew }: Readonly<{ canEdit: boolean;
         )}
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {features.map(({ icon: Icon, key }) => (
-          <li key={key} className="bg-muted/60 rounded-xl p-3">
+        {features.map(({ icon: Icon, key }, i) => (
+          <li key={key} className="marka-pop bg-muted/60 rounded-2xl p-4 transition hover:-translate-y-0.5" style={{ animationDelay: `${150 + i * 70}ms` }}>
             <Icon className="text-primary mb-1.5 size-4" aria-hidden="true" />
             <p className="text-sm font-medium">{t(`features.${key}.title`)}</p>
             <p className="text-muted-foreground text-xs">{t(`features.${key}.body`)}</p>
@@ -365,23 +368,24 @@ export function ApparelPage() {
 
       {canEdit && templates.data && (
         <section className="mb-8 grid gap-3" aria-label={t("quick")}>
-          <h2 className="text-sm font-semibold">{t("quick")}</h2>
+          <h2 className="text-lg font-extrabold tracking-tight">{t("quick")}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            {templates.data.map((tpl) => (
+            {templates.data.map((tpl, i) => (
               <button
                 key={tpl.id}
                 type="button"
                 onClick={() => setDialog({ template: tpl.id })}
-                className="bg-card hover:border-primary grid gap-1 rounded-xl border p-3 text-center transition hover:-translate-y-0.5 hover:shadow-sm"
+                style={{ animationDelay: `${i * 60}ms` }}
+                className="group marka-rise marka-living-shadow bg-card hover:border-primary grid gap-1 rounded-2xl border p-3 text-center"
               >
                 <GarmentPreview
                   category={tpl.category}
                   view={tpl.zones.some((z) => z.view === "FRONT") ? "FRONT" : (tpl.zones[0]?.view ?? "FRONT")}
                   color="#ffffff"
                   zones={tpl.zones}
-                  className="bg-muted/60 mx-auto aspect-square w-full max-w-28 rounded-lg p-1"
+                  className="marka-garment bg-muted/60 mx-auto aspect-square w-full max-w-32 rounded-lg p-1"
                 />
-                <span className="text-xs font-medium">{tpl.name}</span>
+                <span className="text-sm font-bold">{tpl.name}</span>
                 <span className="text-muted-foreground text-[10px]">
                   {t("zonesCount", { count: tpl.zones.length })}
                 </span>
@@ -392,7 +396,7 @@ export function ApparelPage() {
       )}
 
       <section className="grid gap-3" aria-label={t("mine")}>
-        <h2 className="text-sm font-semibold">{t("mine")}</h2>
+        <h2 className="text-lg font-extrabold tracking-tight">{t("mine")}</h2>
         {designs.isLoading && (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
@@ -405,12 +409,13 @@ export function ApparelPage() {
         )}
         {designs.data && designs.data.length > 0 && (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {designs.data.map((design) => (
+            {designs.data.map((design, i) => (
               <DesignCard
                 key={design.id}
                 design={design}
                 template={byId.get(design.templateId)}
                 canEdit={canEdit}
+                index={i}
               />
             ))}
           </div>

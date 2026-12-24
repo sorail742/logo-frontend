@@ -130,13 +130,13 @@ export function SitePreview({
   const html = useSiteHtml(website, content, brand);
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-muted/40">
-      <div className="flex items-center justify-between gap-2 border-b bg-background px-3 py-2">
+    <div className="marka-living-shadow overflow-hidden rounded-[2rem] border bg-white">
+      <div className="flex items-center justify-between gap-3 border-b bg-white px-5 py-3">
         <div className="flex min-w-0 items-center gap-1.5" aria-hidden="true">
-          <span className="size-2.5 rounded-full bg-red-400" />
-          <span className="size-2.5 rounded-full bg-amber-400" />
-          <span className="size-2.5 rounded-full bg-emerald-400" />
-          <span className="ml-2 truncate text-xs text-muted-foreground">{website.url.replace(/^https?:\/\//, "")}</span>
+          <span className="size-3 rounded-full bg-primary" />
+          <span className="size-3 rounded-full bg-amber-400" />
+          <span className="size-3 rounded-full bg-muted-foreground/40" />
+          <span className="ml-2 truncate text-sm font-black">{website.url.replace(/^https?:\/\//, "")}</span>
         </div>
         <fieldset className="flex gap-1">
           <legend className="sr-only">{t("label")}</legend>
@@ -149,7 +149,7 @@ export function SitePreview({
             <Button
               key={id}
               type="button"
-              size="icon-sm"
+              className="size-11 rounded-full"
               variant={device === id ? "secondary" : "ghost"}
               aria-pressed={device === id}
               aria-label={t(id)}
@@ -168,7 +168,7 @@ export function SitePreview({
           </div>
         )}
         {!brand && loading && <Skeleton className="h-[720px] w-full" aria-label={t("loading")} />}
-        {!brand && !loading && <p className="p-8 text-center text-sm text-muted-foreground">{t("noLogo")}</p>}
+        {!brand && !loading && <p className="p-10 text-center text-base font-bold text-muted-foreground">{t("noLogo")}</p>}
       </div>
     </div>
   );

@@ -26,8 +26,20 @@ const normalizeSiteSlug = (value: string) =>
 
 export function SiteStatus({ website }: { website: Website }) {
   const t = useTranslations("site.status");
-  if (!website.published) return <Badge variant="outline">{t("draft")}</Badge>;
-  return website.dirty ? <Badge variant="secondary">{t("dirty")}</Badge> : <Badge>{t("live")}</Badge>;
+  const pill = "h-auto rounded-full px-4 py-2 text-sm font-black";
+  if (!website.published)
+    return (
+      <Badge variant="outline" className={`${pill} bg-amber-400/20 text-amber-700 dark:text-amber-300`}>
+        {t("draft")}
+      </Badge>
+    );
+  return website.dirty ? (
+    <Badge variant="secondary" className={pill}>
+      {t("dirty")}
+    </Badge>
+  ) : (
+    <Badge className={pill}>{t("live")}</Badge>
+  );
 }
 
 /** Onglet « Publication » : adresse, mise en ligne, partage, QR code, export, suppression. */

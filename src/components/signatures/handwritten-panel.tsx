@@ -21,7 +21,7 @@ import { Attestation } from "./attestation";
 export function InkPicker({ value, onChange }: Readonly<{ value: InkColor; onChange: (ink: InkColor) => void }>) {
   const t = useTranslations("signatures.inks");
   return (
-    <fieldset className="flex gap-2">
+    <fieldset className="flex flex-wrap gap-2">
       <legend className="sr-only">{t("label")}</legend>
       {(Object.keys(INK_COLORS) as InkColor[]).map((ink) => (
         <button
@@ -29,9 +29,9 @@ export function InkPicker({ value, onChange }: Readonly<{ value: InkColor; onCha
           type="button"
           aria-pressed={value === ink}
           onClick={() => onChange(ink)}
-          className={cn("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs", value === ink && "border-primary ring-2 ring-primary/30")}
+          className={cn("flex h-12 items-center gap-2 rounded-full border-2 px-4 text-base font-bold transition duration-200 motion-reduce:transition-none", value === ink && "border-primary bg-primary/5 text-primary")}
         >
-          <span className="size-3.5 rounded-full" style={{ background: INK_COLORS[ink] }} aria-hidden="true" />
+          <span className="size-5 rounded-full" style={{ background: INK_COLORS[ink] }} aria-hidden="true" />
           {t(ink)}
         </button>
       ))}
@@ -80,8 +80,8 @@ export function HandwrittenPanel({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <Card>
-        <CardContent className="grid gap-4">
+      <Card className="rounded-[2rem] shadow-sm">
+        <CardContent className="grid gap-5 p-6 sm:p-7">
           <div className="flex gap-2" role="tablist">
             {(["font", "draw"] as const).map((value) => (
               <button
@@ -90,7 +90,7 @@ export function HandwrittenPanel({
                 role="tab"
                 aria-selected={mode === value}
                 onClick={() => setMode(value)}
-                className={cn("rounded-lg px-3 py-1.5 text-sm", mode === value ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-muted")}
+                className={cn("min-h-12 rounded-full px-5 text-base font-bold transition duration-200 motion-reduce:transition-none", mode === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted")}
               >
                 {t(`handwritten.modes.${value}`)}
               </button>
@@ -101,28 +101,28 @@ export function HandwrittenPanel({
               <Field label={t("handwritten.text")} htmlFor="hw-text">
                 <Input id="hw-text" value={text} maxLength={30} onChange={(e) => setText(e.target.value)} />
               </Field>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {SCRIPT_FONTS.map((font) => (
                   <button
                     key={font.id}
                     type="button"
                     aria-pressed={fontId === font.id}
                     onClick={() => setFontId(font.id)}
-                    className={cn("rounded-lg border p-1", fontId === font.id ? "border-primary ring-2 ring-primary/30" : "hover:bg-muted")}
+                    className={cn("rounded-[1.25rem] border-2 p-2 transition duration-200 motion-reduce:transition-none", fontId === font.id ? "border-primary bg-primary/5" : "hover:bg-muted")}
                     title={font.name}
                   >
-                    <SvgView svg={renderHandwrittenSvg({ text: text || "Paraphe", fontId: font.id, ink })} className="h-16" />
+                    <SvgView svg={renderHandwrittenSvg({ text: text || "Paraphe", fontId: font.id, ink })} className="h-20" />
                   </button>
                 ))}
               </div>
             </>
           ) : (
             <div className="grid gap-2">
-              <p className="text-xs text-muted-foreground">{t("handwritten.drawHint")}</p>
+              <p className="text-base text-muted-foreground">{t("handwritten.drawHint")}</p>
               <svg
                 ref={surface}
                 viewBox="0 0 600 240"
-                className="bg-checker aspect-[5/2] w-full touch-none rounded-lg border"
+                className="bg-checker aspect-[5/2] w-full touch-none rounded-[1.5rem] border-2"
                 onPointerDown={(event) => {
                   drawing.current = true;
                   event.currentTarget.setPointerCapture(event.pointerId);
@@ -138,7 +138,7 @@ export function HandwrittenPanel({
               >
                 <path d={path} fill="none" stroke={INK_COLORS[ink]} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setStrokes([])}>
+              <Button variant="outline" className="h-12 justify-self-start rounded-full px-5 text-base font-black" onClick={() => setStrokes([])}>
                 <Eraser />
                 {t("handwritten.clear")}
               </Button>
@@ -150,21 +150,22 @@ export function HandwrittenPanel({
         </CardContent>
       </Card>
       <div className="grid content-start gap-4">
-        <SvgView svg={svg} className="bg-checker aspect-[5/2] rounded-xl border" label={text} />
+        <SvgView svg={svg} className="marka-living-shadow bg-checker aspect-[5/2] rounded-[2rem] border-2 p-4" label={text} />
         <Attestation checked={attested} onChange={setAttested} />
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => void save()} disabled={saving || (mode === "draw" ? !path : !text.trim())}>
+            <Button className="h-14 rounded-full px-8 text-base font-black" onClick={() => void save()} disabled={saving || (mode === "draw" ? !path : !text.trim())}>
               <Save />
               {t("handwritten.save")}
             </Button>
             <CreditCost cost={CREDIT_COSTS.HANDWRITTEN_OR_STAMP} />
-            <Button variant="outline" disabled={!savedOnce} onClick={() => void downloadSvg(svg, "paraphe.svg")} title={savedOnce ? undefined : t("export.requiresSave")}>
+            <Button variant="outline" className="h-14 rounded-full px-6 text-base font-black" disabled={!savedOnce} onClick={() => void downloadSvg(svg, "paraphe.svg")} title={savedOnce ? undefined : t("export.requiresSave")}>
               <Download />
               {t("export.svg")}
             </Button>
             <Button
               variant="outline"
+              className="h-14 rounded-full px-6 text-base font-black"
               disabled={!savedOnce}
               onClick={() => void svgToPngBlob(svg, { size: 2400 }).then((blob) => downloadBlob(blob, "paraphe.png"))}
               title={savedOnce ? undefined : t("export.requiresSave")}

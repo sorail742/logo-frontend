@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { Check, Mail, PenLine, Quote, Stamp } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PageHeader } from "@/components/common/page-header";
 import { EmailSignatureBuilder } from "@/components/signatures/email-signature-builder";
 import { HandwrittenPanel } from "@/components/signatures/handwritten-panel";
 import { SloganPanel } from "@/components/signatures/slogan-panel";
@@ -23,8 +23,10 @@ import { renderLogoSvg } from "@/lib/render/logo";
 import type { EmailSignatureData, HandwrittenData, Signature, SignatureKind, StampData } from "@/lib/types";
 import type { EmailTemplateId } from "@/lib/render/email-signature";
 import { ComingSoon } from "@/components/common/coming-soon";
+import { cn } from "@/lib/utils";
 
 const TABS = ["slogan", "email", "handwritten", "stamp"] as const;
+const TAB_ICONS = { slogan: Quote, email: Mail, handwritten: PenLine, stamp: Stamp } as const;
 type Tab = (typeof TABS)[number];
 
 function SignaturesContent() {
@@ -85,19 +87,59 @@ function SignaturesContent() {
 
   const emailSignature = signatures?.find((s) => s.kind === "EMAIL");
   const stamp = signatures?.find((s) => s.kind === "STAMP") ?? null;
+  const ready: Record<Tab, boolean> = {
+    slogan: Boolean(slogan),
+    email: Boolean(emailSignature),
+    handwritten: Boolean(signatures?.some((s) => s.kind === "HANDWRITTEN")),
+    stamp: Boolean(stamp),
+  };
   const canEdit = can("content.edit");
   const planCode = credits.data?.planCode;
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <header className="marka-rise mb-8">
+        <p className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-2 text-sm font-black text-primary">
+          <PenLine className="size-4" aria-hidden="true" />
+          {t("heroBadge")}
+        </p>
+        <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">{t("heroTitle")}</h1>
+        <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{t("description")}</p>
+        <p className="mt-3 text-base font-black text-primary">{t("count", { count: signatures?.length ?? 0 })}</p>
+      </header>
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-        <TabsList className="mb-6 w-full justify-start overflow-x-auto sm:w-auto">
-          {TABS.map((key) => (
-            <TabsTrigger key={key} value={key}>
-              {t(`tabs.${key}`)}
-            </TabsTrigger>
-          ))}
+        <TabsList className="mb-8 grid h-auto w-full grid-cols-2 gap-4 bg-transparent p-0 xl:grid-cols-4">
+          {TABS.map((key) => {
+            const Icon = TAB_ICONS[key];
+            return (
+              <TabsTrigger
+                key={key}
+                value={key}
+                className={cn(
+                  "marka-living-shadow h-auto min-h-36 flex-col items-start justify-between gap-3 whitespace-normal rounded-[1.75rem] border-2 bg-card p-5 text-left transition duration-200 motion-reduce:transition-none data-[state=active]:border-primary data-[state=active]:bg-primary/5 data-[state=active]:shadow-none",
+                )}
+              >
+                <span className="flex w-full items-center justify-between gap-2">
+                  <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Icon className="size-6" aria-hidden="true" />
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-black",
+                      ready[key] ? "bg-primary text-primary-foreground" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
+                    )}
+                  >
+                    {ready[key] && <Check className="size-4" aria-hidden="true" />}
+                    {ready[key] ? t("stateReady") : t("stateTodo")}
+                  </span>
+                </span>
+                <span>
+                  <span className="block text-lg font-black">{t(`tabs.${key}`)}</span>
+                  <span className="mt-1 block text-base font-medium text-muted-foreground">{t(`tabBody.${key}`)}</span>
+                </span>
+              </TabsTrigger>
+            );
+          })}
         </TabsList>
 
         <TabsContent value="slogan">
@@ -106,7 +148,7 @@ function SignaturesContent() {
 
         <TabsContent value="email">
           {isLoading ? (
-            <Skeleton className="h-96" />
+            <Skeleton className="h-96 rounded-[2rem]" />
           ) : (
             <EmailSignatureBuilder
               key={emailSignature?.id ?? "new"}
@@ -147,7 +189,7 @@ function SignaturesContent() {
 
         <TabsContent value="stamp">
           {isLoading ? (
-            <Skeleton className="h-96" />
+            <Skeleton className="h-96 rounded-[2rem]" />
           ) : (
             <StampPanel
               key={stamp?.id ?? "new"}

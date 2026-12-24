@@ -138,9 +138,9 @@ export function EmailSignatureBuilder({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">{t("form")}</CardTitle>
+      <Card className="rounded-[2rem] shadow-sm">
+        <CardHeader className="p-6 pb-0 sm:p-7 sm:pb-0">
+          <CardTitle className="text-2xl font-black tracking-tight">{t("form")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -170,7 +170,7 @@ export function EmailSignatureBuilder({
                 </div>
               ))}
               {data.phones.length < 3 && (
-                <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => set("phones", [...data.phones, "+224 "])}>
+                <Button variant="ghost" className="h-12 justify-self-start rounded-full px-4 text-base font-bold" onClick={() => set("phones", [...data.phones, "+224 "])}>
                   <Plus />
                   {t("addPhone")}
                 </Button>
@@ -189,7 +189,7 @@ export function EmailSignatureBuilder({
             <Input id="sig-address" value={data.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" />
           </Field>
           <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">{t("socials")}</legend>
+            <legend className="mb-1 text-base font-black">{t("socials")}</legend>
             {data.socials.map((social, index) => (
               <Input
                 key={social.network}
@@ -219,47 +219,47 @@ export function EmailSignatureBuilder({
       </Card>
 
       <div className="grid content-start gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t("template")}</CardTitle>
+        <Card className="rounded-[2rem] shadow-sm">
+          <CardHeader className="p-6 pb-0 sm:p-7 sm:pb-0">
+            <CardTitle className="text-2xl font-black tracking-tight">{t("template")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-3">
               {EMAIL_TEMPLATES.map((tpl) => (
                 <button
                   key={tpl.id}
                   type="button"
                   aria-pressed={template === tpl.id}
                   onClick={() => setTemplate(tpl.id)}
-                  className={cn("rounded-lg border px-2 py-1.5 text-xs", template === tpl.id ? "border-primary bg-accent font-medium" : "hover:bg-muted")}
+                  className={cn("min-h-14 rounded-2xl border-2 px-3 py-2 text-base font-bold transition duration-200 motion-reduce:transition-none", template === tpl.id ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted")}
                 >
                   {tpl.name}
                 </button>
               ))}
             </div>
             <div>
-              <p className="mb-2 text-sm font-medium">{t("preview")}</p>
+              <p className="mb-3 text-base font-black">{t("preview")}</p>
               {/* HTML produit par renderEmailSignature : toutes les valeurs saisies sont échappées */}
-              <div className="overflow-x-auto rounded-lg border bg-white p-4 text-black" dangerouslySetInnerHTML={{ __html: html }} />
-              <p className="mt-2 text-xs text-muted-foreground">{t("imageNote")}</p>
+              <div className="overflow-x-auto rounded-[1.5rem] border-2 bg-white p-6 text-black" dangerouslySetInnerHTML={{ __html: html }} />
+              <p className="mt-3 text-base text-muted-foreground">{t("imageNote")}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={copy} disabled={!data.fullName}>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={copy} disabled={!data.fullName} className="h-14 rounded-full px-7 text-base font-black">
                 {copied ? <Check /> : <ClipboardCopy />}
                 {t("copy")}
               </Button>
-              <Button variant="outline" onClick={() => navigator.clipboard.writeText(html).then(() => toast.success(t("copied")))} disabled={!data.fullName}>
+              <Button variant="outline" className="h-14 rounded-full px-6 text-base font-black" onClick={() => navigator.clipboard.writeText(html).then(() => toast.success(t("copied")))} disabled={!data.fullName}>
                 <FileCode2 />
                 {t("copyHtml")}
               </Button>
               {onSave && (
-                <Button variant="outline" onClick={() => onSave(data, template)} disabled={!data.fullName || saving}>
+                <Button variant="outline" className="h-14 rounded-full px-6 text-base font-black" onClick={() => onSave(data, template)} disabled={!data.fullName || saving}>
                   <Save />
                   {t("save")}
                 </Button>
               )}
             </div>
-            <details className="text-sm">
+            <details className="text-base">
               <summary className="cursor-pointer font-medium">{t("plainText")}</summary>
               <pre className="mt-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">{text}</pre>
               <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(text)}>
@@ -269,12 +269,12 @@ export function EmailSignatureBuilder({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t("install")}</CardTitle>
+        <Card className="rounded-[2rem] shadow-sm">
+          <CardHeader className="p-6 pb-0 sm:p-7 sm:pb-0">
+            <CardTitle className="text-2xl font-black tracking-tight">{t("install")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <ul className="grid gap-2 text-sm">
+            <ul className="grid gap-3 text-base">
               {(["gmail", "outlook", "outlookWeb", "apple", "thunderbird"] as const).map((key) => (
                 <li key={key}>{t(`guides.${key}`)}</li>
               ))}
@@ -283,16 +283,16 @@ export function EmailSignatureBuilder({
         </Card>
 
         {batch !== "hidden" && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">{t("batch")}</CardTitle>
+          <Card className="rounded-[2rem] shadow-sm">
+            <CardHeader className="p-6 pb-0 sm:p-7 sm:pb-0">
+              <CardTitle className="text-2xl font-black tracking-tight">{t("batch")}</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3">
-              <p className="text-sm text-muted-foreground">{batch === "enabled" ? t("batchBody") : t("batchProOnly")}</p>
+              <p className="text-base text-muted-foreground">{batch === "enabled" ? t("batchBody") : t("batchProOnly")}</p>
               {batch === "enabled" && (
                 <>
                   <input ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => runBatch(e.target.files?.[0])} />
-                  <Button variant="outline" className="justify-self-start" onClick={() => fileInput.current?.click()}>
+                  <Button variant="outline" className="h-14 justify-self-start rounded-full px-7 text-base font-black" onClick={() => fileInput.current?.click()}>
                     <Upload />
                     {t("batchFile")}
                   </Button>

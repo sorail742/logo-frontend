@@ -1,6 +1,9 @@
 {
   "title": "Kit de marque",
   "description": "Tout ce que le projet a produit, en un seul livrable : page partageable, charte graphique PDF et archive ZIP.",
+  "heroBadge": "Votre livrable complet",
+  "heroTitle": "Tout votre visage de marque, prêt à partager",
+  "count": "{count, plural, one {# version assemblée} other {# versions assemblées}}",
   "create": "Assembler une nouvelle version du kit",
   "created": "Kit v{version} assemblé",
   "empty": "Aucun kit pour l'instant",

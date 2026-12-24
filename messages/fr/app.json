@@ -215,7 +215,13 @@
     "section2Body": "Pour qui, et ce qui compte pour vous.",
     "section3": "Le nom souhaité",
     "section3Body": "Le style que l'IA doit viser.",
-    "completion": "Brief rempli à {pct} %"
+    "completion": "Brief rempli à {pct} %",
+    "heroBadge": "Le point de départ de votre marque",
+    "heroTitle": "Racontez votre marque",
+    "previewTitle": "Votre marque prend forme",
+    "previewHint": "Chaque réponse nourrit les noms, logos et slogans générés ensuite.",
+    "previewEmpty": "Votre mission apparaîtra ici dès que vous la décrivez.",
+    "unsaved": "Modifications non enregistrées"
   },
   "nameStyles": {
     "DESCRIPTIVE": "Descriptif",

@@ -1,6 +1,9 @@
 {
   "title": "Brand kit",
   "description": "Everything the project produced, in one deliverable: a shareable page, a PDF brand guide and a ZIP archive.",
+  "heroBadge": "Your complete deliverable",
+  "heroTitle": "Your whole brand face, ready to share",
+  "count": "{count, plural, one {# assembled version} other {# assembled versions}}",
   "create": "Assemble a new kit version",
   "created": "Kit v{version} assembled",
   "empty": "No kit yet",
