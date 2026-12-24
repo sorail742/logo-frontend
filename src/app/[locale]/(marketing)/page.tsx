@@ -272,18 +272,67 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         </div>
       </section>
 
+
+      {/* ─── Produit en action ─── */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-emerald-950 via-primary to-teal-900 py-20 text-white">
+        <div className="marka-aurora absolute -top-24 left-[-6%] -z-10 size-[28rem] rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="marka-reveal">
+            <h2 className="font-heading text-4xl font-black tracking-tight text-balance sm:text-6xl">{t("home.demo.title")}</h2>
+            <p className="mt-5 max-w-xl text-xl leading-relaxed text-emerald-50/90">{t("home.demo.body")}</p>
+            <ol className="mt-9 flex flex-wrap gap-3">
+              {(t.raw("home.demo.steps") as string[]).map((step, i) => (
+                <li key={step} className="marka-demo-step flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-base font-black backdrop-blur" style={{ animationDelay: `${i * 1.6}s` }}>
+                  <span className="flex size-7 items-center justify-center rounded-full bg-[var(--brand-accent)] text-sm font-black text-emerald-950">{i + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 text-sm font-semibold text-emerald-100/70">{t("home.demo.caption")}</p>
+          </div>
+          <div className="marka-reveal relative mx-auto w-full max-w-xl" aria-hidden="true">
+            <div className="marka-living-shadow rounded-[2rem] border border-white/20 bg-white/10 p-4 shadow-2xl backdrop-blur">
+              <div className="flex items-center gap-2 rounded-full bg-white px-5 py-3.5 text-base font-bold text-slate-800">
+                <Sparkles className="size-5 shrink-0 text-primary" />
+                <span className="marka-type">{t("home.demo.prompt")}</span>
+              </div>
+              <div className="relative mt-4 overflow-hidden rounded-[1.6rem] bg-[#fff8ec] p-6 text-slate-900">
+                <div className="marka-demo-pop" style={{ animationDelay: "1.6s" }}>
+                  <SvgView svg={logos[0]!} className="h-16 w-64 max-w-full" />
+                </div>
+                <div className="marka-demo-pop mt-5 grid grid-cols-[1fr_auto] items-end gap-4" style={{ animationDelay: "3.2s" }}>
+                  <div>
+                    <p className="font-heading text-4xl font-black leading-none text-emerald-900">Nouveaux tissus</p>
+                    <p className="mt-2 text-base font-semibold text-slate-600">Madina, Conakry</p>
+                    <span className="mt-4 inline-flex rounded-full bg-emerald-600 px-4 py-2 text-sm font-black text-white">{t("home.demo.ready")}</span>
+                  </div>
+                  <span className="marka-demo-pop flex size-24 items-center justify-center rounded-2xl bg-emerald-950 text-white" style={{ animationDelay: "4.8s" }}>
+                    <QrCode className="size-14" />
+                  </span>
+                </div>
+                <div className="absolute -right-10 -top-10 size-40 rounded-full bg-amber-400/40 blur-2xl" />
+              </div>
+            </div>
+            <div className="marka-float absolute -bottom-5 -left-3 flex items-center gap-2 rounded-full bg-[var(--brand-accent)] px-5 py-3 text-base font-black text-emerald-950 shadow-2xl sm:-left-8">
+              <MessageCircle className="size-5" />
+              {t("home.demo.ready")}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ─── Constat ─── */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
             <Kicker>{t("problem.kicker")}</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("problem.title")}</h2>
+            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("problem.title")}</h2>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">
             {(["cost", "skills", "tools", "taken"] as const).map((key) => (
-              <li key={key} className="rounded-2xl border bg-card p-5 shadow-xs">
+              <li key={key} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
                 <span aria-hidden="true" className="block h-1 w-8 rounded-full bg-brand-accent" />
-                <p className="mt-3 text-sm leading-relaxed">{t(`problem.items.${key}`)}</p>
+                <p className="mt-4 text-lg leading-relaxed font-medium">{t(`problem.items.${key}`)}</p>
               </li>
             ))}
           </ul>
@@ -292,11 +341,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Modules ─── */}
       <section id="fonctionnalites" className="scroll-mt-16 bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-20">
-          <div className="mx-auto max-w-2xl text-center">
+        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+          <div className="mx-auto max-w-3xl text-center">
             <Kicker>{t("bento.kicker")}</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("bento.title")}</h2>
-            <p className="mt-4 text-pretty text-muted-foreground">{t("bento.subtitle")}</p>
+            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("bento.title")}</h2>
+            <p className="mt-5 text-xl text-pretty text-muted-foreground">{t("bento.subtitle")}</p>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-6">
             <article className="flex flex-col rounded-3xl border bg-card p-6 shadow-xs md:col-span-3">
@@ -369,13 +418,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Studio ─── */}
-      <section id="studio" className="relative isolate scroll-mt-16 overflow-hidden bg-slate-950 text-white">
+      <section id="studio" className="relative isolate scroll-mt-16 overflow-hidden bg-emerald-950 text-white">
         <div className="absolute top-0 left-1/2 -z-10 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" aria-hidden="true" />
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-20 lg:grid-cols-[1fr_320px] lg:items-center">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_320px] lg:items-center">
           <div>
             <Kicker className="text-emerald-300">{t("studio.kicker")}</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("studio.title")}</h2>
-            <p className="mt-4 max-w-2xl leading-relaxed text-pretty text-slate-300">{t("studio.body")}</p>
+            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("studio.title")}</h2>
+            <p className="mt-5 max-w-2xl text-xl leading-relaxed text-pretty text-emerald-50/85">{t("studio.body")}</p>
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
               {studioFeatures.map(({ key, icon: Icon, tone }) => (
                 <div key={key} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -387,7 +436,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 </div>
               ))}
             </div>
-            <ButtonLink href="/inscription" size="lg" className="mt-10 h-12 rounded-xl bg-white px-6 text-base text-slate-950 hover:bg-slate-100">
+            <ButtonLink href="/inscription" size="lg" className="marka-magnetic mt-10 h-14 rounded-full bg-[var(--brand-accent)] px-8 text-lg font-black text-emerald-950 hover:bg-amber-300">
               {t("studio.cta")}
               <ArrowRight />
             </ButtonLink>
@@ -416,11 +465,11 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Parcours ─── */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
+      <section className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
         <div className="grid gap-12 lg:grid-cols-[1fr_300px] lg:items-center">
           <div>
             <Kicker>{t("journey.kicker")}</Kicker>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("journey.title")}</h2>
+            <h2 className="font-heading mt-3 text-4xl font-black tracking-tight text-balance md:text-6xl">{t("journey.title")}</h2>
             <ol className="relative mt-10 grid gap-5"><span aria-hidden="true" className="marka-line-grow absolute top-2 bottom-2 left-[17px] w-0.5 rounded-full bg-gradient-to-b from-primary to-[var(--brand-accent)]" />
               {steps.map((step) => (
                 <li key={step} className="relative flex items-center gap-4">
@@ -458,14 +507,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Publics ─── */}
       <section className="bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-20">
+        <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
           <Kicker>{t("personas.kicker")}</Kicker>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">{t("personas.title")}</h2>
+          <h2 className="font-heading mt-3 text-4xl font-black tracking-tight md:text-6xl">{t("personas.title")}</h2>
           <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {personas.map(({ key, icon: Icon }) => (
-              <li key={key} className="rounded-2xl border bg-card p-5 shadow-xs">
+              <li key={key} className="marka-reveal marka-living-shadow rounded-[2rem] border bg-card p-7 shadow-md shadow-primary/10">
                 <Icon className="size-6 text-primary" aria-hidden="true" />
-                <p className="mt-4 text-sm leading-relaxed">{t(`personas.${key}`)}</p>
+                <p className="mt-4 text-base leading-relaxed font-medium">{t(`personas.${key}`)}</p>
               </li>
             ))}
           </ul>
@@ -473,16 +522,16 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       </section>
 
       {/* ─── Paiement ─── */}
-      <section className="mx-auto max-w-6xl px-4 py-20">
-        <div className="grid items-center gap-6 rounded-3xl border bg-gradient-to-br from-amber-50 to-orange-50 p-8 md:grid-cols-[auto_1fr_auto] dark:from-amber-950/40 dark:to-orange-950/30">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <div className="marka-living-shadow grid items-center gap-6 rounded-[2rem] border bg-gradient-to-br from-amber-50 to-orange-50 p-8 md:grid-cols-[auto_1fr_auto] dark:from-amber-950/40 dark:to-orange-950/30">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-[#ff7900] text-white shadow-lg shadow-orange-500/30">
             <Smartphone className="size-7" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-xl font-semibold">{t("payment.title")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t("payment.body")}</p>
+            <h2 className="font-heading text-3xl font-black">{t("payment.title")}</h2>
+            <p className="mt-2 text-lg text-muted-foreground">{t("payment.body")}</p>
           </div>
-          <ButtonLink href="/tarifs" variant="outline" size="lg" className="h-11 rounded-xl bg-background px-5">
+          <ButtonLink href="/tarifs" variant="outline" size="lg" className="h-14 rounded-full bg-background px-8 text-lg font-black">
             {t("payment.cta")}
           </ButtonLink>
         </div>
@@ -490,13 +539,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
 
       {/* ─── Appel final ─── */}
       <section className="px-4 pb-20">
-        <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-emerald-700 to-teal-900 px-8 py-14 text-primary-foreground shadow-xl md:px-14">
+        <div className="relative isolate mx-auto max-w-7xl overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary via-emerald-700 to-teal-900 px-8 py-14 text-primary-foreground shadow-xl md:px-14">
           <div className="absolute -right-20 -bottom-24 -z-10 size-80 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
           <div className="absolute top-0 left-0 -z-10 size-full bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.12)_1px,transparent_0)] [background-size:22px_22px]" aria-hidden="true" />
           <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
             <div className="max-w-xl">
-              <h2 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{t("cta.title")}</h2>
-              <p className="mt-3 text-pretty opacity-90">{t("cta.body")}</p>
+              <h2 className="font-heading text-4xl font-black tracking-tight text-balance md:text-6xl">{t("cta.title")}</h2>
+              <p className="mt-4 text-xl text-pretty opacity-90">{t("cta.body")}</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <ButtonLink href="/outils/generateur-de-noms" variant="secondary" size="lg" data-magnetic className="marka-magnetic h-14 rounded-full px-8 text-lg font-black">

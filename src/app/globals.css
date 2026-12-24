@@ -222,3 +222,12 @@
   .marka-format:hover::after { transform: translateX(-120%); }
   .marka-format:hover svg { transform: none; }
 }
+
+/* Produit en action : séquence vivante façon Rive, états qui se succèdent. */
+@keyframes marka-demo-pop { 0%, 12% { opacity: .25; transform: translateY(14px) scale(.97); } 22%, 88% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: .25; transform: translateY(14px) scale(.97); } }
+.marka-demo-pop { animation: marka-demo-pop 6.4s cubic-bezier(.22,1,.36,1) infinite both; }
+@keyframes marka-demo-step { 0%, 12% { transform: scale(1); } 20%, 30% { transform: scale(1.08); } 42%, 100% { transform: scale(1); } }
+.marka-demo-step { animation: marka-demo-step 6.4s cubic-bezier(.22,1,.36,1) infinite both; }
+@keyframes marka-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.marka-type { display: inline-block; animation: marka-type 1.6s steps(28, end) both; }
+@media (prefers-reduced-motion: reduce) { .marka-demo-pop, .marka-demo-step, .marka-type { animation: none; opacity: 1; transform: none; clip-path: none; } }
