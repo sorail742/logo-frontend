@@ -66,9 +66,9 @@ function AnimatedBalance({ value, locale }: { value: number | undefined; locale:
 }
 
 const FREE_KINDS = [
-  { kind: "NAMES", labelKey: "freeNames", Icon: Type, bar: "from-emerald-500 to-teal-600", chip: "bg-emerald-600" },
-  { kind: "LOGOS", labelKey: "freeLogos", Icon: Sparkles, bar: "from-amber-500 to-orange-600", chip: "bg-amber-500" },
-  { kind: "STUDIO_IMAGES", labelKey: "freeImages", Icon: ImageIcon, bar: "from-teal-500 to-emerald-700", chip: "bg-teal-600" },
+  { kind: "NAMES", labelKey: "freeNames", Icon: Type, bar: "bg-emerald-600", chip: "bg-emerald-700" },
+  { kind: "LOGOS", labelKey: "freeLogos", Icon: Sparkles, bar: "bg-emerald-600", chip: "bg-emerald-700" },
+  { kind: "STUDIO_IMAGES", labelKey: "freeImages", Icon: ImageIcon, bar: "bg-emerald-600", chip: "bg-emerald-700" },
 ] as const;
 
 export default function BillingPage() {
@@ -117,31 +117,29 @@ export default function BillingPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <header className="marka-living-shadow relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 text-white">
-        <div className="marka-aurora pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="marka-aurora pointer-events-none absolute -bottom-28 left-1/4 size-64 rounded-full bg-emerald-300/25 blur-3xl" aria-hidden="true" />
+      <header className="marka-living-shadow relative overflow-hidden rounded-[2rem] border bg-white">
         <div className="relative grid lg:grid-cols-[1.15fr_1fr]">
           <div className="px-6 py-8 sm:px-10 sm:py-10">
-            <p className="marka-billing-in inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-bold backdrop-blur" style={{ "--d": "0ms" } as React.CSSProperties}>
+            <p className="marka-billing-in inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-bold text-emerald-900" style={{ "--d": "0ms" } as React.CSSProperties}>
               <Coins className="size-4" aria-hidden="true" />
               {t("kicker")}
             </p>
             <h1 className="marka-billing-in mt-4 text-4xl font-black tracking-tight text-balance sm:text-5xl" style={{ "--d": "70ms" } as React.CSSProperties}>
               {t("heroTitle")}
             </h1>
-            <p className="marka-billing-in mt-3 max-w-xl text-lg leading-relaxed text-white/85" style={{ "--d": "140ms" } as React.CSSProperties}>
+            <p className="marka-billing-in mt-3 max-w-xl text-lg leading-relaxed text-slate-600" style={{ "--d": "140ms" } as React.CSSProperties}>
               {t("description")}
             </p>
             <div className="marka-billing-in mt-7 flex flex-wrap items-end gap-x-8 gap-y-5" style={{ "--d": "210ms" } as React.CSSProperties}>
               <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-amber-200">{t("balance")}</p>
+                <p className="text-sm font-bold uppercase tracking-wide text-emerald-700">{t("balance")}</p>
                 <p
                   className="mt-1 text-6xl font-black tracking-tight tabular-nums sm:text-7xl"
                   aria-label={credits.data ? `${new Intl.NumberFormat(locale).format(credits.data.balance)} ${t("creditsUnit")}` : t("balance")}
                 >
                   <AnimatedBalance value={credits.data?.balance} locale={locale} />
                 </p>
-                <p className="mt-1 text-base font-bold text-white/85">{t("creditsUnit")}</p>
+                <p className="mt-1 text-base font-bold text-slate-600">{t("creditsUnit")}</p>
               </div>
               <div className="pb-1">
                 <p className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-base font-black text-emerald-950">
@@ -149,7 +147,7 @@ export default function BillingPage() {
                   {t("currentPlan")} : {planName ?? "…"}
                 </p>
                 {credits.data?.renewsAt && (
-                  <p className="mt-2 text-sm font-semibold text-white/80">
+                  <p className="mt-2 text-sm font-semibold text-slate-600">
                     {t("renews", { date: format.dateTime(new Date(credits.data.renewsAt), { dateStyle: "long" }) })}
                   </p>
                 )}
@@ -167,7 +165,7 @@ export default function BillingPage() {
                 {subscribed && (
                   <Button
                     variant="ghost"
-                    className="h-14 rounded-full px-6 text-base font-bold text-white/85 hover:bg-white/10 hover:text-white"
+                    className="h-14 rounded-full px-6 text-base font-bold text-slate-600 hover:bg-white/10 hover:text-white"
                     onClick={() => window.confirm(t("cancelConfirm")) && cancel.mutate()}
                   >
                     {t("cancel")}
@@ -200,11 +198,11 @@ export default function BillingPage() {
       </header>
 
       {freeToday && (
-        <section className="marka-billing-in marka-living-shadow mt-6 rounded-[2rem] border border-emerald-900/10 bg-gradient-to-br from-emerald-50 via-white to-amber-50 px-6 py-7 dark:from-emerald-950/40 dark:via-card dark:to-amber-950/30 sm:px-8" style={{ "--d": "120ms" } as React.CSSProperties}>
+        <section className="marka-billing-in marka-living-shadow mt-6 rounded-[2rem] border border-emerald-900/10 bg-white px-6 py-7 sm:px-8" style={{ "--d": "120ms" } as React.CSSProperties}>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-3 text-2xl font-black tracking-tight sm:text-3xl">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-900/25" aria-hidden="true">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
                   <Gift className="size-6" />
                 </span>
                 {t("freeTitle")}
@@ -247,7 +245,7 @@ export default function BillingPage() {
                     aria-label={`${t(labelKey)} : ${t("freeRemaining", { remaining, quota: entry.quota })}`}
                   >
                     <div
-                      className={cn("marka-gauge h-full rounded-full bg-gradient-to-r", bar)}
+                      className={cn("marka-gauge h-full rounded-full", bar)}
                       style={{ width: `${Math.round(share * 100)}%`, "--d": `${index * 140}ms` } as React.CSSProperties}
                     />
                   </div>
@@ -260,8 +258,8 @@ export default function BillingPage() {
       )}
 
       {!isOwner ? (
-        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-gradient-to-br from-emerald-50 via-white to-amber-50 px-6 py-12 text-center dark:from-emerald-950/40 dark:via-card dark:to-amber-950/30 sm:px-10">
-          <span className="relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-emerald-700 to-teal-800 text-white shadow-xl shadow-emerald-900/25" aria-hidden="true">
+        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-white px-6 py-12 text-center sm:px-10">
+          <span className="relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
             <Lock className="size-10" />
           </span>
           <p className="relative mt-6 text-3xl font-black text-balance">{t("ownerOnly")}</p>
@@ -281,7 +279,7 @@ export default function BillingPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <section className="marka-living-shadow rounded-[2rem] border bg-card p-6 shadow-md shadow-emerald-900/5 sm:p-8">
               <h2 className="flex items-center gap-3 text-2xl font-black tracking-tight">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-600/30" aria-hidden="true">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
                   <TicketPercent className="size-6" />
                 </span>
                 {t("promo")}
@@ -308,7 +306,7 @@ export default function BillingPage() {
             </section>
             <section className="marka-living-shadow rounded-[2rem] border bg-card p-6 shadow-md shadow-emerald-900/5 sm:p-8">
               <h2 className="flex items-center gap-3 text-2xl font-black tracking-tight">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-800 text-white shadow-lg shadow-emerald-900/25" aria-hidden="true">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
                   <FileUp className="size-6" />
                 </span>
                 {t("association")}
@@ -333,7 +331,7 @@ export default function BillingPage() {
 
           <section>
             <h2 className="flex items-center gap-3 text-3xl font-black tracking-tight">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-900/25" aria-hidden="true">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
                 <History className="size-6" />
               </span>
               {t("ledger")}
@@ -390,7 +388,7 @@ export default function BillingPage() {
 
           <section>
             <h2 className="flex items-center gap-3 text-3xl font-black tracking-tight">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-600/30" aria-hidden="true">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 shadow-sm" aria-hidden="true">
                 <ReceiptText className="size-6" />
               </span>
               {t("invoices")}

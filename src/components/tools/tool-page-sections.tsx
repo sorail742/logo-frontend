@@ -6,7 +6,7 @@ type Faq = { q: string; a: string };
 const stepStyles = [
   "bg-emerald-600 text-white",
   "bg-amber-400 text-emerald-950",
-  "bg-emerald-950 text-white",
+  "bg-amber-500 text-emerald-950",
 ];
 
 /**
@@ -80,12 +80,10 @@ export function ToolPageSections({
         </div>
       </section>
 
-      <section className="relative mt-20 overflow-hidden rounded-[2.5rem] bg-emerald-950 px-6 py-14 text-center text-white sm:px-10 sm:py-16">
-        <div aria-hidden className="marka-aurora absolute -top-24 left-1/4 size-80 rounded-full bg-emerald-400/30 blur-3xl" />
-        <div aria-hidden className="marka-aurora absolute -right-16 -bottom-24 size-72 rounded-full bg-amber-400/25 blur-3xl [animation-delay:-6s]" />
+      <section className="relative mt-20 overflow-hidden rounded-[2.5rem] border bg-[#faf9f6] px-6 py-14 text-center sm:px-10 sm:py-16">
         <div className="relative mx-auto max-w-2xl">
           <h2 className="text-3xl font-black tracking-tight text-balance sm:text-4xl">{ctaTitle}</h2>
-          <p className="mt-4 text-lg leading-relaxed font-medium text-emerald-50/90">{ctaText}</p>
+          <p className="mt-4 text-lg leading-relaxed font-medium text-slate-600">{ctaText}</p>
           <ButtonLink
             href="/inscription"
             className="mt-8 inline-flex h-14 items-center rounded-full bg-white px-9 text-lg font-black text-emerald-950 shadow-xl hover:bg-amber-300"

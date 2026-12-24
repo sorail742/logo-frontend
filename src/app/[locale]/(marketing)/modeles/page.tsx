@@ -16,15 +16,14 @@ export default async function TemplatesPage({ params }: PageProps<"/[locale]/mod
   const t = await getTranslations("marketing.templates");
   return (
     <div className="overflow-x-clip">
-      <section className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#064e3b_0%,#0f6b5c_45%,#0d9488_72%,#fde68a_100%)]">
-        <div className="marka-aurora absolute -top-32 left-1/2 -z-10 size-[30rem] -translate-x-1/2 rounded-full bg-amber-300/25 blur-3xl" aria-hidden="true" />
+      <section className="relative isolate overflow-hidden bg-white">
         <div className="mx-auto max-w-4xl px-4 pt-16 pb-14 text-center sm:px-6 md:pt-20">
-          <p className="marka-rise inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">
+          <p className="marka-rise inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900">
             <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />{t("kicker")}
           </p>
-          <h1 className="font-heading marka-rise mx-auto mt-6 max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-white sm:text-5xl lg:text-[3.75rem]" style={{ animationDelay: "80ms" }}>{t("title")}</h1>
-          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/90" style={{ animationDelay: "160ms" }}>{t("subtitle")}</p>
-          <ButtonLink href="/inscription" className="marka-living-shadow marka-rise mt-8 h-14 rounded-full bg-white px-9 text-base font-black text-emerald-950 hover:bg-amber-100" style={{ animationDelay: "240ms" }}>
+          <h1 className="font-heading marka-rise mx-auto mt-6 max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-slate-900 sm:text-5xl lg:text-[3.75rem]" style={{ animationDelay: "80ms" }}>{t("title")}</h1>
+          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-600" style={{ animationDelay: "160ms" }}>{t("subtitle")}</p>
+          <ButtonLink href="/inscription" className="marka-living-shadow marka-rise mt-8 h-14 rounded-full bg-emerald-700 px-9 text-base font-black text-white hover:bg-emerald-800" style={{ animationDelay: "240ms" }}>
             {t("start")}<ArrowRight className="size-5" aria-hidden="true" />
           </ButtonLink>
         </div>

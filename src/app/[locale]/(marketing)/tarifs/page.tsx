@@ -29,10 +29,6 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
 
   return (
     <div className="relative isolate overflow-x-clip">
-      <div
-        className="absolute inset-x-0 top-0 -z-10 h-[42rem] bg-[radial-gradient(55%_60%_at_15%_0%,color-mix(in_oklch,var(--primary)_18%,transparent),transparent),radial-gradient(45%_55%_at_90%_10%,color-mix(in_oklch,var(--brand-accent)_22%,transparent),transparent)]"
-        aria-hidden="true"
-      />
       <div className="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6">
         <section className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="marka-rise">
@@ -67,10 +63,6 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
           </div>
 
           <figure className="marka-rise relative">
-            <div
-              className="absolute -inset-3 -z-10 rounded-[2.2rem] bg-gradient-to-br from-primary/25 via-transparent to-[var(--brand-accent)]/35 blur-xl"
-              aria-hidden="true"
-            />
             <div className="overflow-hidden rounded-[2rem] shadow-2xl shadow-primary/25 transition duration-300 hover:shadow-primary/40">
               <Image
                 src="/marketing/tarifs-commercante.svg"
@@ -88,7 +80,7 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
           </figure>
         </section>
 
-        <div className="marka-reveal marka-studio-shine mt-10 flex items-start gap-4 rounded-3xl border border-primary/20 bg-gradient-to-r from-primary/10 via-card to-[var(--brand-accent)]/15 p-5 shadow-md shadow-primary/10 sm:p-6">
+        <div className="marka-reveal marka-studio-shine mt-10 flex items-start gap-4 rounded-3xl border bg-white p-5 shadow-md shadow-primary/10 sm:p-6">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/30">
             <Sparkles className="marka-sparkle-pulse size-6" aria-hidden="true" />
           </span>
@@ -141,20 +133,11 @@ export default async function PricingPage({ params }: PageProps<"/[locale]/tarif
           </div>
         </section>
 
-        <section className="marka-reveal relative mt-12 overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-[oklch(0.38_0.09_168)] px-6 py-12 text-center text-primary-foreground shadow-2xl shadow-primary/30 sm:px-10">
-          <div
-            className="marka-aurora absolute -top-20 -right-16 size-64 rounded-full bg-[var(--brand-accent)]/35 blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="marka-aurora absolute -bottom-24 -left-16 size-64 rounded-full bg-white/15 blur-3xl"
-            style={{ animationDelay: "-7s" }}
-            aria-hidden="true"
-          />
+        <section className="marka-reveal relative mt-12 overflow-hidden rounded-[2rem] border bg-[#faf9f6] px-6 py-12 text-center shadow-lg shadow-slate-900/5 sm:px-10">
           <h2 className="relative mx-auto max-w-3xl text-4xl font-black tracking-tight text-balance sm:text-5xl">
             {t("pricing.finalTitle")}
           </h2>
-          <p className="relative mx-auto mt-4 max-w-2xl text-lg text-primary-foreground/90">
+          <p className="relative mx-auto mt-4 max-w-2xl text-lg text-slate-600">
             {t("pricing.finalBody")}
           </p>
           <ButtonLink

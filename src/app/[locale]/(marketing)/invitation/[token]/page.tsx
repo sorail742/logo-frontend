@@ -17,7 +17,7 @@ export default function InvitationPage({ params }: { params: Promise<{ locale: s
   return (
     <Suspense
       fallback={
-        <section className="bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 px-4 py-6 sm:px-6 sm:py-10" aria-hidden="true">
+        <section className="bg-white px-4 py-6 sm:px-6 sm:py-10" aria-hidden="true">
           <div className="mx-auto grid w-full max-w-7xl gap-5 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
             <div className="min-h-72 animate-pulse rounded-[2rem] bg-white/10 sm:min-h-96 lg:min-h-[38rem]" />
             <div className="min-h-72 animate-pulse rounded-3xl bg-white/90 lg:min-h-[38rem]" />
@@ -35,9 +35,7 @@ async function InvitationScene({ params }: { params: Promise<{ locale: string }>
   setRequestLocale(locale);
   const t = await getTranslations("auth.invitation");
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800">
-      <div className="marka-aurora pointer-events-none absolute -top-32 -left-24 size-96 rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
-      <div className="marka-aurora pointer-events-none absolute -right-24 -bottom-36 size-[28rem] rounded-full bg-emerald-400/25 blur-3xl [animation-delay:-7s]" aria-hidden="true" />
+    <section className="relative overflow-hidden bg-white">
       <div className="relative mx-auto grid w-full max-w-7xl items-stretch gap-5 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-8">
         <figure className="marka-invit-scene marka-living-shadow relative min-h-72 overflow-hidden rounded-[2rem] shadow-2xl shadow-black/40 sm:min-h-96 lg:min-h-[38rem]">
           <Image

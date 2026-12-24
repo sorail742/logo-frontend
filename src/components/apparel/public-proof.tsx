@@ -138,7 +138,7 @@ export function PublicProof() {
   if (proof.error || !data) {
     return (
       <div className="marka-living-shadow mx-auto grid max-w-md justify-items-center gap-3 rounded-[2rem] border bg-card p-8 text-center sm:p-10">
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-emerald-700">
           <CircleAlert className="size-8" aria-hidden="true" />
         </span>
         <p className="text-2xl font-black tracking-tight">{t("public.notFound")}</p>
@@ -158,12 +158,12 @@ export function PublicProof() {
 
   return (
     <div className="grid gap-6 sm:gap-8">
-      <header className="marka-rise relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(140deg,#052e22,#064e3b_52%,#0f6b5c)] px-6 py-10 text-white sm:px-10 sm:py-14">
+      <header className="marka-rise relative isolate overflow-hidden rounded-[2rem] border bg-white px-6 py-10 sm:px-10 sm:py-14">
         <div className="absolute -top-24 -right-24 -z-10 size-80 rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
         <div className="absolute -bottom-32 left-1/4 -z-10 size-72 rounded-full bg-emerald-300/20 blur-3xl" aria-hidden="true" />
         <div className="flex flex-wrap items-start gap-4">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-black tracking-wide uppercase backdrop-blur">
-            <Shirt className="size-4 text-amber-300" aria-hidden="true" />
+          <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-sm font-black tracking-wide uppercase backdrop-blur">
+            <Shirt className="size-4 text-emerald-700" aria-hidden="true" />
             {t("public.kicker")}
           </p>
           <Badge variant={STATUS_VARIANT[data.status]} className="ml-auto px-4 py-2 text-sm font-black">
@@ -173,7 +173,7 @@ export function PublicProof() {
         <h1 className="font-heading mt-5 max-w-3xl text-4xl leading-tight font-black tracking-tight text-balance sm:text-6xl">
           {data.name}
         </h1>
-        <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-lg font-semibold text-emerald-50/90">
+        <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-lg font-semibold text-slate-600">
           <span>{data.template.name}</span>
           <span className="size-1.5 rounded-full bg-amber-300" aria-hidden="true" />
           <span>{t(`techniques.${data.technique}.name`)}</span>
@@ -210,7 +210,7 @@ export function PublicProof() {
           </figure>
         ))}
       </section>
-      <p className="rounded-2xl bg-amber-50 px-5 py-4 text-base leading-relaxed font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <p className="rounded-2xl bg-amber-50 px-5 py-4 text-base leading-relaxed font-medium text-amber-900 dark:bg-amber-950/40 dark:text-emerald-700">
         {t("public.screenNotice")}
       </p>
 

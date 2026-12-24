@@ -23,9 +23,7 @@ export function ToolHero({
   startLabel?: string;
 }) {
   return (
-    <header className="relative mb-10 overflow-hidden rounded-[2rem] bg-emerald-950 px-6 py-12 text-white shadow-2xl sm:px-10 lg:px-14 lg:py-16">
-      <div aria-hidden className="marka-aurora absolute -top-32 -right-24 size-96 rounded-full bg-emerald-400/30 blur-3xl" />
-      <div aria-hidden className="marka-aurora absolute -bottom-40 left-1/3 size-80 rounded-full bg-amber-400/25 blur-3xl [animation-delay:-6s]" />
+    <header className="relative mb-10 overflow-hidden rounded-[2rem] border bg-white px-6 py-12 shadow-md sm:px-10 lg:px-14 lg:py-16">
       <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <p className="marka-rise inline-flex rounded-full bg-amber-400 px-4 py-1.5 text-sm font-black tracking-wide text-emerald-950 uppercase">
@@ -34,7 +32,7 @@ export function ToolHero({
           <h1 className="marka-rise mt-5 text-4xl leading-[1.08] font-black tracking-tight text-balance [animation-delay:80ms] sm:text-5xl lg:text-6xl">
             {title}
           </h1>
-          <p className="marka-rise mt-5 max-w-xl text-lg leading-relaxed font-medium text-emerald-50/90 [animation-delay:160ms] sm:text-xl">
+          <p className="marka-rise mt-5 max-w-xl text-lg leading-relaxed font-medium text-slate-600 [animation-delay:160ms] sm:text-xl">
             {subtitle}
           </p>
           {startLabel ? (

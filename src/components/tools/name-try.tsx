@@ -86,13 +86,12 @@ export function NameTry() {
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-emerald-950 p-6 text-base font-semibold text-white">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border bg-[#faf9f6] p-6 text-base font-semibold text-slate-900">
               {t("signupCta")}
-              <ButtonLink href="/inscription" className="h-14 rounded-full bg-amber-400 px-8 text-lg font-black text-emerald-950 hover:bg-amber-300">{tc("nav.signup")}</ButtonLink>
+              <ButtonLink href="/inscription" className="h-14 rounded-full bg-emerald-700 px-8 text-lg font-black text-white hover:bg-emerald-800">{tc("nav.signup")}</ButtonLink>
             </div>
           </div>
-        ) : (
-          <div className="relative flex h-full min-h-64 items-center justify-center overflow-hidden rounded-3xl bg-emerald-50 p-8 text-center dark:bg-emerald-950/40"><span aria-hidden className="marka-aurora absolute -top-16 -right-10 size-56 rounded-full bg-amber-300/40 blur-3xl" /><p className="relative max-w-sm text-2xl leading-snug font-black text-emerald-950 dark:text-emerald-50">{t("empty")}</p></div>
+        ) : (<div className="relative flex h-full min-h-64 items-center justify-center overflow-hidden rounded-3xl bg-emerald-50 p-8 text-center dark:bg-emerald-950/40"><p className="relative max-w-sm text-2xl leading-snug font-black text-emerald-950 dark:text-emerald-50">{t("empty")}</p></div>
         )}
       </div>
     </div>

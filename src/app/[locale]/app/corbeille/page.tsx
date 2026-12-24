@@ -18,10 +18,10 @@ const DAY_MS = 86_400_000;
 
 /** Médaillons qui tournent sans se répéter d'une carte à la suivante. */
 const MEDALLIONS = [
-  "from-emerald-600 to-teal-700",
-  "from-amber-500 to-orange-600",
-  "from-teal-600 to-emerald-800",
-  "from-orange-500 to-amber-600",
+  "bg-emerald-700",
+  "bg-emerald-700",
+  "bg-emerald-700",
+  "bg-emerald-700",
 ] as const;
 
 function daysLeft(deletedAt: string, now: Date): number {
@@ -59,24 +59,22 @@ export default function TrashPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <header className="marka-living-shadow relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-6 py-8 text-white sm:px-10 sm:py-10">
-        <div className="marka-aurora pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="marka-aurora pointer-events-none absolute -bottom-28 left-1/4 size-64 rounded-full bg-emerald-300/25 blur-3xl" aria-hidden="true" />
+      <header className="marka-living-shadow relative overflow-hidden rounded-[2rem] border bg-white px-6 py-8 sm:px-10 sm:py-10">
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-bold backdrop-blur">
+            <p className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 text-sm font-bold text-emerald-900">
               <ShieldCheck className="size-4" aria-hidden="true" />
               {t("kicker")}
             </p>
             <h1 className="mt-4 text-4xl font-black tracking-tight text-balance sm:text-5xl">{t("title")}</h1>
-            <p className="mt-3 max-w-xl text-lg leading-relaxed text-white/85">{t("description")}</p>
+            <p className="mt-3 max-w-xl text-lg leading-relaxed text-slate-600">{t("description")}</p>
             <p role="status" className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 text-base font-black text-emerald-950">
               <Hourglass className="size-5" aria-hidden="true" />
               {t("count", { count: projects.length })}
             </p>
           </div>
           <span
-            className="marka-float flex size-24 shrink-0 items-center justify-center rounded-[2rem] bg-white/15 shadow-xl shadow-emerald-950/30 backdrop-blur sm:size-28"
+            className="marka-float flex size-24 shrink-0 items-center justify-center rounded-[2rem] bg-emerald-50 text-emerald-700 shadow-sm sm:size-28"
             aria-hidden="true"
           >
             <Trash2 className="size-12 sm:size-14" />
@@ -85,8 +83,8 @@ export default function TrashPage() {
       </header>
 
       {workspace && !allowed ? (
-        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-gradient-to-br from-emerald-50 via-white to-amber-50 px-6 py-12 text-center dark:from-emerald-950/40 dark:via-card dark:to-amber-950/30 sm:px-10">
-          <span className="relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-emerald-700 to-teal-800 text-white shadow-xl shadow-emerald-900/25">
+        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-white px-6 py-12 text-center sm:px-10">
+          <span className="relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-emerald-50 text-emerald-700 shadow-sm">
             <Lock className="size-10" aria-hidden="true" />
           </span>
           <p className="relative mt-6 text-3xl font-black text-balance">{t("ownerOnly")}</p>
@@ -114,7 +112,7 @@ export default function TrashPage() {
         </div>
       ) : query.isError ? (
         <section className="mt-6 rounded-[2rem] border border-amber-500/40 bg-amber-500/10 px-6 py-10 text-center sm:px-10">
-          <span className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-600/30">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-700 shadow-sm">
             <Trash2 className="size-8" aria-hidden="true" />
           </span>
           <p className="mt-5 text-2xl font-black text-balance">{t("errorTitle")}</p>
@@ -130,10 +128,10 @@ export default function TrashPage() {
           </Button>
         </section>
       ) : projects.length === 0 ? (
-        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-gradient-to-br from-amber-50 via-white to-emerald-50 px-6 py-12 text-center dark:from-amber-950/30 dark:via-card dark:to-emerald-950/40 sm:px-10">
+        <section className="relative mt-6 overflow-hidden rounded-[2rem] border border-emerald-900/10 bg-white px-6 py-12 text-center sm:px-10">
           <div className="pointer-events-none absolute -left-10 -top-16 size-48 rounded-full bg-amber-400/25 blur-3xl" aria-hidden="true" />
           <div className="pointer-events-none absolute -bottom-16 -right-10 size-48 rounded-full bg-emerald-400/20 blur-3xl" aria-hidden="true" />
-          <span className="marka-float relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-amber-500 to-emerald-600 text-white shadow-xl shadow-emerald-900/25">
+          <span className="marka-float relative mx-auto flex size-20 items-center justify-center rounded-[1.75rem] bg-emerald-50 text-emerald-700 shadow-sm">
             <Sparkles className="size-10" aria-hidden="true" />
           </span>
           <p className="relative mt-6 text-3xl font-black text-balance">{t("empty")}</p>
@@ -165,7 +163,7 @@ export default function TrashPage() {
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
                   <span
                     className={cn(
-                      "flex size-16 shrink-0 items-center justify-center rounded-3xl bg-gradient-to-br text-2xl font-black text-white shadow-lg shadow-emerald-900/20 sm:size-20 sm:text-3xl",
+                      "flex size-16 shrink-0 items-center justify-center rounded-3xl text-2xl font-black text-white shadow-md sm:size-20 sm:text-3xl",
                       MEDALLIONS[index % MEDALLIONS.length],
                     )}
                     aria-hidden="true"
@@ -224,8 +222,8 @@ export default function TrashPage() {
                     className={cn(
                       "marka-countdown h-full rounded-full",
                       urgent
-                        ? "bg-gradient-to-r from-orange-600 to-amber-500"
-                        : "bg-gradient-to-r from-emerald-700 via-emerald-500 to-amber-500",
+                        ? "bg-amber-500"
+                        : "bg-emerald-600",
                     )}
                     style={{ width: `${Math.max(4, (left / RETENTION_DAYS) * 100)}%` }}
                   />

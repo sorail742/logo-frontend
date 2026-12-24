@@ -273,7 +273,26 @@
     "export": "Export my data",
     "delete": "Delete my account",
     "deleteConfirm": "Your account will be permanently deleted after 30 days. This cannot be undone.",
-    "deleted": "Account deleted"
+    "deleted": "Account deleted",
+    "kicker": "Your Marka account",
+    "subtitle": "Your identity, your security and your data, in one place.",
+    "memberSince": "Member since {date}",
+    "emailVerified": "Email verified",
+    "emailUnverified": "Email not verified",
+    "health": "Account complete",
+    "healthBody": "Every check comes from your real information, nothing invented.",
+    "checks": {
+      "name": "Full name",
+      "contact": "Email or phone",
+      "verified": "Verified email",
+      "totp": "Two-factor authentication",
+      "avatar": "Profile photo"
+    },
+    "identity": "Your identity",
+    "identityBody": "The name that signs your creations and invitations.",
+    "unsaved": "Unsaved changes",
+    "securityBody": "A 6-digit code on top of your password, to keep your brand yours.",
+    "dataBody": "Export everything Marka holds about you, or close your account."
   },
   "notifications": {
     "title": "Notifications",

@@ -34,7 +34,7 @@ export function AcceptInvitation() {
   return (
     <AuthCard title={t("title")} description={t("body")}>
       <div className="flex items-center gap-4">
-        <span className="marka-invit-medal grid size-16 shrink-0 place-items-center rounded-3xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg shadow-emerald-900/30">
+        <span className="marka-invit-medal grid size-16 shrink-0 place-items-center rounded-3xl bg-emerald-50 text-emerald-700 shadow-sm">
           <UserPlus className="size-8" aria-hidden="true" />
         </span>
         <p className="flex items-start gap-2 text-base font-semibold text-emerald-950">

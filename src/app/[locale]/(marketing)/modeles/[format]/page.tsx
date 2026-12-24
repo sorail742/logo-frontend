@@ -27,18 +27,17 @@ export default async function TemplateFormatPage({ params }: PageProps<"/[locale
   const faqs = [...(t.raw("faqs") as { q: string; a: string }[]), { q: t(`formats.${found.key}.faqQ`), a: t(`formats.${found.key}.faqA`) }];
   return (
     <div className="overflow-x-clip">
-      <section className="relative isolate overflow-hidden bg-[linear-gradient(180deg,#064e3b_0%,#0f6b5c_50%,#0d9488_78%,#fde68a_100%)]">
-        <div className="marka-aurora absolute -top-32 right-[8%] -z-10 size-80 rounded-full bg-amber-300/30 blur-3xl" aria-hidden="true" />
+      <section className="relative isolate overflow-hidden bg-white">
         <div className="mx-auto max-w-4xl px-4 pt-14 pb-14 text-center sm:px-6 md:pt-20">
-          <ButtonLink href="/modeles" variant="ghost" className="h-11 rounded-full px-4 font-bold text-white hover:bg-white/20 hover:text-white">
+          <ButtonLink href="/modeles" variant="ghost" className="h-11 rounded-full px-4 font-bold text-slate-900 hover:bg-emerald-50">
             <ArrowLeft className="size-4" aria-hidden="true" />{t("backHub")}
           </ButtonLink>
-          <p className="marka-rise mt-4 inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">
+          <p className="marka-rise mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900">
             <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />{t("sizeLabel")} · {t(`formats.${found.key}.size`)}
           </p>
-          <h1 className="font-heading marka-rise mx-auto mt-6 max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-white sm:text-5xl lg:text-[3.75rem]" style={{ animationDelay: "80ms" }}>{t(`formats.${found.key}.title`)}</h1>
-          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-white/90" style={{ animationDelay: "160ms" }}>{t(`formats.${found.key}.subtitle`)}</p>
-          <ButtonLink href="/inscription" className="marka-living-shadow marka-rise mt-8 h-14 rounded-full bg-white px-9 text-base font-black text-emerald-950 hover:bg-amber-100" style={{ animationDelay: "240ms" }}>
+          <h1 className="font-heading marka-rise mx-auto mt-6 max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight text-balance text-slate-900 sm:text-5xl lg:text-[3.75rem]" style={{ animationDelay: "80ms" }}>{t(`formats.${found.key}.title`)}</h1>
+          <p className="marka-rise mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-600" style={{ animationDelay: "160ms" }}>{t(`formats.${found.key}.subtitle`)}</p>
+          <ButtonLink href="/inscription" className="marka-living-shadow marka-rise mt-8 h-14 rounded-full bg-emerald-700 px-9 text-base font-black text-white hover:bg-emerald-800" style={{ animationDelay: "240ms" }}>
             {t("start")}<ArrowRight className="size-5" aria-hidden="true" />
           </ButtonLink>
         </div>

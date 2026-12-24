@@ -9,7 +9,7 @@ export default function IaError({ reset }: { error: Error; reset: () => void }) 
   const common = useTranslations("common");
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center px-4 py-16 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25">
+      <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-700 text-white shadow-lg shadow-emerald-600/25">
         <Sparkles aria-hidden className="h-8 w-8" />
       </span>
       <h1 className="mt-6 text-2xl font-bold tracking-tight">{t("loadErrorTitle")}</h1>

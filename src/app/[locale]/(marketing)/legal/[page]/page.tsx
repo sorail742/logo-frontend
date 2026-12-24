@@ -208,10 +208,6 @@ export default async function LegalPage({ params }: PageProps<"/[locale]/legal/[
 
   return (
     <article className="relative overflow-hidden">
-      <div
-        className="absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(55%_60%_at_12%_0%,color-mix(in_oklch,var(--primary)_20%,transparent),transparent),radial-gradient(45%_55%_at_92%_8%,color-mix(in_oklch,var(--brand-accent)_26%,transparent),transparent)]"
-        aria-hidden="true"
-      />
       <header className="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6 md:pt-16">
         <p className="marka-rise inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-sm font-bold text-primary">
           <span className="size-2 rounded-full bg-[var(--brand-accent)]" aria-hidden="true" />
