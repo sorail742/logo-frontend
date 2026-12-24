@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PublicEmailSignature } from "@/components/tools/public-email-signature";
+import { ToolHero } from "@/components/tools/tool-hero";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/outils/signature-email">): Promise<Metadata> {
   const { locale } = await params;
@@ -13,9 +14,15 @@ export default async function EmailToolPage({ params }: PageProps<"/[locale]/out
   setRequestLocale(locale);
   const t = await getTranslations("marketing.emailTool");
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="mt-2 mb-8 max-w-2xl text-muted-foreground">{t("subtitle")}</p>
+    <div className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8">
+      <ToolHero
+        variant="signature"
+        title={t("title")}
+        subtitle={t("subtitle")}
+        demoLabel={t("demo")}
+        signatureName={t("signatureName")}
+        signatureRole={t("signatureRole")}
+      />
       <PublicEmailSignature />
     </div>
   );

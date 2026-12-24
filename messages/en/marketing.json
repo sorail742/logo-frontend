@@ -162,11 +162,23 @@
     "submit": "Generate 10 names",
     "remaining": "{count, plural, =0 {No tries left today} one {# try left today} other {# tries left today}}",
     "signupCta": "Create a free account to check availability and keep your favourites.",
-    "empty": "Your name ideas will appear here."
+    "empty": "Your name ideas will appear here.",
+    "demo": "Free, no account needed",
+    "examples": [
+      "Siguiri Solar",
+      "Kaloum Couture",
+      "Fouta Flavours",
+      "Kindia Connect",
+      "Boké Building",
+      "Nimba Nature"
+    ]
   },
   "emailTool": {
     "title": "Free email signature generator",
-    "subtitle": "Create a professional signature compatible with Gmail, Outlook and Apple Mail, no account needed."
+    "subtitle": "Create a professional signature compatible with Gmail, Outlook and Apple Mail, no account needed.",
+    "demo": "Free, no account needed",
+    "signatureName": "Your name",
+    "signatureRole": "Your role, your business"
   },
   "showcase": {
     "chipResize": "Magic resize",
@@ -330,7 +342,32 @@
       ],
       "ready": "Ready to send",
       "caption": "Demonstration example, your creations will carry your brand."
-    }
+    },
+    "galleryTitle": "Everything you will publish, starting today",
+    "galleryBody": "Story, flyer, menu, card, CV, presentation: every format is born with your logo, colours and fonts. Demonstration examples.",
+    "gallery": {
+      "story": "WhatsApp story",
+      "flyer": "Shop flyer",
+      "menu": "Daily menu",
+      "card": "Business card",
+      "cv": "CV",
+      "presentation": "Presentation"
+    },
+    "toolsTitle": "Try it right now, no account",
+    "toolsBody": "Two free tools to feel Marka before signing up.",
+    "tools": {
+      "names": {
+        "title": "Name generator",
+        "body": "Explained names, with domain availability checked.",
+        "cta": "Generate names"
+      },
+      "signature": {
+        "title": "Email signature",
+        "body": "A clean signature for Gmail and Outlook, in one minute.",
+        "cta": "Create my signature"
+      }
+    },
+    "faqTitle": "Your questions, our straight answers"
   },
   "authShowcase": {
     "kicker": "Your Marka space",
