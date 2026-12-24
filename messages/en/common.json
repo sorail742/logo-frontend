@@ -78,7 +78,12 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "contact": "Contact",
-    "rights": "© {year} Marka. Working name."
+    "rights": "© {year} Marka. Working name.",
+    "product": "Product",
+    "account": "Your account",
+    "language": "Language",
+    "start": "Start my project",
+    "note": "Built in Guinea, in French first, prices in Guinean francs."
   },
   "offline": "You are offline: projects you already opened remain available.",
   "comingSoon": {

@@ -5,9 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 // ombre vivante au curseur, un bouton principal plein par écran.
 export function AuthCard({ title, description, children, footer }: { title: string; description?: string; children: ReactNode; footer?: ReactNode }) {
   return (
-    <Card className="marka-living-shadow w-full max-w-xl rounded-3xl border-emerald-900/10 bg-white/95 shadow-2xl shadow-emerald-900/15 backdrop-blur [&_button]:min-h-14 [&_button]:rounded-2xl [&_button]:px-6 [&_button]:text-base [&_button]:font-black [&_input]:h-14 [&_input]:rounded-2xl [&_input]:px-4 [&_input]:text-base [&_label]:text-base [&_label]:font-bold">
+    <Card className="marka-auth-card marka-living-shadow w-full max-w-xl rounded-3xl border-emerald-900/10 bg-white/95 shadow-2xl shadow-emerald-900/15 backdrop-blur [&_button]:min-h-14 [&_button]:rounded-2xl [&_button]:px-6 [&_button]:text-base [&_button]:font-black [&_input]:h-14 [&_input]:rounded-2xl [&_input]:px-4 [&_input]:text-base [&_label]:text-base [&_label]:font-bold">
       <CardHeader className="gap-2 px-6 pt-7 sm:px-9 sm:pt-9">
-        <span className="mb-1 h-2 w-16 rounded-full bg-gradient-to-r from-emerald-600 to-amber-400" aria-hidden="true" />
+        <span className="marka-auth-bar mb-1 h-2 w-16 rounded-full bg-gradient-to-r from-emerald-600 to-amber-400" aria-hidden="true" />
         <CardTitle className="text-4xl leading-[1.05] font-black tracking-tight text-balance sm:text-5xl">{title}</CardTitle>
         {description && <CardDescription className="text-base font-medium sm:text-lg">{description}</CardDescription>}
       </CardHeader>

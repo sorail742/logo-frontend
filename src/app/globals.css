@@ -295,3 +295,56 @@
   .marka-plan:hover::before { opacity: 0; }
   .marka-cost-row:hover { transform: none; }
 }
+
+/* Accès vivant : cycle animation (Active Theory / Lusion / Rive adaptés, rien copié).
+   But : la créatrice respire, la carte monte en cascade, chaque champ répond au focus. */
+/* Photo dominante en respiration lente et ample : profondeur douce façon Lusion. */
+@keyframes marka-auth-breathe { from { transform: scale(1.03) translateY(0); } to { transform: scale(1.1) translateY(-2%); } }
+.marka-auth-photo { animation: marka-auth-breathe 22s ease-in-out infinite alternate; will-change: transform; }
+@keyframes marka-auth-veil { 0%, 100% { opacity: .92; } 50% { opacity: 1; } }
+.marka-auth-veil { animation: marka-auth-veil 9s ease-in-out infinite; }
+/* Carte : entrée en cascade titre, champs, bouton. Repos visible sans JavaScript,
+   animation backwards seulement, aucun état caché permanent. */
+@keyframes marka-auth-in { from { opacity: 0; transform: translateY(22px) scale(.975); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.marka-auth-card { animation: marka-auth-in .55s cubic-bezier(.22,1,.36,1) backwards; }
+.marka-auth-card > * > *, .marka-auth-card form > * { animation: marka-auth-in .5s cubic-bezier(.22,1,.36,1) backwards; }
+.marka-auth-card > *:first-child > *:nth-child(1) { animation-delay: 60ms; }
+.marka-auth-card > *:first-child > *:nth-child(2) { animation-delay: 130ms; }
+.marka-auth-card > *:first-child > *:nth-child(3) { animation-delay: 200ms; }
+.marka-auth-card > *:last-child > *:nth-child(1) { animation-delay: 240ms; }
+.marka-auth-card > *:last-child > *:nth-child(2) { animation-delay: 300ms; }
+.marka-auth-card > *:last-child > *:nth-child(3) { animation-delay: 360ms; }
+.marka-auth-card form > *:nth-child(1) { animation-delay: 300ms; }
+.marka-auth-card form > *:nth-child(2) { animation-delay: 370ms; }
+.marka-auth-card form > *:nth-child(3) { animation-delay: 440ms; }
+.marka-auth-card form > *:nth-child(4) { animation-delay: 510ms; }
+.marka-auth-card form > *:nth-child(5) { animation-delay: 580ms; }
+/* Barre de marque qui se déploie, micro-état façon Rive. */
+@keyframes marka-auth-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.marka-auth-bar { transform-origin: left; animation: marka-auth-bar .7s cubic-bezier(.22,1,.36,1) 120ms backwards; }
+/* Champ focus : halo vert et ambre, léger soulèvement, libellé qui se colore. */
+.marka-auth-card input:not([type="checkbox"]) { transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .2s ease; }
+.marka-auth-card input:not([type="checkbox"]):focus { transform: translateY(-1px); border-color: color-mix(in oklch, var(--primary) 70%, transparent); box-shadow: 0 0 0 4px color-mix(in oklch, var(--primary) 18%, transparent), 0 10px 24px -12px color-mix(in oklch, var(--brand-accent) 65%, transparent); }
+.marka-auth-card label { transition: color .2s ease; }
+.marka-auth-card div:focus-within > label { color: var(--primary); }
+.marka-auth-card input[type="checkbox"] { transition: transform .18s cubic-bezier(.34,1.56,.64,1); }
+.marka-auth-card input[type="checkbox"]:checked { transform: scale(1.18); }
+/* Bouton principal : reflet balayant au survol et au focus, enfoncement net. */
+.marka-auth-card button[type="submit"] { position: relative; overflow: hidden; transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .25s ease; }
+.marka-auth-card button[type="submit"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.4) 50%, transparent 68%); transform: translateX(-130%); transition: transform .55s cubic-bezier(.22,1,.36,1); pointer-events: none; }
+.marka-auth-card button[type="submit"]:hover:not(:disabled), .marka-auth-card button[type="submit"]:focus-visible:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px -14px color-mix(in oklch, var(--primary) 65%, transparent), 0 8px 20px -10px color-mix(in oklch, var(--brand-accent) 70%, transparent); }
+.marka-auth-card button[type="submit"]:hover:not(:disabled)::after, .marka-auth-card button[type="submit"]:focus-visible:not(:disabled)::after { transform: translateX(130%); }
+.marka-auth-card button[type="submit"]:active:not(:disabled) { transform: scale(.98); }
+/* Arguments en verre : cascade d'entrée, coche qui pulse en décalé, soulèvement. */
+.marka-auth-point { animation: marka-auth-in .55s cubic-bezier(.22,1,.36,1) backwards; animation-delay: var(--d, 0ms); transition: transform .25s cubic-bezier(.22,1,.36,1), background-color .25s ease; }
+.marka-auth-point:hover { transform: translateY(-3px); }
+.marka-auth-point svg { animation: marka-sparkle-pulse 3.4s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .marka-auth-photo, .marka-auth-veil, .marka-auth-card, .marka-auth-card > * > *, .marka-auth-card form > *, .marka-auth-bar, .marka-auth-point, .marka-auth-point svg { animation: none; opacity: 1; transform: none; }
+  .marka-auth-card input, .marka-auth-card label, .marka-auth-card button[type="submit"], .marka-auth-card button[type="submit"]::after, .marka-auth-point { transition: none; }
+  .marka-auth-card input:focus, .marka-auth-card button[type="submit"]:hover, .marka-auth-point:hover { transform: none; }
+}
+@media (hover: none) {
+  .marka-auth-point:hover { transform: none; }
+  .marka-auth-card button[type="submit"]:hover:not(:disabled) { transform: none; box-shadow: none; }
+}
