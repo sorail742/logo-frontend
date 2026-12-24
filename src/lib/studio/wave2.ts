@@ -164,7 +164,7 @@ export function copyStyle(source: DesignElement, target: DesignElement): DesignE
   switch (source.type) {
     case "text":
       return target.type === "text"
-        ? relayout({ ...target, ...common, fontId: source.fontId, fontWeight: source.fontWeight, fontSize: source.fontSize, letterSpacing: source.letterSpacing, lineHeight: source.lineHeight, align: source.align, uppercase: source.uppercase, fill: structuredClone(source.fill), stroke: source.stroke ? { ...source.stroke } : source.stroke, curve: source.curve, highlight: source.highlight ? { ...source.highlight } : source.highlight })
+        ? relayout({ ...target, ...common, fontId: source.fontId, fontWeight: source.fontWeight, fontSize: source.fontSize, letterSpacing: source.letterSpacing, lineHeight: source.lineHeight, align: source.align, uppercase: source.uppercase, fill: structuredClone(source.fill), stroke: source.stroke ? { ...source.stroke } : source.stroke, curve: source.curve, highlight: source.highlight ? { ...source.highlight } : source.highlight, effect: source.effect ? { ...source.effect } : source.effect, listMarker: source.listMarker, verticalAlign: source.verticalAlign })
         : target;
     case "shape":
       return target.type === "shape" ? { ...target, ...common, fill: structuredClone(source.fill), stroke: source.stroke ? { ...source.stroke } : source.stroke, radius: source.radius } : target;

@@ -132,7 +132,24 @@
     },
     "existingName": "Votre nom",
     "create": "Créer le projet",
-    "created": "Projet créé"
+    "created": "Projet créé",
+    "kicker": "Votre marque commence ici",
+    "stepType": "Choisissez votre univers",
+    "stepTitle": "Donnez un titre de travail",
+    "stepTitleBody": "Vous pourrez le changer à tout moment. Sans titre, nous garderons le type choisi.",
+    "stepPath": "Choisissez votre point de départ",
+    "preview": "Aperçu de votre projet",
+    "previewEmpty": "Votre marque",
+    "nextStep": "Prochaine étape",
+    "nextSteps": {
+      "full": "Le brief, pour décrire votre structure",
+      "hasName": "Le logo, avec votre nom déjà retenu",
+      "hasLogo": "L'import de votre logo et de ses couleurs",
+      "emailOnly": "Votre signature e-mail, sans détour"
+    },
+    "ready": "Prêt à créer",
+    "nameHint": "Deux lettres au moins pour retenir ce nom.",
+    "titleCount": "{count} sur 120 caractères"
   },
   "overview": {
     "title": "Avancement",

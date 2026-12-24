@@ -222,7 +222,35 @@
     "tipSpace": "Space + drag pans the view; Ctrl + wheel zooms.",
     "tipDouble": "Double-click a text to type, a photo to crop it.",
     "reframe": "Reframe",
-    "reframeHint": "Move the photo inside its frame"
+    "reframeHint": "Move the photo inside its frame",
+    "shadowDirection": "Shadow direction",
+    "shadowDistance": "Shadow distance",
+    "verticalAlign": "Vertical anchor",
+    "vertical": {
+      "top": "Top",
+      "middle": "Middle",
+      "bottom": "Bottom"
+    },
+    "listMarker": "Bulleted list",
+    "markers": {
+      "none": "No marker",
+      "bullet": "• Bullet",
+      "dash": "– Dash",
+      "check": "✓ Check",
+      "star": "★ Star",
+      "heart": "♥ Heart",
+      "arrow": "→ Arrow",
+      "number": "1. Numbers"
+    },
+    "effectKind": "Effect",
+    "effectsKind": {
+      "none": "No effect",
+      "echo": "Echo",
+      "neon": "Neon",
+      "lift": "Lift"
+    },
+    "effectColor": "Effect colour",
+    "effectOffset": "Effect offset"
   },
   "templates": {
     "intro": "Layouts in your colors, with your logo and fonts, composed for this design's format.",
@@ -448,7 +476,9 @@
       "neon": "Neon",
       "arc": "Curved text",
       "script": "Elegance",
-      "label": "Label"
+      "label": "Label",
+      "echo": "Echo",
+      "lift": "Lift"
     },
     "styleNames": {
       "outline": "Outline",
@@ -458,7 +488,9 @@
       "neon": "Neon",
       "arc": "Curved",
       "script": "Script",
-      "label": "Label"
+      "label": "Label",
+      "echo": "Echo",
+      "lift": "Lift"
     },
     "magicTitle": "Magic writing",
     "magicPlaceholder": "Paste or write your text, or select text on the page…",
@@ -490,7 +522,33 @@
       "project": "{{projet}}"
     },
     "combos": "Title + subtitle combos",
-    "combosHelp": "A matching title and subtitle, placed together."
+    "combosHelp": "A matching title and subtitle, placed together.",
+    "comboExamples": [
+      {
+        "title": "Flavours of Conakry",
+        "subtitle": "A taste of home, every day"
+      },
+      {
+        "title": "Nimba Fashion",
+        "subtitle": "New collection, limited pieces"
+      },
+      {
+        "title": "Fouta Café",
+        "subtitle": "Roasted here, served with a smile"
+      },
+      {
+        "title": "GRAND OPENING",
+        "subtitle": "Saturday from 9 am, come along"
+      },
+      {
+        "title": "Kaloum Workshop",
+        "subtitle": "Tailoring made in one week"
+      },
+      {
+        "title": "Morning market",
+        "subtitle": "Fresh today, gentle prices"
+      }
+    ]
   },
   "brand": {
     "none": "Loading the project's identity…",
