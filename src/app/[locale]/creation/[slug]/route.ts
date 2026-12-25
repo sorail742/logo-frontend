@@ -47,28 +47,81 @@ function html(body: string, status: number, cache: string) {
   });
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug: raw } = await params;
-  // Adresse collée ou tapée à la main (« Café_Conakry », espaces aux bords) :
-  // même forme canonique que celle stockée côté API à la définition de l'adresse.
-  const slug = raw
+function canonicalSlug(raw: string): string {
+  return raw
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug: raw } = await params;
+  // Adresse collée ou tapée à la main (« Café_Conakry », espaces aux bords) :
+  // même forme canonique que celle stockée côté API à la définition de l'adresse.
+  const slug = canonicalSlug(raw);
   if (!SLUG.test(slug)) return html(NOT_FOUND, 404, "no-store");
   try {
     // Délai borné : l'API gratuite s'endort entre deux visites (laisser le
     // temps du réveil), mais le visiteur ne doit pas attendre sans fin —
     // au-delà, la page d'indisponibilité ci-dessous répond en 503.
+    const cookie = request.headers.get("cookie") ?? "";
+    const access = new RegExp(`(?:^|;\\s*)marka_site_${slug}=([a-f0-9]{64})`).exec(cookie);
     const response = await fetch(`${API_URL}/public/design-sites/${slug}`, {
       cache: "no-store",
-      headers: { Accept: "text/html" },
+      headers: {
+        Accept: "text/html",
+        ...(access ? { Cookie: `marka_site_${slug}=${access[1]}` } : {}),
+      },
       signal: AbortSignal.timeout(75_000),
     });
     if (!response.ok) return html(NOT_FOUND, 404, "no-store");
-    return html(await readLimitedText(response), 200, "public, max-age=60, stale-while-revalidate=300");
+    const locked = response.headers.get("x-marka-site-locked") === "1";
+    return html(
+      await readLimitedText(response),
+      200,
+      locked || access ? "private, no-store" : "public, max-age=60, stale-while-revalidate=300",
+    );
+  } catch {
+    return html(NOT_FOUND, 503, "no-store");
+  }
+}
+
+/**
+ * Ouverture d'un site protégé par mot de passe : le formulaire sans
+ * JavaScript de la page verrouillée poste ici, l'API vérifie le mot et
+ * pose le cookie d'accès HttpOnly sur ce domaine, puis retour à la page.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug: raw } = await params;
+  const slug = canonicalSlug(raw);
+  if (!SLUG.test(slug)) return html(NOT_FOUND, 404, "no-store");
+  let password = "";
+  try {
+    const form = await request.formData();
+    const value = form.get("password");
+    password = typeof value === "string" ? value.slice(0, 72) : "";
+  } catch {
+    password = "";
+  }
+  try {
+    const response = await fetch(`${API_URL}/public/design-sites/${slug}/unlock`, {
+      method: "POST",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json", Accept: "text/html" },
+      body: JSON.stringify({ password }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(75_000),
+    });
+    if (response.status === 303) {
+      const headers = new Headers({ Location: new URL(request.url).pathname, "Cache-Control": "no-store" });
+      const setCookie = response.headers.get("set-cookie");
+      if (setCookie) headers.set("Set-Cookie", setCookie);
+      return new Response(null, { status: 303, headers });
+    }
+    if (response.status === 401) return html(await readLimitedText(response), 401, "no-store");
+    return html(NOT_FOUND, 404, "no-store");
   } catch {
     return html(NOT_FOUND, 503, "no-store");
   }

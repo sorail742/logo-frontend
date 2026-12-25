@@ -31,6 +31,8 @@ export const viewport: Viewport = {
   themeColor: "#0f6b5c",
   width: "device-width",
   initialScale: 1,
+  // Zones sûres iOS (encoche, barre du bas) utilisables en CSS env(safe-area-inset-*).
+  viewportFit: "cover",
 };
 
 export default async function LocaleLayout({ children, params }: LayoutProps<"/[locale]">) {

@@ -289,7 +289,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   );
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="flex min-h-dvh flex-col">
       <MockBanner />
       {!online && (
         <output className="flex items-center gap-2 bg-muted px-4 py-2 text-xs">
@@ -298,7 +298,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
         </output>
       )}
       <div className="flex flex-1">
-        <aside className="no-print sticky top-0 hidden h-svh w-64 shrink-0 border-r bg-sidebar lg:block">{sidebar()}</aside>
+        <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 border-r bg-sidebar lg:block">{sidebar()}</aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="no-print sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur">
             <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Menu">
@@ -314,13 +314,13 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           {workspace?.role === "VIEWER" && (
             <p className="border-b bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100">{t("shell.readOnly")}</p>
           )}
-          <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          <main id="contenu" className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6">
             {children}
           </main>
         </div>
       </div>
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent side="left" className="w-[min(18rem,calc(100vw-3rem))] p-0">
           <SheetHeader className="sr-only">
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>

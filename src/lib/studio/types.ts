@@ -260,6 +260,14 @@ export interface PageSource {
   page: number;
 }
 
+/** Transition d'entrée d'une page dans la timeline, incluse sans mur payant. */
+export type PageTransitionKind = "fade" | "slide" | "zoom" | "wipe";
+export interface PageTransition {
+  kind: PageTransitionKind;
+  /** Durée en secondes, de 0,2 à 2 (même borne que le serveur). */
+  durationSec: number;
+}
+
 export interface DesignPage {
   id: string;
   name?: string;
@@ -273,6 +281,8 @@ export interface DesignPage {
   locked?: boolean;
   /** Durée de la page dans la timeline vidéo, en secondes (1 à 120). */
   durationSec?: number;
+  /** Transition vers cette page : objet réglé, null = aucune, absent = préférence de présentation. */
+  transition?: PageTransition | null;
   background: Paint;
   elements: DesignElement[];
 }
@@ -314,14 +324,14 @@ export const MAX_CUSTOM_FONTS = 4;
 export const MAX_CUSTOM_FONT_BYTES = 1_500_000;
 
 /**
- * Police importée façon Canva : fichier TTF, OTF ou WOFF de l'utilisateur,
+ * Police importée façon Canva : fichier TTF, OTF, WOFF ou WOFF2 de l'utilisateur,
  * intégré au document, référencé par les textes en « custom:<id> ».
  * Rendue au canevas par FontFace et en tracés par le serveur à l'export.
  */
 export interface CustomFont {
   id: string;
   name: string;
-  format: "ttf" | "otf" | "woff";
+  format: "ttf" | "otf" | "woff" | "woff2";
   /** data URL de la police, bornée à 1,5 Mo. */
   src: string;
 }
@@ -365,6 +375,8 @@ export interface StudioWebState {
   publishedAt: string | null;
   views: number;
   dirty: boolean;
+  /** Mot de passe visiteur posé sur le site publié. */
+  passwordProtected: boolean;
 }
 
 /** Liste : sans le document. */

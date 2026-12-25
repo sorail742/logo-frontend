@@ -130,11 +130,24 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Aucun débordement horizontal, desktop, mobile et iOS : clip (pas hidden,
+     qui casserait les en-têtes sticky) et médias jamais plus larges que l'écran. */
+  html,
+  body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    max-width: 100%;
   }
   h1,
   h2 {

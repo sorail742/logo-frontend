@@ -649,7 +649,7 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
   );
   const fontStyle = usedFonts.length
     ? `<defs><style>${usedFonts
-        .map((font) => `@font-face{font-family:'${customFontFamily(`custom:${font.id}`)}';src:url(${font.src}) format('${font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : "woff"}');}`)
+        .map((font) => `@font-face{font-family:'${customFontFamily(`custom:${font.id}`)}';src:url(${font.src}) format('${font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : font.format}');}`)
         .join("")}</style></defs>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${fontStyle}${renderBackground(page, doc, bleed)}${elements}</svg>`;

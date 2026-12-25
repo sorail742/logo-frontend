@@ -320,7 +320,7 @@ export function TextPanel() {
   );
 }
 
-/** Mes polices : import TTF/OTF/WOFF inclus, aperçu réel, application et retrait annulable. */
+/** Mes polices : import TTF/OTF/WOFF/WOFF2 inclus, aperçu réel, application et retrait annulable. */
 function CustomFontsSection({ selectedText, ink }: { selectedText: TextElement | null; ink: string }) {
   const t = useTranslations("studio.textPanel");
   const doc = useStudio((state) => state.doc);

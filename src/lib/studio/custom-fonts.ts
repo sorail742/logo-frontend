@@ -2,11 +2,11 @@ import { MAX_CUSTOM_FONT_BYTES, type CustomFont } from "./types";
 
 // Polices personnalisées importées façon Canva, incluses sans mur payant.
 // Mêmes bornes que le serveur (render/design-doc.ts) : 4 polices, 1,5 Mo,
-// TTF/OTF/WOFF vérifiés par signature d'octets puis chargés pour de vrai
+// TTF/OTF/WOFF/WOFF2 vérifiés par signature d'octets puis chargés pour de vrai
 // par FontFace avant d'être acceptés. Le serveur re-vérifie et rend les
 // glyphes en tracés à l'export.
 
-export const FONT_ACCEPT = ".ttf,.otf,.woff,font/ttf,font/otf,font/woff";
+export const FONT_ACCEPT = ".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2";
 export const CUSTOM_FONT_PREFIX = "custom:";
 /** Métriques de ligne communes front/serveur pour une police importée. */
 export const CUSTOM_FONT_ASCENT = 0.95;
@@ -26,6 +26,7 @@ export function detectFontFormat(bytes: Uint8Array): CustomFont["format"] | null
   if (bytes.length < 4) return null;
   const magic = String.fromCharCode(bytes[0]!, bytes[1]!, bytes[2]!, bytes[3]!);
   if (magic === "wOFF") return "woff";
+  if (magic === "wOF2") return "woff2";
   if (magic === "OTTO") return "otf";
   const version = (bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!;
   if (magic === "true" || magic === "typ1" || version === 0x00010000) return "ttf";
