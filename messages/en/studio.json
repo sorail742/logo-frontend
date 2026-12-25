@@ -875,7 +875,8 @@
       "png": "Lossless image, ideal for social media; transparent background available.",
       "jpg": "Lightweight image for the web and messaging apps.",
       "pdf": "{print, select, yes {Actual-size print PDF: bleed, trim box and crop marks, outlined text.} other {Vector PDF with outlined text, ready to share.}}",
-      "svg": "Vector file that scales without loss; text converted to outlines."
+      "svg": "Vector file that scales without loss; text converted to outlines.",
+      "gif": "Looping animated image of the whole composed page: your element animations play inside it, ready for WhatsApp."
     },
     "pages": "Pages to export",
     "allPages": "All pages ({count})",
@@ -897,7 +898,18 @@
       "fixed": "This design contains an animated GIF: the exported image shows its first frame, and the original animated file is included in the ZIP archive.",
       "embedded": "This design contains an animated GIF: it is embedded as it is in the SVG and moves when opened.",
       "pdf": "This design contains an animated GIF: the fixed PDF shows its first frame. SVG keeps it animated."
-    }
+    },
+    "gifStill": "No animated element on this page: the GIF will loop the still page. Add an animation to an element to see it move.",
+    "gifImported": "An imported GIF shows its first frame inside the composed GIF. Its original animated file travels with PNG and JPG exports.",
+    "gifDuration": "Duration per page",
+    "gifSecondsPerPage": "{seconds} s",
+    "gifSize": "Size",
+    "gifLight": "Light for WhatsApp",
+    "gifSharp": "Sharper",
+    "gifSummary": "{frames} frames for {pages} page(s), endless loop, 256 colors at most.",
+    "gifPreviewAlt": "Animated preview of the generated GIF",
+    "gifPreviewSize": "Real preview of the file: {size} KB",
+    "gifCreatePreview": "Create preview"
   },
   "resize": {
     "title": "Magic resize",

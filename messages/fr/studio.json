@@ -875,7 +875,8 @@
       "png": "Image sans perte, idéale pour les réseaux sociaux ; fond transparent possible.",
       "jpg": "Image légère pour le web et les messageries.",
       "pdf": "{print, select, yes {PDF d'impression à taille réelle : fond perdu, zone de coupe et traits de coupe, textes vectorisés.} other {PDF vectoriel, textes vectorisés, prêt à partager.}}",
-      "svg": "Fichier vectoriel à agrandir sans perte ; textes convertis en tracés."
+      "svg": "Fichier vectoriel à agrandir sans perte ; textes convertis en tracés.",
+      "gif": "Image animée en boucle de toute la page composée : les animations de vos éléments se jouent dedans, prête pour WhatsApp."
     },
     "pages": "Pages à exporter",
     "allPages": "Toutes les pages ({count})",
@@ -897,7 +898,18 @@
       "fixed": "Cette création contient un GIF animé : l'image exportée montre sa première image, le fichier animé d'origine est joint dans l'archive ZIP.",
       "embedded": "Cette création contient un GIF animé : il est intégré tel quel au SVG et bouge à l'ouverture.",
       "pdf": "Cette création contient un GIF animé : le PDF, fixe, montre sa première image. Le SVG le garde animé."
-    }
+    },
+    "gifStill": "Aucun élément animé sur cette page : le GIF montrera la page fixe en boucle. Ajoutez une animation à un élément pour le voir bouger.",
+    "gifImported": "Un GIF importé montre sa première image dans le GIF composé. Son fichier animé d'origine part avec les exports PNG et JPG.",
+    "gifDuration": "Durée par page",
+    "gifSecondsPerPage": "{seconds} s",
+    "gifSize": "Taille",
+    "gifLight": "Léger pour WhatsApp",
+    "gifSharp": "Plus net",
+    "gifSummary": "{frames} images pour {pages} page(s), boucle infinie, 256 couleurs au plus.",
+    "gifPreviewAlt": "Aperçu animé du GIF généré",
+    "gifPreviewSize": "Aperçu réel du fichier : {size} Ko",
+    "gifCreatePreview": "Créer l'aperçu"
   },
   "resize": {
     "title": "Redimensionnement magique",
