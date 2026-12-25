@@ -65,6 +65,23 @@ const GROUPS: { id: string; keys: { key: AdjustKey; min: number; max: number; st
       { key: "thermal", min: 0, max: 100 },
       { key: "infrared", min: 0, max: 100 },
       { key: "night", min: 0, max: 100 },
+      { key: "cartoon", min: 0, max: 100 },
+      { key: "engraving", min: 0, max: 100 },
+      { key: "stainedGlass", min: 0, max: 100 },
+      { key: "pastel", min: 0, max: 100 },
+      { key: "pointillism", min: 0, max: 100 },
+      { key: "crossStitch", min: 0, max: 100 },
+      { key: "risograph", min: 0, max: 100 },
+      { key: "cyanotype", min: 0, max: 100 },
+      { key: "bogolan", min: 0, max: 100 },
+      { key: "linocut", min: 0, max: 100 },
+      { key: "batik", min: 0, max: 100 },
+      { key: "chalkboard", min: 0, max: 100 },
+      { key: "anaglyph", min: 0, max: 100 },
+      { key: "glitter", min: 0, max: 100 },
+      { key: "rain", min: 0, max: 100 },
+      { key: "snow", min: 0, max: 100 },
+      { key: "confetti", min: 0, max: 100 },
     ],
   },
 ];
@@ -197,6 +214,57 @@ export function AdjustPanel({
           )}
           {group.id === "effects" && Boolean(adjust.night) && (
             <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.nightHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.cartoon) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.cartoonHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.engraving) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.engravingHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.stainedGlass) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.stainedGlassHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.pastel) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.pastelHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.pointillism) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.pointillismHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.crossStitch) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.crossStitchHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.risograph) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.risographHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.cyanotype) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.cyanotypeHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.bogolan) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.bogolanHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.linocut) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.linocutHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.batik) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.batikHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.chalkboard) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.chalkboardHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.anaglyph) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.anaglyphHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.glitter) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.glitterHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.rain) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.rainHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.snow) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.snowHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.confetti) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.confettiHint")}</p>
           )}
           {group.id === "effects" && Boolean(adjust.glitch) && (
             <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.glitchHint")}</p>
