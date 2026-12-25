@@ -1,4 +1,4 @@
-import type { ApiClient, Session } from "../contract";
+import type { ApiClient, ScheduledPost, Session } from "../contract";
 import { ApiError, problem } from "../errors";
 import { randomString } from "@/lib/random";
 import { tokenStore } from "../token";
@@ -184,6 +184,35 @@ function saveStudioDesigns(designs: StudioDesign[]) {
   }
 }
 
+// Planificateur de publications (mock) : même règle que le serveur, date à venir,
+// un an au plus, création du projet seulement.
+const PLANNER_KEY = "identite:mock-planner:v1";
+let plannerCache: ScheduledPost[] | null = null;
+function scheduledPosts(): ScheduledPost[] {
+  if (plannerCache) return plannerCache;
+  plannerCache = storedList<ScheduledPost>(PLANNER_KEY);
+  return plannerCache;
+}
+function saveScheduledPosts(posts: ScheduledPost[]) {
+  try {
+    window.localStorage.setItem(PLANNER_KEY, JSON.stringify(posts));
+    plannerCache = posts;
+  } catch {
+    plannerCache = null;
+    throw problem(413, "Planificateur trop lourd", "PAYLOAD_TOO_LARGE", "Le stockage du navigateur est plein.");
+  }
+}
+function plannerWhen(value: string): string {
+  const when = new Date(value);
+  if (Number.isNaN(when.getTime()) || when.getTime() <= Date.now()) {
+    throw problem(400, "Choisissez une date et une heure à venir", "BAD_REQUEST");
+  }
+  if (when.getTime() - Date.now() > 366 * 86_400_000) {
+    throw problem(400, "Planifiez au plus un an à l’avance", "BAD_REQUEST");
+  }
+  return when.toISOString();
+}
+
 function studioDesign(sdid: string) {
   const design = studioDesigns().find((d) => d.id === sdid);
   if (!design) throw problem(404, "Création introuvable", "NOT_FOUND");
@@ -214,6 +243,19 @@ function cleanStudioDocLinks(doc: DesignDoc): DesignDoc {
 }
 
 const studioVersions = new Map<string, MockStudioVersion[]>();
+/** Site web Studio simulé : même état que le serveur, en mémoire de session. */
+const studioWebsites = new Map<string, { slug: string; publishedAt: string | null; views: number }>();
+function studioWebState(design: StudioDesign) {
+  const site = studioWebsites.get(design.id);
+  return {
+    published: Boolean(site?.publishedAt),
+    slug: site?.slug ?? null,
+    publishedAt: site?.publishedAt ?? null,
+    views: site?.views ?? 0,
+    dirty: Boolean(site?.publishedAt && design.updatedAt > site.publishedAt),
+  };
+}
+
 function snapshotStudio(design: StudioDesign) {
   const list = studioVersions.get(design.id) ?? [];
   const fingerprint = JSON.stringify(design.doc);
@@ -1264,6 +1306,10 @@ export const mockClient: ApiClient = {
     async save(sdid, patch) {
       const design = studioDesign(sdid);
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      // Co-édition : même refus 409 que le serveur si la base a bougé.
+      if (patch.doc && patch.baseUpdatedAt && patch.baseUpdatedAt !== design.updatedAt) {
+        throw problem(409, "Un autre membre vient d'enregistrer cette création", "STUDIO_CONFLICT");
+      }
       const normalizedName = patch.name?.trim().replace(/\s+/g, " ");
       if (normalizedName) design.name = normalizedName;
       if (patch.doc) Object.assign(design, { doc: cleanStudioDocLinks(patch.doc), width: Math.round(patch.doc.width), height: Math.round(patch.doc.height) });
@@ -1379,6 +1425,47 @@ export const mockClient: ApiClient = {
         if (!/[.!?…]$/.test(out)) out += ".";
       }
       return { text: out, provider: "local" as const, demo: true };
+    },
+    async webStatus(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "VIEWER");
+      return studioWebState(design);
+    },
+    async publishWeb(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      const existing = studioWebsites.get(sdid);
+      const slug = existing?.slug ?? `${slugify(design.name).slice(0, 40).replace(/-+$/, "") || "creation"}-${Math.random().toString(16).slice(2, 10)}`;
+      studioWebsites.set(sdid, { slug, publishedAt: now(), views: existing?.views ?? 0 });
+      logActivity(design.projectId, `a publié le site web de sa création (/creation/${slug})`);
+      return studioWebState(design);
+    },
+    async unpublishWeb(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      const existing = studioWebsites.get(sdid);
+      if (existing) studioWebsites.set(sdid, { ...existing, publishedAt: null });
+      return studioWebState(design);
+    },
+    async presence(sdid, input) {
+      // Simulation locale : aucun autre membre n'est inventé, on est seul.
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "VIEWER");
+      const me = {
+        userId: "mock-me",
+        sessionId: input.sessionId,
+        name: "Vous",
+        color: "#0a7a42",
+        pageIndex: input.pageIndex,
+        cursor: input.cursor,
+        selectionCount: input.selectionCount,
+        updatedAt: Date.now(),
+      };
+      return { me, peers: [me] };
+    },
+    async leavePresence() {},
+    presenceEvents() {
+      return () => {};
     },
     async cutout() {
       throw problem(501, "Détourage IA non activé", "NOT_AVAILABLE", "Le détourage par IA est fourni par le serveur de la plateforme : utilisez le fond uni, la baguette ou les pinceaux.");
@@ -1607,6 +1694,72 @@ export const mockClient: ApiClient = {
       const name = data.names.find((n) => n.id === project.chosenNameId);
       const dto: PublicKit = { ...kitToDto(kit), projectName: projectName(project), acronym: name?.acronym ?? null, meaning: name?.meaning ?? null, entityType: project.entityType };
       return dto;
+    },
+  },
+
+  planner: {
+    async list(pid) {
+      requireRole(projectOr404(pid).workspaceId, "VIEWER");
+      return scheduledPosts()
+        .filter((post) => post.projectId === pid)
+        .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+        .slice(0, 200)
+        .map((post) => structuredClone(post));
+    },
+    async create(pid, input) {
+      await wait();
+      const project = projectOr404(pid);
+      requireRole(project.workspaceId, "EDITOR");
+      const design = studioDesigns().find((d) => d.id === input.designId && d.projectId === pid && !d.deletedAt);
+      if (!design) throw problem(400, "Cette création n’existe pas dans le projet", "BAD_REQUEST");
+      if (scheduledPosts().filter((post) => post.projectId === pid && post.status === "PLANNED").length >= 200) {
+        throw problem(400, "Limite de 200 publications planifiées atteinte", "BAD_REQUEST");
+      }
+      const post: ScheduledPost = {
+        id: id("sp"),
+        projectId: pid,
+        designId: design.id,
+        designName: design.name,
+        designFormat: design.format,
+        thumbnail: design.thumbnail,
+        channel: input.channel,
+        caption: (input.caption ?? "").trim().slice(0, 2200),
+        scheduledAt: plannerWhen(input.scheduledAt),
+        status: "PLANNED",
+        publishedAt: null,
+        createdAt: now(),
+        updatedAt: now(),
+      };
+      saveScheduledPosts([post, ...scheduledPosts()]);
+      return structuredClone(post);
+    },
+    async update(postId, patchInput) {
+      await wait();
+      const post = scheduledPosts().find((entry) => entry.id === postId);
+      if (!post) throw problem(404, "Publication planifiée introuvable", "NOT_FOUND");
+      requireRole(projectOr404(post.projectId).workspaceId, "EDITOR");
+      const next: ScheduledPost = {
+        ...post,
+        ...(patchInput.channel !== undefined && { channel: patchInput.channel }),
+        ...(patchInput.caption !== undefined && { caption: patchInput.caption.trim().slice(0, 2200) }),
+        ...(patchInput.scheduledAt !== undefined && {
+          scheduledAt: (patchInput.status ?? post.status) === "PLANNED" ? plannerWhen(patchInput.scheduledAt) : new Date(patchInput.scheduledAt).toISOString(),
+        }),
+        ...(patchInput.status !== undefined && {
+          status: patchInput.status,
+          publishedAt: patchInput.status === "PUBLISHED" ? now() : null,
+        }),
+        updatedAt: now(),
+      };
+      saveScheduledPosts(scheduledPosts().map((entry) => (entry.id === postId ? next : entry)));
+      return structuredClone(next);
+    },
+    async remove(postId) {
+      await wait();
+      const post = scheduledPosts().find((entry) => entry.id === postId);
+      if (!post) throw problem(404, "Publication planifiée introuvable", "NOT_FOUND");
+      requireRole(projectOr404(post.projectId).workspaceId, "EDITOR");
+      saveScheduledPosts(scheduledPosts().filter((entry) => entry.id !== postId));
     },
   },
 

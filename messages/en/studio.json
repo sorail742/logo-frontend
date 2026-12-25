@@ -51,7 +51,8 @@
     "recentFonts": "Recent",
     "favoriteFonts": "Favorites",
     "fontPreview": "Your brand in Conakry",
-    "noFont": "No font found"
+    "noFont": "No font found",
+    "customFonts": "My fonts"
   },
   "roles": {
     "background": "Background",
@@ -248,7 +249,10 @@
       "none": "No effect",
       "echo": "Echo",
       "neon": "Neon",
-      "lift": "Lift"
+      "lift": "Lift",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "effectColor": "Effect colour",
     "effectOffset": "Effect offset"
@@ -422,7 +426,13 @@
       "frameCircle": "Round frame",
       "frameArch": "Arch frame",
       "frameRounded": "Rounded frame",
-      "frameBlob": "Organic frame"
+      "frameBlob": "Organic frame",
+      "cube": "3D cube",
+      "sphere": "3D sphere",
+      "cylinder": "3D cylinder",
+      "cone": "3D cone",
+      "pyramid": "3D pyramid",
+      "torus": "3D ring"
     },
     "categoriesLabel": "Element categories",
     "categories": {
@@ -432,7 +442,9 @@
       "grids": "Grids",
       "icons": "Icons",
       "backgrounds": "Backgrounds",
-      "stickers": "Stickers"
+      "stickers": "Stickers",
+      "animated": "Animated",
+      "volumes": "3D"
     },
     "tablesCharts": "Tables and charts",
     "grids": "Photo grids",
@@ -451,7 +463,12 @@
       "rings": "Rings"
     },
     "stickers": "Stickers",
-    "sticker": "{name} sticker"
+    "sticker": "{name} sticker",
+    "animatedStickers": "Animated stickers",
+    "animatedStickersHelp": "Loop visible on the canvas and in presentation. Image and PDF export keep a sharp still frame.",
+    "animatedSticker": "Animated sticker {name}",
+    "volumes": "3D elements",
+    "volumesHelp": "Shaded volumes in your brand color, included with no paywall. Change the color in the inspector and the shading follows."
   },
   "textPanel": {
     "addTitle": "Add a heading",
@@ -479,7 +496,10 @@
       "script": "Elegance",
       "label": "Label",
       "echo": "Echo",
-      "lift": "Lift"
+      "lift": "Lift",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "styleNames": {
       "outline": "Outline",
@@ -491,7 +511,10 @@
       "script": "Script",
       "label": "Label",
       "echo": "Echo",
-      "lift": "Lift"
+      "lift": "Lift",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "magicTitle": "Magic writing",
     "magicPlaceholder": "Paste or write your text, or select text on the page…",
@@ -549,7 +572,19 @@
         "title": "Morning market",
         "subtitle": "Fresh today, gentle prices"
       }
-    ]
+    ],
+    "customFonts": "My fonts",
+    "customFontsHelp": "Import your TTF, OTF or WOFF font: it stays in this design, {max} at most, included without a subscription.",
+    "customFontImport": "Import a font",
+    "customFontAdded": "Font {name} added",
+    "customFontApplied": "Font {name} applied",
+    "customFontDeleted": "Font {name} removed",
+    "customFontDelete": "Remove font {name}",
+    "customFontApply": "Apply font {name}",
+    "customFontTooLarge": "Font too large: 1.5 MB at most.",
+    "customFontInvalid": "File refused: a readable TTF, OTF or WOFF font is expected.",
+    "customFontsFull": "Limit reached: {max} imported fonts per design.",
+    "customFontsRights": "Only import fonts you have the right to use."
   },
   "brand": {
     "none": "Loading the project's identity…",
@@ -582,7 +617,7 @@
   },
   "uploads": {
     "import": "Import photos",
-    "help": "Drag and drop images here or onto the page, or paste them (Ctrl V). PNG, JPEG, WebP.",
+    "help": "Drag and drop images here or onto the page, or paste them (Ctrl V). PNG, JPEG, WebP and animated GIFs kept as they are up to 4 MB.",
     "browse": "Browse…",
     "used": "In this design",
     "reuse": "Add again",
@@ -857,7 +892,12 @@
     "hiddenPage": "hidden",
     "noPageSelected": "Select at least one page.",
     "includeNotes": "Include presenter notes",
-    "separateFiles": "Separate files (otherwise ZIP archive)"
+    "separateFiles": "Separate files (otherwise ZIP archive)",
+    "gif": {
+      "fixed": "This design contains an animated GIF: the exported image shows its first frame, and the original animated file is included in the ZIP archive.",
+      "embedded": "This design contains an animated GIF: it is embedded as it is in the SVG and moves when opened.",
+      "pdf": "This design contains an animated GIF: the fixed PDF shows its first frame. SVG keeps it animated."
+    }
   },
   "resize": {
     "title": "Magic resize",
@@ -1622,7 +1662,21 @@
       "whatsappFailed": "The WhatsApp export failed.",
       "qrTitle": "Open on your phone",
       "qrHelp": "Scan this QR code with your phone to open this design. Sign-in required: only workspace members can access it.",
-      "qrLabel": "QR code for the design link"
+      "qrLabel": "QR code for the design link",
+      "webTitle": "Website for this design",
+      "webHelp": "Publish your pages as a real responsive website, clickable links included. Included, no subscription.",
+      "webPublish": "Publish the website",
+      "webRepublish": "Republish with my changes",
+      "webPublished": "Website online",
+      "webDirty": "Your latest changes are not online yet.",
+      "webViews": "{count, plural, =0 {No visits yet} one {1 visit} other {# visits}}",
+      "webCopy": "Copy the website link",
+      "webOpen": "Open the website",
+      "webUnpublish": "Unpublish",
+      "webDone": "Website published",
+      "webOff": "Website unpublished",
+      "webWhatsapp": "Send the link on WhatsApp",
+      "webWhatsappText": "Here is my website \"{name}\": {url}"
     },
     "inspector": {
       "info": "Information",
@@ -1638,11 +1692,13 @@
         "zoom": "Zoom",
         "spin": "Swing",
         "pulse": "Pulse",
-        "float": "Float"
+        "float": "Float",
+        "wiggle": "Wiggle",
+        "bounce": "Bounce"
       },
       "animationDuration": "Duration",
       "replay": "Replay",
-      "animationHelp": "Played during presentation. Honors the system reduced-motion setting.",
+      "animationHelp": "Loops play on the canvas and in presentation. Respects the system reduce-motion setting.",
       "linkAndStyle": "Link and style",
       "link": "Element link",
       "linkApply": "Save",
@@ -1681,6 +1737,52 @@
     "actions": {
       "change": "Change",
       "current": "Current state"
+    }
+  },
+  "presence": {
+    "here": "{count, plural, one {# member here} other {# members here}}",
+    "onPage": "{name}, page {page}",
+    "updatedBy": "{name} just updated this design",
+    "conflict": "{name} just saved a new version while you were editing. Merge both versions to lose nothing, or pick one.",
+    "reload": "See their version",
+    "keepMine": "Keep mine",
+    "reloadConfirm": "Reload the version saved by the other member? Your unsaved changes will be lost.",
+    "merge": "Merge both versions",
+    "merged": "{name} saved at the same time: your versions are merged, {count, plural, =0 {no remote change to take} one {# remote change taken} other {# remote changes taken}}, nothing is lost.",
+    "mergedConflicts": "{count, plural, one {# spot edited on both sides: your version is kept there} other {# spots edited on both sides: your version is kept there}}, undoable in history.",
+    "aMember": "A member"
+  },
+  "planner": {
+    "title": "Publication planner",
+    "body": "Pick a design, a network and a time. Marka hands it back ready to publish, caption included, with no paywall.",
+    "design": "Design",
+    "channel": "Network",
+    "when": "Date and time",
+    "caption": "Caption ready to paste",
+    "captionPlaceholder": "Write the caption that will go with the publication",
+    "schedule": "Schedule the publication",
+    "empty": "No scheduled publication yet.",
+    "emptyBody": "Schedule the first one above: it will appear here at its time.",
+    "due": "Publish now",
+    "planned": "Scheduled",
+    "published": "Published",
+    "cancelled": "Cancelled",
+    "markPublished": "Mark as published",
+    "cancelPost": "Cancel",
+    "replan": "Reschedule",
+    "copyCaption": "Copy the caption",
+    "copied": "Caption copied",
+    "remove": "Remove",
+    "openDesign": "Open the design",
+    "honest": "Marka does not publish for you: no network account is connected. At the chosen time, open the design, copy the caption and publish in one gesture.",
+    "channels": {
+      "FACEBOOK": "Facebook",
+      "INSTAGRAM": "Instagram",
+      "WHATSAPP": "WhatsApp",
+      "TIKTOK": "TikTok",
+      "PINTEREST": "Pinterest",
+      "LINKEDIN": "LinkedIn",
+      "X": "X"
     }
   }
 }

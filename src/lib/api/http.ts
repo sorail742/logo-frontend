@@ -1,4 +1,4 @@
-import type { ApiClient, ApiFeature, Session, StudioDesignVersion } from "./contract";
+import type { ApiClient, ApiFeature, Session, StudioDesignVersion, StudioPresenceEvent, StudioPresencePeer } from "./contract";
 import { ApiError, problem, type ProblemDetails } from "./errors";
 import { tokenStore } from "./token";
 import { readLimitedBlob, readLimitedJson, ResponseTooLargeError } from "@/lib/limited-response";
@@ -6,7 +6,7 @@ import { PLANS } from "@/lib/plans";
 import type { AdminStats, AdminUser, AppNotification, AuditEntry, CreditRequest, ModerationItem, BrandKit, Comment, Brief, EmailSignatureData, GenerationJob, HandwrittenData, ImageDetail, ImageStats, Invitation, JobEvent, JobStatus, LedgerEntry, LibraryCapabilities, LibraryFont, LibraryPhoto, Logo, LogoSpec, LogoVersion, Member, NameSuggestion, PaletteColor, PhotoPage, Slogan, Plan, Project, PublicKit, RecentImageJob, RecentPrompt, Signature, StampData, User, Website, WebsiteBrand, WebsiteMedia, WebsiteMessage, Workspace } from "@/lib/types";
 import type { ApparelCheck, ApparelContent, ApparelDesign, ApparelDesignSummary, ApparelElement, ApparelRoster, ApparelTemplate, PublicProof, RosterSummary, RulePreset } from "@/lib/apparel/types";
 import { SITE_SOCIALS, SITE_THEMES, type SiteContent, type SiteImage, type SiteSection } from "@/lib/render/site";
-import type { DesignDoc, StudioDesign, StudioDesignSummary } from "@/lib/studio/types";
+import type { DesignDoc, StudioDesign, StudioDesignSummary, StudioWebState } from "@/lib/studio/types";
 
 // Client de l'API NestJS (/api/v1). Le jeton d'accès vit en mémoire ;
 // le jeton de rafraîchissement est un cookie httpOnly posé par l'API (§14.1).
@@ -1329,7 +1329,7 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
         );
       case "shape":
         return (
-          ["rect", "ellipse", "triangle", "polygon", "star", "line", "arrow", "blob", "arch"].includes(
+          ["rect", "ellipse", "triangle", "polygon", "star", "line", "arrow", "blob", "arch", "cube", "sphere", "cylinder", "cone", "pyramid", "torus"].includes(
             e.shape as string,
           ) && paintOk(e.fill)
         );
@@ -1346,7 +1346,7 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
         return (
           typeof e.src === "string" &&
           e.src.length <= 5_600_000 &&
-          /^data:image\/(png|jpeg);base64,/.test(e.src) &&
+          /^data:image\/(png|jpeg|gif);base64,/.test(e.src) &&
           numIn(e.naturalWidth, 0.1, 100_000) &&
           numIn(e.naturalHeight, 0.1, 100_000) &&
           ["cover", "contain"].includes(e.fit as string) &&
@@ -1417,6 +1417,8 @@ const cleanStudioSummary = (design: StudioDesignSummary): StudioDesignSummary =>
       ? design.thumbnail
       : null,
   isFavorite: design.isFavorite === true,
+  updatedAt: typeof design.updatedAt === "string" && design.updatedAt.length <= 40 ? design.updatedAt : "",
+  createdAt: typeof design.createdAt === "string" && design.createdAt.length <= 40 ? design.createdAt : "",
 });
 
 const cleanStudioDesign = (design: StudioDesign): StudioDesign => ({
@@ -2413,6 +2415,124 @@ function subscribeSse(path: string, expectedJobId: string, onEvent: (event: JobE
   return () => controller.abort();
 }
 
+
+/** Couleurs de présence bornées, mêmes valeurs que le serveur (vert et ambre d'abord). */
+const PRESENCE_COLORS = ["#0B7A3E", "#B26A00", "#175CD3", "#B42318", "#0E7490", "#C11574", "#93370D", "#475467"] as const;
+const clampNum = (value: unknown, min: number, max: number, fallback: number) =>
+  typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+
+/** Pair de présence reçu : mêmes bornes que le serveur, illisible = écarté. */
+const cleanPresencePeer = (raw: unknown): StudioPresencePeer | null => {
+  const peer = asRecord(raw);
+  if (!peer) return null;
+  const userId = cleanText(peer.userId, 64);
+  const sessionId = cleanText(peer.sessionId, 64);
+  if (!userId || !sessionId) return null;
+  const cursor = asRecord(peer.cursor);
+  return {
+    userId,
+    sessionId,
+    name: cleanText(peer.name, 80) || "Membre",
+    color: cleanOneOf(peer.color, PRESENCE_COLORS, PRESENCE_COLORS[0]),
+    pageIndex: Math.floor(clampNum(peer.pageIndex, 0, 999, 0)),
+    cursor: cursor ? { x: clampNum(cursor.x, -2000, 20000, 0), y: clampNum(cursor.y, -2000, 20000, 0) } : null,
+    selectionCount: Math.floor(clampNum(peer.selectionCount, 0, 500, 0)),
+    updatedAt: clampNum(peer.updatedAt, 0, Number.MAX_SAFE_INTEGER, 0),
+  };
+};
+const cleanPresencePeers = (raw: unknown): StudioPresencePeer[] =>
+  Array.isArray(raw) ? raw.slice(0, 24).flatMap((entry) => { const peer = cleanPresencePeer(entry); return peer ? [peer] : []; }) : [];
+
+/** Événement de présence reçu par SSE : borné champ par champ, inconnu = sauté. */
+const cleanPresenceEvent = (raw: unknown): StudioPresenceEvent | null => {
+  const event = asRecord(raw);
+  if (!event) return null;
+  if (event.kind === "roster") return { kind: "roster", peers: cleanPresencePeers(event.peers) };
+  if (event.kind === "peer") {
+    const peer = cleanPresencePeer(event.peer);
+    return peer ? { kind: "peer", peer } : null;
+  }
+  if (event.kind === "leave") {
+    const userId = cleanText(event.userId, 64);
+    const sessionId = cleanText(event.sessionId, 64);
+    return userId && sessionId ? { kind: "leave", userId, sessionId } : null;
+  }
+  if (event.kind === "saved") {
+    const userId = cleanText(event.userId, 64);
+    if (!userId) return null;
+    return {
+      kind: "saved",
+      userId,
+      sessionId: cleanText(event.sessionId, 64) || null,
+      name: cleanText(event.name, 80) || "Membre",
+      updatedAt: clampNum(event.updatedAt, 0, Number.MAX_SAFE_INTEGER, 0),
+    };
+  }
+  return null;
+};
+
+/**
+ * Flux SSE de présence via fetch (en-tête Authorization), reconnexion bornée
+ * avec attente croissante tant que l'éditeur est ouvert : une coupure réseau
+ * ne doit pas faire disparaître les curseurs des autres pour toujours.
+ */
+function subscribePresenceSse(sdid: string, onEvent: (event: StudioPresenceEvent) => void) {
+  const controller = new AbortController();
+  (async () => {
+    let delay = 2000;
+    while (!controller.signal.aborted) {
+      try {
+        const response = await fetch(`${BASE_URL}/studio-designs/${sdid}/presence/events`, {
+          headers: { Accept: "text/event-stream", Authorization: `Bearer ${tokenStore.get() ?? ""}` },
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok || !response.body) throw new Error(`presence ${response.status}`);
+        delay = 2000;
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += value;
+          if (buffer.length > 64_000) throw new Error("presence flux trop long");
+          const chunks = buffer.split("\n\n");
+          buffer = chunks.pop() ?? "";
+          for (const chunk of chunks) {
+            const data = chunk.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+            if (!data) continue;
+            try {
+              const event = cleanPresenceEvent(JSON.parse(data) as unknown);
+              if (event) onEvent(event);
+            } catch {
+              // Événement illisible sauté, le flux continue.
+            }
+          }
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay = Math.min(15_000, delay * 2);
+    }
+  })();
+  return () => controller.abort();
+}
+
+/** État du site web Studio : seules les formes attendues sortent. */
+function cleanStudioWebState(raw: unknown): StudioWebState {
+  const r = asRecord(raw) ?? {};
+  const slug = typeof r.slug === "string" && /^[a-z0-9](?:[a-z0-9-]{1,60}[a-z0-9])$/.test(r.slug) ? r.slug : null;
+  return {
+    published: r.published === true && slug !== null,
+    slug,
+    publishedAt: cleanIso(r.publishedAt),
+    views: Number.isInteger(r.views) && (r.views as number) >= 0 ? Math.min(r.views as number, 100_000_000) : 0,
+    dirty: r.dirty === true,
+  };
+}
+
 export const httpClient: ApiClient = {
   mode: "http",
   isAvailable: (feature) => FEATURES[feature],
@@ -2640,6 +2760,26 @@ export const httpClient: ApiClient = {
     generateImages: async (pid, input, key) => cleanJobAccepted(await post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key)),
     cutout: async (pid, input, key) => cleanStudioCutout(await post(`/projects/${pid}/studio-cutout`, input, key)),
     writing: async (pid, input) => cleanStudioWriting(await post(`/projects/${pid}/studio-writing`, { ...input, text: input.text.trim(), action: cleanEnum(input.action), language: cleanOptionalLanguage(input.language) })),
+    presence: async (sdid, input) => {
+      const raw = asRecord(await post(`/studio-designs/${sdid}/presence`, input));
+      const me = cleanPresencePeer(raw?.me);
+      if (!me) throw new Error("Présence illisible");
+      return { me, peers: cleanPresencePeers(raw?.peers) };
+    },
+    leavePresence: async (sdid, sessionId) => {
+      await del(`/studio-designs/${sdid}/presence?sessionId=${encodeURIComponent(sessionId)}`);
+    },
+    presenceEvents: (sdid, onEvent) => subscribePresenceSse(sdid, onEvent),
+    webStatus: async (sdid) => cleanStudioWebState(await get(`/studio-designs/${sdid}/website`)),
+    publishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/publish`)),
+    unpublishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/unpublish`)),
+  },
+
+  planner: {
+    list: (pid) => get(`/projects/${pid}/planner`),
+    create: (pid, input) => post(`/projects/${pid}/planner`, input),
+    update: (id, patchInput) => patch(`/planner/${id}`, patchInput),
+    remove: (id) => del(`/planner/${id}`),
   },
 
   apparel: {

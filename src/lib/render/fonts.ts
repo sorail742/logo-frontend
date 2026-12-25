@@ -116,6 +116,9 @@ export function getFont(id: string): LibraryFontDef {
 
 /** Valeur font-family utilisable dans un attribut style d'un SVG inséré dans la page. */
 export function cssFontFamily(id: string) {
+  if (id.startsWith("custom:")) {
+    return `'MarkaPerso-${id.slice(7).replace(/[^\w-]/g, "")}', sans-serif`;
+  }
   const font = getFont(id);
   const fallback = font.category === "serif" ? "serif" : font.category === "script" ? "cursive" : font.category === "mono" ? "monospace" : "sans-serif";
   return `var(${font.cssVar}), '${font.name}', ${fallback}`;
@@ -123,6 +126,7 @@ export function cssFontFamily(id: string) {
 
 /** Plus proche graisse disponible. */
 export function closestWeight(id: string, weight: number) {
+  if (id.startsWith("custom:")) return 400;
   const { weights } = getFont(id);
   return weights.reduce((best, w) => (Math.abs(w - weight) < Math.abs(best - weight) ? w : best), weights[0]!);
 }

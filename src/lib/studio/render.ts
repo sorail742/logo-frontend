@@ -3,7 +3,9 @@ import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@
 import { escapeXml } from "@/lib/render/svg";
 import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
 import { mockupFrame, mockupInner } from "./mockup";
-import { listMarkerGlyph, validElementLink } from "./types";
+import { CUSTOM_FONT_ASCENT, CUSTOM_FONT_DESCENT, customFontFamily, isCustomFontId } from "./custom-fonts";
+import { isLoopingAnimation, listMarkerGlyph, validElementLink } from "./types";
+import { animationFrame } from "./gif";
 import type {
   DesignDoc,
   DesignElement,
@@ -31,10 +33,14 @@ export interface RenderOptions {
   projectName?: string;
   /** Date du rendu pour {{date}} (défaut : aujourd'hui). */
   date?: Date;
-  /** Joue les animations d'éléments (présentation seulement, jamais à l'export). */
+  /** Joue les animations d'éléments (présentation, jamais à l'export). */
   animate?: boolean;
+  /** Canevas : ne jouer que les boucles (autocollants animés), pas les entrées. */
+  animateLoopOnly?: boolean;
   /** Lit les clips vidéo en vrai (présentation) ; sinon leur affiche est rendue. */
   liveVideo?: boolean;
+  /** Instant d'animation figé en ms (export GIF) : entrées et boucles jouées à cet instant. */
+  frameTimeMs?: number;
 }
 
 // ─── Peintures, contours, ombres ───
@@ -130,7 +136,62 @@ export function archPath(width: number, height: number) {
   return `M0 ${n(height)}V${n(r)}A${n(width / 2)} ${n(r)} 0 0 1 ${n(width)} ${n(r)}V${n(height)}Z`;
 }
 
+
+/** Volumes 3D façon Canva, inclus : ombrage dérivé de la couleur de remplissage, même géométrie serveur. */
+export const VOLUME_SHAPES = ["cube", "sphere", "cylinder", "cone", "pyramid", "torus"] as const;
+
+function shade(hex: string, toward: string, amount: number) {
+  const parse = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const a = /^#[0-9a-f]{6}$/i.test(hex) ? parse(hex) : [15, 118, 110];
+  const b = parse(toward);
+  return `#${a.map((v, i) => Math.round(v + (b[i]! - v) * amount).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function renderVolume(el: ShapeElement, pid: string, defs: string[]) {
+  const { width: w, height: h } = el;
+  const base = el.fill.type === "solid" ? el.fill.color : el.fill.type === "none" ? "#0f766e" : (el.fill.stops[0]?.color ?? "#0f766e");
+  const light = shade(base, "#ffffff", 0.38);
+  const pale = shade(base, "#ffffff", 0.68);
+  const dark = shade(base, "#000000", 0.34);
+  const deep = shade(base, "#000000", 0.55);
+  const stroke = strokeAttrs(el.stroke);
+  const gid = `${pid}-3d`;
+  switch (el.shape) {
+    case "cube": {
+      const dx = w * 0.24, dy = h * 0.24;
+      return `<polygon points="0,${n(dy)} ${n(dx)},0 ${n(w)},0 ${n(w - dx)},${n(dy)}" fill="${light}"${stroke}/><polygon points="${n(w - dx)},${n(dy)} ${n(w)},0 ${n(w)},${n(h - dy)} ${n(w - dx)},${n(h)}" fill="${dark}"${stroke}/><rect y="${n(dy)}" width="${n(w - dx)}" height="${n(h - dy)}" fill="${base}"${stroke}/>`;
+    }
+    case "sphere": {
+      defs.push(`<radialGradient id="${gid}" cx="0.34" cy="0.28" r="0.85"><stop offset="0" stop-color="${pale}"/><stop offset="0.42" stop-color="${light}"/><stop offset="0.78" stop-color="${base}"/><stop offset="1" stop-color="${deep}"/></radialGradient>`);
+      return `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" fill="url(#${gid})"${stroke}/><ellipse cx="${n(w * 0.34)}" cy="${n(h * 0.26)}" rx="${n(w * 0.13)}" ry="${n(h * 0.08)}" fill="#ffffff" fill-opacity="0.55" transform="rotate(-24 ${n(w * 0.34)} ${n(h * 0.26)})"/>`;
+    }
+    case "cylinder": {
+      const ry = h * 0.13;
+      defs.push(`<linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="${deep}"/><stop offset="0.28" stop-color="${base}"/><stop offset="0.52" stop-color="${light}"/><stop offset="0.8" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`);
+      return `<path d="M0 ${n(ry)}V${n(h - ry)}A${n(w / 2)} ${n(ry)} 0 0 0 ${n(w)} ${n(h - ry)}V${n(ry)}Z" fill="url(#${gid})"${stroke}/><ellipse cx="${n(w / 2)}" cy="${n(ry)}" rx="${n(w / 2)}" ry="${n(ry)}" fill="${light}"${stroke}/><ellipse cx="${n(w / 2)}" cy="${n(ry)}" rx="${n(w * 0.34)}" ry="${n(ry * 0.62)}" fill="${pale}"/>`;
+    }
+    case "cone": {
+      const ry = h * 0.13;
+      defs.push(`<linearGradient id="${gid}" x1="0" x2="1"><stop offset="0" stop-color="${dark}"/><stop offset="0.45" stop-color="${light}"/><stop offset="0.72" stop-color="${base}"/><stop offset="1" stop-color="${deep}"/></linearGradient>`);
+      return `<ellipse cx="${n(w / 2)}" cy="${n(h - ry)}" rx="${n(w / 2)}" ry="${n(ry)}" fill="${dark}"${stroke}/><path d="M${n(w / 2)} 0L${n(w)} ${n(h - ry)}A${n(w / 2)} ${n(ry)} 0 0 1 0 ${n(h - ry)}Z" fill="url(#${gid})"${stroke}/>`;
+    }
+    case "pyramid": {
+      const apex = w * 0.56;
+      return `<polygon points="${n(apex)},0 ${n(w)},${n(h)} ${n(w * 0.42)},${n(h)}" fill="${dark}"${stroke}/><polygon points="${n(apex)},0 ${n(w * 0.42)},${n(h)} 0,${n(h)}" fill="${light}"${stroke}/><polygon points="0,${n(h)} ${n(w * 0.42)},${n(h)} ${n(w)},${n(h)}" fill="${base}"/>`;
+    }
+    case "torus": {
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pale}"/><stop offset="0.35" stop-color="${base}"/><stop offset="0.72" stop-color="${dark}"/><stop offset="1" stop-color="${light}"/></linearGradient>`);
+      const outer = `M0 ${n(h / 2)}A${n(w / 2)} ${n(h / 2)} 0 1 0 ${n(w)} ${n(h / 2)}A${n(w / 2)} ${n(h / 2)} 0 1 0 0 ${n(h / 2)}Z`;
+      const inner = `M${n(w * 0.3)} ${n(h / 2)}A${n(w * 0.2)} ${n(h * 0.2)} 0 1 1 ${n(w * 0.7)} ${n(h / 2)}A${n(w * 0.2)} ${n(h * 0.2)} 0 1 1 ${n(w * 0.3)} ${n(h / 2)}Z`;
+      return `<path d="${outer} ${inner}" fill-rule="evenodd" fill="url(#${gid})"${stroke}/><path d="M${n(w * 0.16)} ${n(h * 0.3)}A${n(w * 0.42)} ${n(h * 0.42)} 0 0 1 ${n(w * 0.52)} ${n(h * 0.1)}" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="${n(Math.min(w, h) * 0.045)}" stroke-linecap="round"/>`;
+    }
+    default:
+      return "";
+  }
+}
+
 function renderShape(el: ShapeElement, pid: string, defs: string[]) {
+  if ((VOLUME_SHAPES as readonly string[]).includes(el.shape)) return renderVolume(el, pid, defs);
   const { width: w, height: h } = el;
   const fill = paintValue(el.fill, `${pid}-f`, defs);
   const stroke = strokeAttrs(el.stroke);
@@ -163,6 +224,8 @@ function renderShape(el: ShapeElement, pid: string, defs: string[]) {
       if (!head) return line;
       return `${line}<polygon points="${n(w - head)},${n(h / 2 - head / 2)} ${n(w)},${n(h / 2)} ${n(w - head)},${n(h / 2 + head / 2)}" fill="${color}"/>`;
     }
+    default:
+      return "";
   }
 }
 
@@ -181,7 +244,7 @@ export function textLines(el: TextElement, ctx: DynamicTextContext = {}) {
 
 /** Hauteur d'une ligne et position de la ligne de base dans cette hauteur. */
 export function lineMetrics(el: Pick<TextElement, "fontId" | "fontSize" | "lineHeight">) {
-  const font = getFont(el.fontId);
+  const font = isCustomFontId(el.fontId) ? { ascent: CUSTOM_FONT_ASCENT, descent: CUSTOM_FONT_DESCENT } : getFont(el.fontId);
   const box = el.fontSize * el.lineHeight;
   const baseline = (box - (font.ascent + font.descent) * el.fontSize) / 2 + font.ascent * el.fontSize;
   return { box, baseline };
@@ -237,29 +300,72 @@ function renderText(el: TextElement, pid: string, defs: string[], ctx: DynamicTe
     return `<text ${attrsFor(paint)} text-anchor="${anchor}">${tspans}</text>`;
   };
 
-  // Effets écho / néon / levé : copies colorées derrière le texte principal,
-  // mêmes règles que le rendu serveur (design.ts) pour un export identique.
+  // Effets écho / néon / levé / splice / glitch / 3D : copies colorées
+  // derrière le texte principal, mêmes règles que le rendu serveur
+  // (design.ts) pour un export identique. Splice et glitch découpent le
+  // texte principal en tranches horizontales décalées (clipPath), la 3D
+  // extrude des couches pleines en diagonale.
   const fx = el.effect;
+  let slices: { dx: number; y: number; height: number }[] | null = null;
   if (fx && fx.opacity > 0) {
-    const layers: { dx: number; dy: number; opacity: number; blur: number }[] =
+    type Layer = { dx: number; dy: number; opacity: number; blur: number; color: string };
+    const layers: Layer[] =
       fx.kind === "echo"
-        ? [3, 2, 1].map((step) => ({ dx: fx.offset * step, dy: fx.offset * step, opacity: fx.opacity * (0.35 + step * 0.2), blur: fx.blur }))
+        ? [3, 2, 1].map((step) => ({ dx: fx.offset * step, dy: fx.offset * step, opacity: fx.opacity * (0.35 + step * 0.2), blur: fx.blur, color: fx.color }))
         : fx.kind === "neon"
           ? [
-              { dx: 0, dy: 0, opacity: fx.opacity, blur: Math.max(fx.blur, size * 0.12) },
-              { dx: 0, dy: 0, opacity: fx.opacity * 0.8, blur: Math.max(fx.blur / 2, size * 0.05) },
+              { dx: 0, dy: 0, opacity: fx.opacity, blur: Math.max(fx.blur, size * 0.12), color: fx.color },
+              { dx: 0, dy: 0, opacity: fx.opacity * 0.8, blur: Math.max(fx.blur / 2, size * 0.05), color: fx.color },
             ]
-          : [{ dx: 0, dy: fx.offset, opacity: fx.opacity, blur: fx.blur }];
+          : fx.kind === "splice"
+            ? [{ dx: 0, dy: 0, opacity: fx.opacity, blur: fx.blur, color: fx.color }]
+            : fx.kind === "glitch"
+              ? [
+                  { dx: -fx.offset, dy: 0, opacity: fx.opacity * 0.85, blur: fx.blur, color: fx.color },
+                  { dx: fx.offset, dy: 0, opacity: fx.opacity * 0.85, blur: fx.blur, color: fx.color.toLowerCase() === "#f59e0b" ? "#059669" : "#f59e0b" },
+                ]
+              : fx.kind === "depth"
+                ? Array.from({ length: 14 }, (_, i) => 14 - i).map((step) => ({
+                    dx: (fx.offset * step) / 14,
+                    dy: (fx.offset * 0.72 * step) / 14,
+                    opacity: fx.opacity,
+                    blur: 0,
+                    color: fx.color,
+                  }))
+                : [{ dx: 0, dy: fx.offset, opacity: fx.opacity, blur: fx.blur, color: fx.color }];
     layers.forEach((layer, i) => {
       let filter = "";
       if (layer.blur > 0) {
         defs.push(`<filter id="${pid}-fx${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${n(layer.blur / 2)}"/></filter>`);
         filter = ` filter="url(#${pid}-fx${i})"`;
       }
-      parts.push(`<g transform="translate(${n(layer.dx)} ${n(layer.dy)})" opacity="${n(Math.min(1, layer.opacity))}"${filter}>${body(fx.color)}</g>`);
+      parts.push(`<g transform="translate(${n(layer.dx)} ${n(layer.dy)})" opacity="${n(Math.min(1, layer.opacity))}"${filter}>${body(layer.color)}</g>`);
     });
+    if (fx.kind === "splice") {
+      const cut = contentHeight * 0.52;
+      slices = [
+        { dx: -fx.offset * 0.55, y: -size * 0.2, height: cut + size * 0.2 },
+        { dx: fx.offset * 0.55, y: cut, height: contentHeight - cut + size * 0.3 },
+      ];
+    } else if (fx.kind === "glitch") {
+      const band = contentHeight / 6;
+      slices = [0, 0.8, -0.6, 0.4, -0.9, 0].map((shift, i) => ({
+        dx: fx.offset * shift,
+        y: i * band - (i === 0 ? size * 0.2 : 0),
+        height: band + (i === 0 ? size * 0.2 : 0) + (i === 5 ? size * 0.3 : 0),
+      }));
+    }
   }
-  parts.push(body(fill));
+  if (slices) {
+    slices.forEach((slice, i) => {
+      defs.push(
+        `<clipPath id="${pid}-slice${i}"><rect x="${n(-el.width)}" y="${n(slice.y)}" width="${n(el.width * 3)}" height="${n(slice.height)}"/></clipPath>`,
+      );
+      parts.push(`<g clip-path="url(#${pid}-slice${i})" transform="translate(${n(slice.dx)} 0)">${body(fill)}</g>`);
+    });
+  } else {
+    parts.push(body(fill));
+  }
   const inner = parts.join("");
   return dy ? `<g transform="translate(0 ${n(dy)})">${inner}</g>` : inner;
 }
@@ -442,7 +548,7 @@ export function svgId(id: string) {
   return `s${id.replace(/[^\w-]/g, "")}`;
 }
 
-export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean; liveVideo?: boolean } = {}) {
+export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean; animateLoopOnly?: boolean; liveVideo?: boolean; frameTimeMs?: number } = {}) {
   if (el.hidden) return "";
   const pid = svgId(el.id);
   const defs: string[] = [];
@@ -476,15 +582,25 @@ export function renderElement(el: DesignElement, ctx: DynamicTextContext & { ani
   if (el.opacity < 1) outer.push(`opacity="${n(el.opacity)}"`);
   const styles: string[] = [];
   if (el.blend && el.blend !== "normal") styles.push(`mix-blend-mode:${el.blend}`);
-  if (ctx.animate && el.animation) {
+  if (ctx.animate && el.animation && (!ctx.animateLoopOnly || isLoopingAnimation(el.animation.kind))) {
     const duration = Math.min(10000, Math.max(100, el.animation.durationMs ?? 900));
-    const loop = el.animation.kind === "pulse" || el.animation.kind === "float" || el.animation.kind === "spin";
+    const loop = isLoopingAnimation(el.animation.kind);
     outer.push(`class="marka-anim marka-anim-${el.animation.kind}"`);
     styles.push(`animation-duration:${duration}ms${loop ? ";animation-iteration-count:infinite;animation-direction:alternate" : ""}`);
   }
   if (styles.length) outer.push(`style="${styles.join(";")}"`);
   const defsMarkup = defs.length ? `<defs>${defs.join("")}</defs>` : "";
-  const group = `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${body}</g></g>`;
+  let group = `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${body}</g></g>`;
+  // Export GIF : l'animation est figée à l'instant demandé, autour du centre
+  // de l'élément comme les keyframes CSS (transform-box: fill-box).
+  if (ctx.frameTimeMs !== undefined && el.animation) {
+    const frame = animationFrame(el.animation, ctx.frameTimeMs, el.width, el.height);
+    const cx = n(el.x + el.width / 2);
+    const cy = n(el.y + el.height / 2);
+    const transform = frame.transform ? ` transform="translate(${cx} ${cy}) ${frame.transform} translate(${-cx} ${-cy})"` : "";
+    const opacity = frame.opacity < 1 ? ` opacity="${n(frame.opacity)}"` : "";
+    if (transform || opacity) group = `<g${transform}${opacity}>${group}</g>`;
+  }
   const link = el.link ? validElementLink(el.link) : null;
   return link ? `<a href="${escapeXml(link)}" target="_blank" rel="noopener noreferrer">${group}</a>` : group;
 }
@@ -520,9 +636,21 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
         projectName: options.projectName,
         date: options.date,
         animate: options.animate,
+        animateLoopOnly: options.animateLoopOnly,
         liveVideo: options.liveVideo,
+        frameTimeMs: options.frameTimeMs,
       }),
     )
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${renderBackground(page, doc, bleed)}${elements}</svg>`;
+  // Polices importées utilisées sur la page : intégrées au SVG pour que
+  // l'export navigateur et la présentation les rendent sans installation.
+  const usedFonts = (doc.fonts ?? []).filter((font) =>
+    page.elements.some((el) => el.type === "text" && el.fontId === `custom:${font.id}`),
+  );
+  const fontStyle = usedFonts.length
+    ? `<defs><style>${usedFonts
+        .map((font) => `@font-face{font-family:'${customFontFamily(`custom:${font.id}`)}';src:url(${font.src}) format('${font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : "woff"}');}`)
+        .join("")}</style></defs>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${fontStyle}${renderBackground(page, doc, bleed)}${elements}</svg>`;
 }

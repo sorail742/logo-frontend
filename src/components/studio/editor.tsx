@@ -24,6 +24,10 @@ import { buildBrand, type BrandLogos } from "@/lib/studio/brand";
 import { documentFonts } from "@/lib/studio/doc";
 import { imageFiles, prepareImage } from "@/lib/studio/images";
 import { renderPage } from "@/lib/studio/render";
+import { registerCustomFonts } from "@/lib/studio/custom-fonts";
+import { mergeDocs } from "@/lib/studio/merge";
+import type { DesignDoc } from "@/lib/studio/types";
+import { ApiError } from "@/lib/api/errors";
 import { ensureFonts } from "@/lib/studio/text";
 import { useWorkspace } from "@/hooks/use-workspace";
 import { useStudio } from "@/stores/studio";
@@ -33,6 +37,7 @@ import { StudioContext, type StudioContextValue } from "./context";
 import { ExportDialog } from "./export-dialog";
 import { Inspector } from "./inspector";
 import { PageStrip } from "./page-strip";
+import { PresenceAvatars, useStudioPresence } from "./presence";
 import { PresentationMode } from "./presentation";
 import { placeImages } from "./placement";
 import { ResizeDialog } from "./resize-dialog";
@@ -124,6 +129,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const revision = useStudio((s) => s.revision);
   const canUndo = useStudio((s) => s.past.length > 0);
   const commentMode = useStudio((s) => s.commentMode);
+  const selectionCount = useStudio((s) => s.selection.length);
   const pageIndex = useStudio((s) => s.pageIndex);
   const currentPage = doc?.pages[pageIndex];
   const canRedo = useStudio((s) => s.future.length > 0);
@@ -142,6 +148,15 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
   const fileInput = useRef<HTMLInputElement>(null);
   const frameTarget = useRef<string | null>(null);
   const savedRevision = useRef(0);
+  const sessionRef = useRef<string | null>(null);
+  /**
+   * Dernière version synchronisée avec le serveur : base de la fusion à
+   * trois voies quand un autre membre enregistre pendant nos modifications.
+   */
+  const baseRef = useRef<{ doc: DesignDoc; name: string; updatedAt: string } | null>(null);
+  const mergingRef = useRef(false);
+  /** Nom du membre qui vient d'enregistrer pendant nos modifications non sauvées. */
+  const [remoteUpdate, setRemoteUpdate] = useState<string | null>(null);
   const brandNameRef = useRef<string | undefined>(undefined);
   const saving = useRef<Promise<void> | null>(null);
 
@@ -154,6 +169,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     const d = design.data;
     useStudio.getState().load({ id: d.id, projectId: d.projectId, name: d.name, format: d.format }, d.doc);
     savedRevision.current = 0;
+    baseRef.current = { doc: d.doc, name: d.name, updatedAt: d.updatedAt };
     void ensureFonts(documentFonts(d.doc));
   }, [design.data]);
 
@@ -187,25 +203,87 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     brandNameRef.current = brand?.name;
   }, [brand?.name]);
 
+  // Polices importées du document : enregistrées pour le canevas dès
+  // l'ouverture et à chaque import, sinon le texte retomberait en sans-serif.
+  const docFonts = doc?.fonts;
+  useEffect(() => {
+    void registerCustomFonts(docFonts);
+  }, [docFonts]);
+
   // ─── Sauvegarde automatique ───
 
+  /**
+   * Fusion à trois voies avec la version distante (co-édition simultanée) :
+   * base synchronisée, nos modifications, version de l'autre membre.
+   * Appliquée comme une étape d'historique annulable, puis enregistrée
+   * par la sauvegarde en cours. Retourne false si la fusion est impossible.
+   */
+  const mergeRemote = useCallback(
+    async (remoteName?: string): Promise<boolean> => {
+      const state = useStudio.getState();
+      const base = baseRef.current;
+      if (!state.meta || !state.doc || !base || mergingRef.current) return false;
+      mergingRef.current = true;
+      try {
+        const fresh = await api.studio.get(state.meta.id);
+        const local = useStudio.getState();
+        if (!local.doc || !local.meta) return false;
+        const merged = mergeDocs(base.doc, local.doc, fresh.doc);
+        const mergedName = local.meta.name !== base.name ? local.meta.name : fresh.name;
+        local.change(() => merged.doc);
+        if (mergedName !== local.meta.name) useStudio.getState().rename(mergedName);
+        baseRef.current = { doc: fresh.doc, name: fresh.name, updatedAt: fresh.updatedAt };
+        setRemoteUpdate(null);
+        void ensureFonts(documentFonts(merged.doc));
+        void registerCustomFonts(merged.doc.fonts);
+        toast.success(t("presence.merged", { name: remoteName ?? t("presence.aMember"), count: merged.adopted }));
+        if (merged.conflicts > 0) toast.warning(t("presence.mergedConflicts", { count: merged.conflicts }));
+        return true;
+      } catch {
+        return false;
+      } finally {
+        mergingRef.current = false;
+      }
+    },
+    [t],
+  );
+
   const save = useCallback(async () => {
-    const state = useStudio.getState();
-    if (!state.doc || !state.meta || !canEdit) return;
-    const target = state.revision;
-    if (target === savedRevision.current) return;
-    setSaveState("saving");
-    try {
-      const thumbnail = await svgToPngDataUrl(renderPage(state.doc, 0, { projectName: brandNameRef.current }), { size: THUMBNAIL_SIZE }).catch(() => undefined);
-      await api.studio.save(state.meta.id, { name: state.meta.name, doc: state.doc, thumbnail });
-      savedRevision.current = target;
-      setSaveState(useStudio.getState().revision === target ? "saved" : "pending");
-      queryClient.invalidateQueries({ queryKey: qk.studio(state.meta.projectId) });
-    } catch (error) {
-      setSaveState("error");
-      onError(error);
+    if (!canEdit) return;
+    // En cas de sauvegarde simultanée d'un autre membre, le serveur répond
+    // 409 : on fusionne les deux versions et on réenregistre, borné à
+    // quelques tours pour ne jamais boucler.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const state = useStudio.getState();
+      if (!state.doc || !state.meta) return;
+      const target = state.revision;
+      if (target === savedRevision.current) return;
+      const sentDoc = state.doc;
+      const sentName = state.meta.name;
+      setSaveState("saving");
+      try {
+        const thumbnail = await svgToPngDataUrl(renderPage(sentDoc, 0, { projectName: brandNameRef.current }), { size: THUMBNAIL_SIZE }).catch(() => undefined);
+        const summary = await api.studio.save(state.meta.id, {
+          name: sentName,
+          doc: sentDoc,
+          thumbnail,
+          sessionId: sessionRef.current ?? undefined,
+          baseUpdatedAt: baseRef.current?.updatedAt || undefined,
+        });
+        savedRevision.current = target;
+        baseRef.current = { doc: sentDoc, name: sentName, updatedAt: summary.updatedAt || baseRef.current?.updatedAt || "" };
+        setSaveState(useStudio.getState().revision === target ? "saved" : "pending");
+        queryClient.invalidateQueries({ queryKey: qk.studio(state.meta.projectId) });
+        return;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409 && (await mergeRemote())) continue;
+        setSaveState("error");
+        onError(error);
+        return;
+      }
     }
-  }, [canEdit, onError, queryClient]);
+    setSaveState("error");
+  }, [canEdit, mergeRemote, onError, queryClient]);
 
   const flush = useCallback(async () => {
     if (saving.current) await saving.current;
@@ -213,6 +291,46 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
     await saving.current;
     saving.current = null;
   }, [save]);
+
+  // ─── Collaboration temps réel : présence, curseurs, sauvegardes des autres ───
+  const reloadRemote = useCallback(async () => {
+    const state = useStudio.getState();
+    if (!state.meta) return;
+    const page = state.pageIndex;
+    try {
+      const fresh = await api.studio.get(state.meta.id);
+      useStudio.getState().load({ id: fresh.id, projectId: fresh.projectId, name: fresh.name, format: fresh.format }, fresh.doc);
+      savedRevision.current = 0;
+      baseRef.current = { doc: fresh.doc, name: fresh.name, updatedAt: fresh.updatedAt };
+      setSaveState("saved");
+      setRemoteUpdate(null);
+      const pages = useStudio.getState().doc?.pages.length ?? 1;
+      if (page > 0) useStudio.getState().setPage(Math.min(page, pages - 1));
+      void ensureFonts(documentFonts(fresh.doc));
+    } catch (error) {
+      onError(error);
+    }
+  }, [onError]);
+
+  const presence = useStudioPresence(sdid, pageIndex, selectionCount, (name) => {
+    // Rien de non enregistré chez nous : on suit la version des autres en direct.
+    // Sinon co-édition : fusion automatique des deux versions, sauf pendant
+    // l'édition d'un texte où l'on propose la fusion sans interrompre.
+    const state = useStudio.getState();
+    if (state.revision === savedRevision.current) {
+      toast.success(t("presence.updatedBy", { name }));
+      void reloadRemote();
+    } else if (state.editingId) {
+      setRemoteUpdate(name);
+    } else {
+      void mergeRemote(name).then((merged) => {
+        if (!merged) setRemoteUpdate(name);
+      });
+    }
+  });
+  useEffect(() => {
+    sessionRef.current = presence.sessionId;
+  }, [presence.sessionId]);
 
   useEffect(() => {
     if (!revision || revision === savedRevision.current || !canEdit) return;
@@ -237,7 +355,7 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
       if (!files.length) return;
       const toastId = toast.loading(t("uploads.processing", { count: files.length }));
       try {
-        const prepared = await Promise.all(files.slice(0, 12).map((file) => prepareImage(file)));
+        const prepared = await Promise.all(files.slice(0, 12).map((file) => prepareImage(file, { preserveAnimation: true })));
         placeImages(prepared, at, frameId);
         toast.success(t("uploads.added", { count: prepared.length }), { id: toastId });
       } catch {
@@ -405,7 +523,8 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-2">
+            <PresenceAvatars peers={presence.peers} />
             <Button variant="ghost" size="icon" onClick={() => useStudio.getState().undo()} disabled={!canUndo} aria-label={t("editor.undo")} title={`${t("editor.undo")} (Ctrl+Z)`}>
               <Undo2 />
             </Button>
@@ -506,7 +625,46 @@ export function StudioEditor({ sdid }: Readonly<{ sdid: string }>) {
                 )}
               </div>
             )}
-            <StudioCanvas onDropFiles={(files, at, frame) => void importImages(files, at, frame)} onRequestImage={(frameId) => pickImages(frameId)} />
+            {remoteUpdate && (
+              <div className="flex flex-wrap items-center gap-3 border-b border-emerald-300 bg-emerald-50 px-4 py-2 dark:border-emerald-900 dark:bg-emerald-950/50" role="status">
+                <p className="min-w-0 flex-1 text-base font-semibold">{t("presence.conflict", { name: remoteUpdate })}</p>
+                <Button
+                  className="h-14 px-5 text-base font-bold"
+                  onClick={() => {
+                    const name = remoteUpdate;
+                    void mergeRemote(name).then((merged) => {
+                      if (merged) void flush();
+                    });
+                  }}
+                >
+                  {t("presence.merge")}
+                </Button>
+                <Button variant="outline" className="h-14 px-5 text-base font-bold" onClick={() => { if (window.confirm(t("presence.reloadConfirm"))) void reloadRemote(); }}>
+                  {t("presence.reload")}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-14 px-5 text-base font-bold"
+                  onClick={() => {
+                    // Garder la nôtre en connaissance de cause : la base avance
+                    // sur leur version, la sauvegarde écrase alors volontairement.
+                    const state = useStudio.getState();
+                    if (!state.meta) return;
+                    void api.studio
+                      .get(state.meta.id)
+                      .then((fresh) => {
+                        baseRef.current = { doc: fresh.doc, name: fresh.name, updatedAt: fresh.updatedAt };
+                        setRemoteUpdate(null);
+                        void flush();
+                      })
+                      .catch(onError);
+                  }}
+                >
+                  {t("presence.keepMine")}
+                </Button>
+              </div>
+            )}
+            <StudioCanvas onDropFiles={(files, at, frame) => void importImages(files, at, frame)} onRequestImage={(frameId) => pickImages(frameId)} peers={presence.peers} onCursor={presence.reportCursor} />
             <PageStrip />
           </main>
           {canEdit && (

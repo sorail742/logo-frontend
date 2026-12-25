@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, History, Languages, Loader2, Lock, LockOpen, MessageCircle, Replace, RotateCcw, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, Globe, History, Languages, Loader2, Lock, LockOpen, MessageCircle, Replace, Rocket, RotateCcw, Search, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -488,7 +488,10 @@ export function PagesGridDialog({ open, onOpenChange }: DialogProps) {
 export function ShareDialog({ open, onOpenChange }: DialogProps) {
   const t = useTranslations("studio.wave2.share");
   const te = useTranslations("studio.editor");
-  const { brand } = useStudioContext();
+  const locale = useLocale();
+  const onError = useApiErrorToast();
+  const queryClient = useQueryClient();
+  const { brand, flush } = useStudioContext();
   const doc = useStudio((s) => s.doc);
   const meta = useStudio((s) => s.meta);
   const pageIndex = useStudio((s) => s.pageIndex);
@@ -502,7 +505,33 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
       return "";
     }
   }, [open, link]);
+  const website = useQuery({
+    queryKey: qk.studioWebsite(meta?.id ?? ""),
+    queryFn: () => api.studio.webStatus(meta!.id),
+    enabled: open && Boolean(meta),
+  });
+  const publishWeb = useMutation({
+    mutationFn: async () => {
+      await flush();
+      return api.studio.publishWeb(meta!.id);
+    },
+    onSuccess: (state) => {
+      queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
+      toast.success(t("webDone"));
+    },
+    onError,
+  });
+  const unpublishWeb = useMutation({
+    mutationFn: () => api.studio.unpublishWeb(meta!.id),
+    onSuccess: (state) => {
+      queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
+      toast.success(t("webOff"));
+    },
+    onError,
+  });
   if (!doc || !meta) return null;
+  const web = website.data;
+  const webUrl = web?.slug && typeof window !== "undefined" ? `${window.location.origin}${locale === "fr" ? "" : `/${locale}`}/creation/${web.slug}` : "";
 
   const sendWhatsApp = async () => {
     setBusy(true);
@@ -538,7 +567,39 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
           <DialogDescription>{te("shareNote")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <div className="grid gap-2 rounded-xl border border-emerald-600/30 bg-gradient-to-br from-emerald-50 to-amber-50 p-3 dark:from-emerald-950/40 dark:to-amber-950/30">
+          <div className="grid gap-3 rounded-xl border bg-white p-4 dark:bg-transparent">
+            <p className="flex items-center gap-2 text-base font-black"><Globe className="size-5 text-emerald-700" aria-hidden="true" />{t("webTitle")}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t("webHelp")}</p>
+            {web?.published && webUrl ? (
+              <>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{t("webPublished")}</span>
+                  <span className="text-muted-foreground">{t("webViews", { count: web.views })}</span>
+                </p>
+                <p className="break-all rounded-lg bg-[#fbfaf6] px-3 py-2 text-sm font-medium dark:bg-white/5">{webUrl}</p>
+                {web.dirty && <p className="text-sm font-medium text-amber-700 dark:text-amber-400">{t("webDirty")}</p>}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button className="h-14 text-base font-bold" onClick={() => window.open(webUrl, "_blank", "noopener,noreferrer")}>{t("webOpen")}</Button>
+                  <Button variant="outline" className="h-14 text-base font-bold" onClick={() => void navigator.clipboard.writeText(webUrl).then(() => toast.success(te("linkCopied")), () => toast.error(te("linkFailed")))}>{t("webCopy")}</Button>
+                  <Button variant="outline" className="h-14 text-base font-bold" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(t("webWhatsappText", { name: meta.name, url: webUrl }))}`, "_blank", "noopener,noreferrer")}><MessageCircle />{t("webWhatsapp")}</Button>
+                  {web.dirty ? (
+                    <Button className="h-14 bg-amber-500 text-base font-bold text-amber-950 hover:bg-amber-400" disabled={publishWeb.isPending} onClick={() => publishWeb.mutate()}>{publishWeb.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}{t("webRepublish")}</Button>
+                  ) : (
+                    <Button variant="ghost" className="h-14 text-base font-bold" disabled={unpublishWeb.isPending} onClick={() => unpublishWeb.mutate()}>{unpublishWeb.isPending ? <Loader2 className="animate-spin" /> : <WifiOff />}{t("webUnpublish")}</Button>
+                  )}
+                </div>
+                {web.dirty && (
+                  <Button variant="ghost" className="h-14 text-base font-bold" disabled={unpublishWeb.isPending} onClick={() => unpublishWeb.mutate()}><WifiOff />{t("webUnpublish")}</Button>
+                )}
+              </>
+            ) : (
+              <Button className="h-14 text-base font-bold" disabled={publishWeb.isPending || website.isPending} onClick={() => publishWeb.mutate()}>
+                {publishWeb.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}
+                {t("webPublish")}
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-2 rounded-xl border bg-white p-4 dark:bg-transparent">
             <Button onClick={() => void sendWhatsApp()} disabled={busy} className="bg-emerald-700 text-white hover:bg-emerald-800">
               {busy ? <Loader2 className="animate-spin" /> : <MessageCircle />}
               {t("whatsapp")}

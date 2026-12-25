@@ -55,7 +55,7 @@ import type {
 } from "@/lib/types";
 import type { ArtworkStyle } from "@/lib/render/artwork";
 import type { SiteContent } from "@/lib/render/site";
-import type { DesignDoc, StudioDesign, StudioDesignSummary } from "@/lib/studio/types";
+import type { DesignDoc, StudioDesign, StudioDesignSummary, StudioWebState } from "@/lib/studio/types";
 import type {
   ApparelCheck,
   ApparelDesign,
@@ -72,6 +72,31 @@ import type {
 
 // Contrat du client API : une méthode par route REST (§13). Deux implémentations :
 // http.ts (API NestJS réelle) et mock/ (simulation locale).
+
+/** Membre présent dans une création Studio (collaboration temps réel, incluse sans mur payant). */
+export interface StudioPresencePeer {
+  userId: string;
+  sessionId: string;
+  name: string;
+  color: string;
+  pageIndex: number;
+  cursor: { x: number; y: number } | null;
+  selectionCount: number;
+  updatedAt: number;
+}
+
+export type StudioPresenceEvent =
+  | { kind: "roster"; peers: StudioPresencePeer[] }
+  | { kind: "peer"; peer: StudioPresencePeer }
+  | { kind: "leave"; userId: string; sessionId: string }
+  | { kind: "saved"; userId: string; sessionId: string | null; name: string; updatedAt: number };
+
+export interface StudioPresenceInput {
+  sessionId: string;
+  pageIndex: number;
+  cursor: { x: number; y: number } | null;
+  selectionCount: number;
+}
 
 export interface Session {
   accessToken: string;
@@ -211,6 +236,34 @@ export interface CheckoutResult {
   instructions?: string;
 }
 
+/** Réseaux du planificateur de publications (inclus, sans mur payant). */
+export type PlannerChannel = "FACEBOOK" | "INSTAGRAM" | "WHATSAPP" | "TIKTOK" | "PINTEREST" | "LINKEDIN" | "X";
+export type PlannerStatus = "PLANNED" | "PUBLISHED" | "CANCELLED";
+
+/** Publication planifiée : création du Studio, réseau, date, légende prête à coller. */
+export interface ScheduledPost {
+  id: string;
+  projectId: string;
+  designId: string;
+  designName: string;
+  designFormat: string;
+  thumbnail: string | null;
+  channel: PlannerChannel;
+  caption: string;
+  scheduledAt: string;
+  status: PlannerStatus;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduledPostInput {
+  designId: string;
+  channel: PlannerChannel;
+  caption?: string;
+  scheduledAt: string;
+}
+
 export interface ApiClient {
   readonly mode: "http" | "mock";
   /** Vrai si le module est disponible avec cette implémentation. */
@@ -327,8 +380,18 @@ export interface ApiClient {
     list(pid: string, options?: { trash?: boolean }): Promise<StudioDesignSummary[]>;
     create(pid: string, input: StudioDesignInput): Promise<StudioDesign>;
     get(sdid: string): Promise<StudioDesign>;
-    /** Sauvegarde (automatique) : nom, document, aperçu. */
-    save(sdid: string, patch: Partial<Pick<StudioDesignInput, "name" | "doc" | "thumbnail">>): Promise<StudioDesignSummary>;
+    /**
+     * Sauvegarde (automatique) : nom, document, aperçu. `baseUpdatedAt` est
+     * la version sur laquelle nos modifications reposent : si un autre
+     * membre a enregistré entre-temps, le serveur répond 409 au lieu
+     * d'écraser son travail, et l'éditeur fusionne les deux versions.
+     */
+    save(sdid: string, patch: Partial<Pick<StudioDesignInput, "name" | "doc" | "thumbnail">> & { sessionId?: string; baseUpdatedAt?: string }): Promise<StudioDesignSummary>;
+    /** Présence temps réel : signale page, curseur et sélection, reçoit soi-même et les autres présents. */
+    presence(sdid: string, input: StudioPresenceInput): Promise<{ me: StudioPresencePeer; peers: StudioPresencePeer[] }>;
+    leavePresence(sdid: string, sessionId: string): Promise<void>;
+    /** Flux présence (SSE) : roster, curseurs, départs, sauvegardes des autres. Retourne la coupure. */
+    presenceEvents(sdid: string, onEvent: (event: StudioPresenceEvent) => void): () => void;
     duplicate(sdid: string): Promise<StudioDesign>;
     /** Suppression douce : la création part à la corbeille. */
     remove(sdid: string): Promise<void>;
@@ -346,6 +409,17 @@ export interface ApiClient {
     cutout(pid: string, input: { image: string }, idempotencyKey: string): Promise<{ mask: string; costCredits: number }>;
     /** « Écriture magique » : réécrire, raccourcir, allonger, titrer (Groq ou repli local étiqueté). */
     writing(pid: string, input: { text: string; action: StudioWritingAction; language?: "fr" | "en" }): Promise<StudioWritingResult>;
+    /** Site web depuis le Studio : état, publication, dépublication (inclus). */
+    webStatus(sdid: string): Promise<StudioWebState>;
+    publishWeb(sdid: string): Promise<StudioWebState>;
+    unpublishWeb(sdid: string): Promise<StudioWebState>;
+  };
+
+  planner: {
+    list(pid: string): Promise<ScheduledPost[]>;
+    create(pid: string, input: ScheduledPostInput): Promise<ScheduledPost>;
+    update(id: string, patch: Partial<Omit<ScheduledPostInput, "designId">> & { status?: PlannerStatus }): Promise<ScheduledPost>;
+    remove(id: string): Promise<void>;
   };
 
   /** Textile (Module 5) : t-shirts, polos, maillots ; BAT validé par le client sans compte. */

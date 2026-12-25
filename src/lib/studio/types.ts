@@ -56,9 +56,14 @@ export type BlendMode = (typeof BLEND_MODES)[number];
 /** Rôle sémantique d'un élément : redimensionnement magique, application de la marque, contrôles. */
 export type ElementRole = "background" | "title" | "subtitle" | "body" | "logo" | "cta" | "photo" | "decor" | "info";
 
-/** Animation d'entrée d'un élément, jouée en présentation (CSS, reduced-motion respecté). */
-export type ElementAnimationKind = "fade" | "rise" | "zoom" | "spin" | "pulse" | "float";
-export const ELEMENT_ANIMATION_KINDS: ElementAnimationKind[] = ["fade", "rise", "zoom", "spin", "pulse", "float"];
+/** Animation d'un élément : entrée en présentation, boucle pour les autocollants animés (CSS, reduced-motion respecté). */
+export type ElementAnimationKind = "fade" | "rise" | "zoom" | "spin" | "pulse" | "float" | "wiggle" | "bounce";
+export const ELEMENT_ANIMATION_KINDS: ElementAnimationKind[] = ["fade", "rise", "zoom", "spin", "pulse", "float", "wiggle", "bounce"];
+/** Mouvements en boucle : visibles dans le canevas, la présentation et l'aperçu du panneau. */
+export const LOOPING_ANIMATION_KINDS: ElementAnimationKind[] = ["spin", "pulse", "float", "wiggle", "bounce"];
+export function isLoopingAnimation(kind: ElementAnimationKind) {
+  return LOOPING_ANIMATION_KINDS.includes(kind);
+}
 export interface ElementAnimation {
   kind: ElementAnimationKind;
   durationMs?: number;
@@ -88,8 +93,8 @@ interface ElementBase {
   blend?: BlendMode;
 }
 
-/** Effet de texte façon Canva, inclus : écho, néon ou levé, rendu canevas et serveur. */
-export type TextEffectKind = "echo" | "neon" | "lift";
+/** Effet de texte façon Canva, inclus : écho, néon, levé, splice, glitch ou 3D, rendu canevas et serveur. */
+export type TextEffectKind = "echo" | "neon" | "lift" | "splice" | "glitch" | "depth";
 export interface TextEffect {
   kind: TextEffectKind;
   color: string;
@@ -136,7 +141,7 @@ export interface TextElement extends ElementBase {
   lines?: string[];
 }
 
-export type ShapeKind = "rect" | "ellipse" | "triangle" | "polygon" | "star" | "line" | "arrow" | "blob" | "arch";
+export type ShapeKind = "rect" | "ellipse" | "triangle" | "polygon" | "star" | "line" | "arrow" | "blob" | "arch" | "cube" | "sphere" | "cylinder" | "cone" | "pyramid" | "torus";
 
 export interface ShapeElement extends ElementBase {
   type: "shape";
@@ -181,7 +186,7 @@ export interface ImageElement extends ElementBase {
   type: "image";
   /** Texte alternatif (accessibilité), 300 caractères maximum. */
   alt?: string;
-  /** data URL PNG ou JPEG (réduite à l'import). */
+  /** data URL PNG ou JPEG (réduite à l'import), ou GIF animé conservé tel quel (borné). */
   src: string;
   naturalWidth: number;
   naturalHeight: number;
@@ -304,6 +309,23 @@ export interface AudioTrack {
   endSec?: number;
 }
 
+/** Polices personnalisées importées du document, incluses sans mur payant (mêmes bornes que le serveur). */
+export const MAX_CUSTOM_FONTS = 4;
+export const MAX_CUSTOM_FONT_BYTES = 1_500_000;
+
+/**
+ * Police importée façon Canva : fichier TTF, OTF ou WOFF de l'utilisateur,
+ * intégré au document, référencé par les textes en « custom:<id> ».
+ * Rendue au canevas par FontFace et en tracés par le serveur à l'export.
+ */
+export interface CustomFont {
+  id: string;
+  name: string;
+  format: "ttf" | "otf" | "woff";
+  /** data URL de la police, bornée à 1,5 Mo. */
+  src: string;
+}
+
 export interface DesignDoc {
   version: 1;
   /** Étiquette d'historique (panneau Historique), posée par le store. */
@@ -317,6 +339,8 @@ export interface DesignDoc {
   pages: DesignPage[];
   /** Pistes audio (voix off, musique, sons), 6 au plus. */
   audio?: AudioTrack[];
+  /** Polices personnalisées importées, 4 au plus. */
+  fonts?: CustomFont[];
 }
 
 export interface StudioDesign {
@@ -332,6 +356,15 @@ export interface StudioDesign {
   deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Site web publié depuis le Studio : adresse /creation/<slug>, vues réelles. */
+export interface StudioWebState {
+  published: boolean;
+  slug: string | null;
+  publishedAt: string | null;
+  views: number;
+  dirty: boolean;
 }
 
 /** Liste : sans le document. */

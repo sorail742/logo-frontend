@@ -15,12 +15,16 @@ export const ANIMATION_CSS = `
 .marka-anim-spin{animation-name:marka-spin;animation-timing-function:ease-in-out}
 .marka-anim-pulse{animation-name:marka-pulse;animation-timing-function:ease-in-out}
 .marka-anim-float{animation-name:marka-float;animation-timing-function:ease-in-out}
+.marka-anim-wiggle{animation-name:marka-wiggle;animation-timing-function:ease-in-out}
+.marka-anim-bounce{animation-name:marka-bounce;animation-timing-function:ease-in-out}
 @keyframes marka-fade{from{opacity:0}to{opacity:1}}
 @keyframes marka-rise{from{opacity:0;transform:translateY(8%)}to{opacity:1;transform:translateY(0)}}
 @keyframes marka-zoom{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 @keyframes marka-spin{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes marka-pulse{from{transform:scale(1)}to{transform:scale(1.07)}}
 @keyframes marka-float{from{transform:translateY(2.5%)}to{transform:translateY(-2.5%)}}
+@keyframes marka-wiggle{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes marka-bounce{from{transform:translateY(3%) scale(.97)}to{transform:translateY(-4%) scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.marka-anim{animation:none!important}}
 `;
 
