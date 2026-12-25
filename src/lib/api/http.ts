@@ -4,6 +4,7 @@ import { tokenStore } from "./token";
 import { readLimitedBlob, readLimitedJson, ResponseTooLargeError } from "@/lib/limited-response";
 import { PLANS } from "@/lib/plans";
 import type { AdminStats, AdminUser, AppNotification, AuditEntry, CreditRequest, ModerationItem, BrandKit, Comment, Brief, EmailSignatureData, GenerationJob, HandwrittenData, ImageDetail, ImageStats, Invitation, JobEvent, JobStatus, LedgerEntry, LibraryCapabilities, LibraryFont, LibraryPhoto, Logo, LogoSpec, LogoVersion, Member, NameSuggestion, PaletteColor, PhotoPage, Slogan, Plan, Project, PublicKit, RecentImageJob, RecentPrompt, Signature, StampData, User, Website, WebsiteBrand, WebsiteMedia, WebsiteMessage, Workspace } from "@/lib/types";
+import { JERSEY_STYLES, type JerseyInput, type JerseyLayout } from "@/lib/apparel/jersey";
 import type { ApparelCheck, ApparelContent, ApparelDesign, ApparelDesignSummary, ApparelElement, ApparelRoster, ApparelTemplate, PublicProof, RosterSummary, RulePreset } from "@/lib/apparel/types";
 import { SITE_SOCIALS, SITE_THEMES, type SiteContent, type SiteImage, type SiteSection } from "@/lib/render/site";
 import type { DesignDoc, StudioDesign, StudioDesignSummary, StudioWebState } from "@/lib/studio/types";
@@ -2530,8 +2531,53 @@ function cleanStudioWebState(raw: unknown): StudioWebState {
     publishedAt: cleanIso(r.publishedAt),
     views: Number.isInteger(r.views) && (r.views as number) >= 0 ? Math.min(r.views as number, 100_000_000) : 0,
     dirty: r.dirty === true,
+    passwordProtected: r.passwordProtected === true,
   };
 }
+
+
+/** Planche maillots relue bornée : positions et alertes du serveur, jamais de valeur libre. */
+const cleanJerseyLayout = (raw: unknown, input: JerseyInput): JerseyLayout => {
+  const data = asRecord(raw) ?? {};
+  const num = (v: unknown, fallback: number, max: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : fallback;
+  const pagesRaw = Array.isArray(data.pages) ? data.pages.slice(0, 40) : [];
+  const pages = pagesRaw.map((pageRaw) => {
+    const page = asRecord(pageRaw) ?? {};
+    const placements = (Array.isArray(page.placements) ? page.placements.slice(0, 60) : []).flatMap((entry) => {
+      const p = asRecord(entry);
+      if (!p) return [];
+      return [{
+        index: Math.floor(num(p.index, 0, 59)),
+        name: typeof p.name === "string" ? p.name.slice(0, 24) : "",
+        number: typeof p.number === "string" && /^[0-9]{1,3}$/.test(p.number) ? p.number : "0",
+        xMm: num(p.xMm, 10, 420), yMm: num(p.yMm, 10, 420),
+        widthMm: num(p.widthMm, 0, 420), heightMm: num(p.heightMm, 0, 420),
+        numberHeightMm: num(p.numberHeightMm, 0, 350), nameHeightMm: num(p.nameHeightMm, 0, 80),
+        scale: num(p.scale, 1, 1),
+      }];
+    });
+    return { placements };
+  });
+  const warnings = (Array.isArray(data.warnings) ? data.warnings.slice(0, 80) : []).flatMap((entry) => {
+    const w = asRecord(entry);
+    return w && typeof w.message === "string"
+      ? [{ code: typeof w.code === "string" ? w.code.slice(0, 40) : "INFO", message: w.message.slice(0, 300), index: typeof w.index === "number" ? w.index : undefined }]
+      : [];
+  });
+  return {
+    sheet: input.sheet,
+    sheetWidthMm: num(data.sheetWidthMm, input.sheet === "A3" ? 297 : 210, 420),
+    sheetHeightMm: num(data.sheetHeightMm, input.sheet === "A3" ? 420 : 297, 420),
+    marginMm: num(data.marginMm, 10, 50),
+    mirror: typeof data.mirror === "boolean" ? data.mirror : input.mirror,
+    nameArc: typeof data.nameArc === "boolean" ? data.nameArc : input.nameArc,
+    styleId: JERSEY_STYLES.some((st) => st.id === data.styleId) ? (data.styleId as JerseyLayout["styleId"]) : input.styleId,
+    pages: pages.length ? pages : [{ placements: [] }],
+    warnings,
+    totals: { players: input.players.length, pages: pages.length || 1 },
+  };
+};
 
 export const httpClient: ApiClient = {
   mode: "http",
@@ -2773,6 +2819,7 @@ export const httpClient: ApiClient = {
     webStatus: async (sdid) => cleanStudioWebState(await get(`/studio-designs/${sdid}/website`)),
     publishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/publish`)),
     unpublishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/unpublish`)),
+    setWebPassword: async (sdid, password) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/password`, { password })),
   },
 
   planner: {
@@ -2851,6 +2898,20 @@ export const httpClient: ApiClient = {
         approvedAt: apparelIso(data.approvedAt),
       };
     },
+    jerseySheet: async (pid, input) =>
+      cleanJerseyLayout(
+        await post(`/projects/${pid}/apparel/jersey-sheet/validate`, {
+          players: input.players.slice(0, 60).map((p) => ({ name: p.name.slice(0, 24), number: p.number })),
+          styleId: input.styleId,
+          fillColor: cleanHex(input.fillColor),
+          outlineColor: cleanHex(input.outlineColor),
+          numberHeightCm: Math.min(35, Math.max(8, input.numberHeightCm)),
+          sheet: input.sheet,
+          mirror: input.mirror,
+          nameArc: input.nameArc,
+        }),
+        input,
+      ),
   },
 
   websites: {

@@ -27,6 +27,7 @@ import { hashSeed, renderArtwork, styleFromPrompt } from "@/lib/render/artwork";
 import { validElementLink, type DesignDoc, type StudioDesign } from "@/lib/studio/types";
 import { DEFAULT_TEMPLATES } from "@/lib/apparel/defaults";
 import { checkElements } from "@/lib/apparel/rules";
+import { layoutJerseySheet } from "@/lib/apparel/jersey";
 import type { ApparelDesign, ApparelIssue, ApparelTemplate, RosterEntry, RulePreset } from "@/lib/apparel/types";
 import { slugify } from "@/lib/format";
 import { brandAssets } from "@/lib/render/logo-assets";
@@ -244,7 +245,7 @@ function cleanStudioDocLinks(doc: DesignDoc): DesignDoc {
 
 const studioVersions = new Map<string, MockStudioVersion[]>();
 /** Site web Studio simulé : même état que le serveur, en mémoire de session. */
-const studioWebsites = new Map<string, { slug: string; publishedAt: string | null; views: number }>();
+const studioWebsites = new Map<string, { slug: string; publishedAt: string | null; views: number; passwordProtected?: boolean }>();
 function studioWebState(design: StudioDesign) {
   const site = studioWebsites.get(design.id);
   return {
@@ -253,6 +254,7 @@ function studioWebState(design: StudioDesign) {
     publishedAt: site?.publishedAt ?? null,
     views: site?.views ?? 0,
     dirty: Boolean(site?.publishedAt && design.updatedAt > site.publishedAt),
+    passwordProtected: Boolean(site?.passwordProtected),
   };
 }
 
@@ -1436,7 +1438,7 @@ export const mockClient: ApiClient = {
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
       const existing = studioWebsites.get(sdid);
       const slug = existing?.slug ?? `${slugify(design.name).slice(0, 40).replace(/-+$/, "") || "creation"}-${Math.random().toString(16).slice(2, 10)}`;
-      studioWebsites.set(sdid, { slug, publishedAt: now(), views: existing?.views ?? 0 });
+      studioWebsites.set(sdid, { slug, publishedAt: now(), views: existing?.views ?? 0, passwordProtected: existing?.passwordProtected });
       logActivity(design.projectId, `a publié le site web de sa création (/creation/${slug})`);
       return studioWebState(design);
     },
@@ -1445,6 +1447,15 @@ export const mockClient: ApiClient = {
       requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
       const existing = studioWebsites.get(sdid);
       if (existing) studioWebsites.set(sdid, { ...existing, publishedAt: null });
+      return studioWebState(design);
+    },
+    async setWebPassword(sdid, password) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      if (password !== null && (password.length < 4 || password.length > 72)) throw new Error("Mot de passe de 4 à 72 caractères");
+      const existing = studioWebsites.get(sdid);
+      if (existing) studioWebsites.set(sdid, { ...existing, passwordProtected: password !== null });
+      else if (password !== null) throw new Error("Publiez d'abord le site web");
       return studioWebState(design);
     },
     async presence(sdid, input) {
@@ -1923,6 +1934,10 @@ export const mockClient: ApiClient = {
       Object.assign(design, { status: "APPROVED", approvedAt: now() });
       saveApparel(apparelDesigns());
       return { status: design.status, approvedAt: design.approvedAt };
+    },
+    async jerseySheet(_pid, input) {
+      await wait();
+      return layoutJerseySheet(input);
     },
   },
 

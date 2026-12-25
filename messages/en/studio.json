@@ -574,7 +574,7 @@
       }
     ],
     "customFonts": "My fonts",
-    "customFontsHelp": "Import your TTF, OTF or WOFF font: it stays in this design, {max} at most, included without a subscription.",
+    "customFontsHelp": "Import your TTF, OTF, WOFF or WOFF2 font: it stays in this design, {max} at most, included without a subscription.",
     "customFontImport": "Import a font",
     "customFontAdded": "Font {name} added",
     "customFontApplied": "Font {name} applied",
@@ -582,7 +582,7 @@
     "customFontDelete": "Remove font {name}",
     "customFontApply": "Apply font {name}",
     "customFontTooLarge": "Font too large: 1.5 MB at most.",
-    "customFontInvalid": "File refused: a readable TTF, OTF or WOFF font is expected.",
+    "customFontInvalid": "File refused: a readable TTF, OTF, WOFF or WOFF2 font is expected.",
     "customFontsFull": "Limit reached: {max} imported fonts per design.",
     "customFontsRights": "Only import fonts you have the right to use."
   },
@@ -709,6 +709,11 @@
     "timelinePage": "Page {number}, {time}",
     "pageDuration": "Page {number} duration",
     "timelineHelp": "In autoplay, the presentation advances by these durations. Unset, a page with a clip lasts as long as its clip.",
+    "transitionTitle": "Transition into page {number}",
+    "transitions": { "none": "None", "fade": "Fade", "slide": "Slide", "zoom": "Zoom", "wipe": "Wipe" },
+    "transitionDuration": "Duration",
+    "transitionApplyAll": "Apply to every page",
+    "transitionHelp": "Played in the presentation and in the exported animated GIF, from the second page on. Included with no paywall.",
     "rights": "Only import videos you have the right to use."
   },
   "mockups": {
@@ -1471,6 +1476,7 @@
       "fade": "Fade",
       "slide": "Slide",
       "zoom": "Zoom",
+      "wipe": "Wipe",
       "none": "None"
     },
     "overview": "Overview",
@@ -1688,7 +1694,16 @@
       "webDone": "Website published",
       "webOff": "Website unpublished",
       "webWhatsapp": "Send the link on WhatsApp",
-      "webWhatsappText": "Here is my website \"{name}\": {url}"
+      "webWhatsappText": "Here is my website \"{name}\": {url}",
+      "webPasswordTitle": "Website password",
+      "webPasswordHelp": "Only people who know the password can open the website. Share it with trusted clients, for example on WhatsApp.",
+      "webPasswordOn": "Password protected website",
+      "webPasswordPlaceholder": "Password (at least 4 characters)",
+      "webPasswordSet": "Protect with this password",
+      "webPasswordChange": "Change the password",
+      "webPasswordRemove": "Remove the password",
+      "webPasswordDone": "Website password saved",
+      "webPasswordOff": "Website password removed"
     },
     "inspector": {
       "info": "Information",

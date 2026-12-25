@@ -16,7 +16,7 @@ import { downloadBlob, resolveFontVars, svgToPngBlob, svgToStandalone } from "@/
 import { buildZip, type ZipEntry } from "@/lib/render/zip";
 import { audioExtension } from "@/lib/studio/audio";
 import { animatedGifsInDoc } from "@/lib/studio/images";
-import { GIF_PAGE_SECONDS, encodeGif, hasPageAnimation, planGif, type RgbaFrame } from "@/lib/studio/gif";
+import { GIF_PAGE_SECONDS, blendTransition, encodeGif, hasPageAnimation, planGif, transitionProgress, type RgbaFrame } from "@/lib/studio/gif";
 import { pageDuration, videoExtension, videosInDoc } from "@/lib/studio/video";
 import { documentFonts } from "@/lib/studio/doc";
 import { renderPage } from "@/lib/studio/render";
@@ -79,7 +79,7 @@ async function videoEntries(doc: DesignDoc, pages: number[], base: string): Prom
   if (!clips.length) return [];
   const entries: ZipEntry[] = [];
   const manifest: string[] = [
-    `Timeline : ${pages.map((i) => `page ${i + 1} ${pageDuration(doc.pages[i]!).toFixed(1)} s`).join(", ")}`,
+    `Timeline : ${pages.map((i) => `page ${i + 1} ${pageDuration(doc.pages[i]!).toFixed(1)} s${doc.pages[i]!.transition ? `, transition ${doc.pages[i]!.transition!.kind} ${doc.pages[i]!.transition!.durationSec.toFixed(1)} s` : ""}`).join(", ")}`,
   ];
   for (const [i, { el, pageIndex }] of clips.entries()) {
     const file = `${base}-video-${i + 1}.${videoExtension(el)}`;
@@ -132,7 +132,9 @@ async function buildAnimatedGif(
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const frames: RgbaFrame[] = [];
   let fontDefs = "";
-  for (const index of pages) {
+  for (const [at, index] of pages.entries()) {
+    const previous = at > 0 ? frames[frames.length - 1] : undefined;
+    const transition = doc.pages[index]?.transition ?? null;
     for (let step = 0; step < plan.framesPerPage; step++) {
       const tMs = (step / plan.framesPerPage) * secondsPerPage * 1000;
       const svg = renderPage(doc, index, { projectName, frameTimeMs: tMs, outputWidth: width });
@@ -154,7 +156,12 @@ async function buildAnimatedGif(
         });
         ctx.clearRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
-        frames.push({ data: ctx.getImageData(0, 0, width, height).data, width, height });
+        const frame: RgbaFrame = { data: ctx.getImageData(0, 0, width, height).data, width, height };
+        frames.push(
+          previous && transition
+            ? blendTransition(previous, frame, transition.kind, transitionProgress(transition, tMs, secondsPerPage))
+            : frame,
+        );
       } finally {
         URL.revokeObjectURL(url);
       }
@@ -199,7 +206,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const pages = (selectedPages ?? (scope === "current" || doc.pages.length === 1 ? [pageIndex] : visiblePages)).filter((i) => i >= 0 && i < doc.pages.length);
   const base = slugify(meta.name) || "creation";
   const gifCount = animatedGifsInDoc(doc, pages).length;
-  const animated = hasPageAnimation(doc, pages);
+  const animated = hasPageAnimation(doc, pages) || pages.some((i, at) => at > 0 && doc.pages[i]?.transition);
   const gifPlan = planGif(pages.length, gifSeconds);
   const pixels = (s: number) => `${Math.round(doc.width * s)} × ${Math.round(doc.height * s)} px`;
 

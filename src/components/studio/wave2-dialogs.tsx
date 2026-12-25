@@ -496,6 +496,7 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
   const meta = useStudio((s) => s.meta);
   const pageIndex = useStudio((s) => s.pageIndex);
   const [busy, setBusy] = useState(false);
+  const [webPassword, setWebPassword] = useState("");
   const link = typeof window !== "undefined" ? window.location.href : "";
   const qr = useMemo(() => {
     if (!open || !link) return "";
@@ -526,6 +527,15 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
     onSuccess: (state) => {
       queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
       toast.success(t("webOff"));
+    },
+    onError,
+  });
+  const saveWebPassword = useMutation({
+    mutationFn: (password: string | null) => api.studio.setWebPassword(meta!.id, password),
+    onSuccess: (state, password) => {
+      queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
+      setWebPassword("");
+      toast.success(password === null ? t("webPasswordOff") : t("webPasswordDone"));
     },
     onError,
   });
@@ -591,6 +601,32 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
                 {web.dirty && (
                   <Button variant="ghost" className="h-14 text-base font-bold" disabled={unpublishWeb.isPending} onClick={() => unpublishWeb.mutate()}><WifiOff />{t("webUnpublish")}</Button>
                 )}
+                <div className="grid gap-2 border-t pt-3">
+                  <p className="flex items-center gap-2 text-base font-black"><Lock className="size-5 text-emerald-700" aria-hidden="true" />{t("webPasswordTitle")}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{t("webPasswordHelp")}</p>
+                  {web.passwordProtected && (
+                    <p><span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">{t("webPasswordOn")}</span></p>
+                  )}
+                  <Input
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={72}
+                    value={webPassword}
+                    onChange={(event) => setWebPassword(event.target.value)}
+                    placeholder={t("webPasswordPlaceholder")}
+                    aria-label={t("webPasswordTitle")}
+                    className="h-14 text-base"
+                  />
+                  <Button className="h-14 text-base font-bold" disabled={saveWebPassword.isPending || webPassword.length < 4} onClick={() => saveWebPassword.mutate(webPassword)}>
+                    {saveWebPassword.isPending ? <Loader2 className="animate-spin" /> : <Lock />}
+                    {web.passwordProtected ? t("webPasswordChange") : t("webPasswordSet")}
+                  </Button>
+                  {web.passwordProtected && (
+                    <Button variant="ghost" className="h-14 text-base font-bold" disabled={saveWebPassword.isPending} onClick={() => saveWebPassword.mutate(null)}>
+                      <LockOpen />{t("webPasswordRemove")}
+                    </Button>
+                  )}
+                </div>
               </>
             ) : (
               <Button className="h-14 text-base font-bold" disabled={publishWeb.isPending || website.isPending} onClick={() => publishWeb.mutate()}>

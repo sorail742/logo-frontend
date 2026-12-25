@@ -1,4 +1,4 @@
-import { MAX_VIDEO_BYTES, type DesignDoc, type DesignPage, type VideoElement } from "./types";
+import { MAX_VIDEO_BYTES, type DesignDoc, type DesignPage, type PageTransition, type PageTransitionKind, type VideoElement } from "./types";
 
 // Vidéo du Studio : clips importés et timeline des pages, inclus sans mur
 // payant. Mêmes bornes que le serveur (render/design-doc.ts) : 4 clips,
@@ -37,6 +37,23 @@ export function pageDuration(page: DesignPage): number {
   const clips = page.elements.filter((el): el is VideoElement => el.type === "video" && !el.hidden);
   if (clips.length) return Math.min(120, Math.max(...clips.map(clipLength)));
   return 5;
+}
+
+/** Transitions proposées dans le panneau Vidéo, dans l'ordre d'affichage. */
+export const PAGE_TRANSITION_KINDS: PageTransitionKind[] = ["fade", "slide", "zoom", "wipe"];
+
+/** Transition réglée d'une page, bornée comme le serveur, ou null. */
+export function pageTransition(page: DesignPage): PageTransition | null {
+  if (!page.transition || !PAGE_TRANSITION_KINDS.includes(page.transition.kind)) return null;
+  return {
+    kind: page.transition.kind,
+    durationSec: Math.min(2, Math.max(0.2, page.transition.durationSec || 0.6)),
+  };
+}
+
+/** Vrai si une page choisie (hors première) porte une transition à jouer. */
+export function hasPageTransition(doc: DesignDoc, pages: number[]): boolean {
+  return pages.some((i, at) => at > 0 && doc.pages[i] && pageTransition(doc.pages[i]!));
 }
 
 export function totalDuration(doc: DesignDoc): number {

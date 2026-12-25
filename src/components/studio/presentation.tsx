@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 // souris et au toucher, transitions (fondu, glissement, zoom), vue d'ensemble et écran noir,
 // comme dans un logiciel de présentation. Les raccourcis de l'éditeur sont suspendus.
 
-export type SlideTransition = "none" | "fade" | "slide" | "zoom";
-export const SLIDE_TRANSITIONS: SlideTransition[] = ["fade", "slide", "zoom", "none"];
+export type SlideTransition = "none" | "fade" | "slide" | "zoom" | "wipe";
+export const SLIDE_TRANSITIONS: SlideTransition[] = ["fade", "slide", "zoom", "wipe", "none"];
 
 const PREFERENCE_KEY = "studio:presentation-transition";
 const DURATION_MS = 520;
@@ -47,6 +47,11 @@ function frames(
       return {
         enter: [{ transform: `translateX(${direction * 100}%)` }, { transform: "translateX(0)" }],
         exit: [{ transform: "translateX(0)" }, { transform: `translateX(${-direction * 100}%)` }],
+      };
+    case "wipe":
+      return {
+        enter: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }],
+        exit: [{ opacity: 1 }, { opacity: 1 }],
       };
     case "zoom":
       return {
@@ -117,6 +122,8 @@ export function PresentationMode({
   const pageIndex = indices[index] ?? 0;
   const nextPageIndex = indices[index + 1];
   const [previous, setPrevious] = useState<{ index: number; direction: number } | null>(null);
+  // Transition réellement jouée : celle réglée sur la page entrante si elle existe.
+  const [played, setPlayed] = useState<{ kind: SlideTransition; durationMs: number }>({ kind: "fade", durationMs: DURATION_MS });
   const [transition, setTransition] = useState<SlideTransition>(readPreference);
   const [overview, setOverview] = useState(false);
   const [blank, setBlank] = useState<"black" | "white" | null>(null);
@@ -137,10 +144,19 @@ export function PresentationMode({
       setBlank(null);
       setOverview(false);
       if (next === index) return;
-      setPrevious({ index, direction: next > index ? 1 : -1 });
+      const direction = next > index ? 1 : -1;
+      const target = doc.pages[indices[next] ?? 0];
+      if (direction > 0 && target?.transition) {
+        setPlayed({ kind: target.transition.kind, durationMs: Math.min(2000, Math.max(200, target.transition.durationSec * 1000)) });
+      } else if (direction > 0 && target?.transition === null) {
+        setPlayed({ kind: "none", durationMs: DURATION_MS });
+      } else {
+        setPlayed({ kind: transition, durationMs: DURATION_MS });
+      }
+      setPrevious({ index, direction });
       setIndex(next);
     },
-    [index, total],
+    [index, total, doc, indices, transition],
   );
 
   // Lecture automatique : avance selon la durée timeline de la page quand
@@ -204,17 +220,17 @@ export function PresentationMode({
   useLayoutEffect(() => {
     if (!previous) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const motion = reduced ? null : frames(transition, previous.direction);
+    const motion = reduced ? null : frames(played.kind, previous.direction);
     if (!motion || !incoming.current || !outgoing.current) {
       setPrevious(null);
       return undefined;
     }
-    const options = { duration: DURATION_MS, easing: EASING, fill: "both" as const };
+    const options = { duration: played.durationMs, easing: EASING, fill: "both" as const };
     const enter = incoming.current.animate(motion.enter, options);
     outgoing.current.animate(motion.exit, options);
     enter.onfinish = () => setPrevious(null);
     return () => enter.cancel();
-  }, [previous, transition]);
+  }, [previous, played]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -317,7 +333,7 @@ export function PresentationMode({
   const ratio = doc.width / doc.height;
   const frameStyle = {
     aspectRatio: `${doc.width} / ${doc.height}`,
-    width: presenter ? `min(calc(100vw - 22rem), calc(100vh * ${ratio}))` : `min(100vw, calc(100vh * ${ratio}))`,
+    width: presenter ? `min(calc(100vw - 22rem), calc(100dvh * ${ratio}))` : `min(100vw, calc(100dvh * ${ratio}))`,
     marginRight: presenter ? "21rem" : undefined,
   };
   const button =

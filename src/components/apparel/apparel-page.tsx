@@ -39,6 +39,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import { GarmentPreview } from "./garment-view";
+import { JerseyPanel } from "./jersey-panel";
 import { STATUS_VARIANT } from "./status";
 
 // Textile du projet : tenues (t-shirts, polos, maillots) et création d'une tenue sur un support.
@@ -394,6 +395,8 @@ export function ApparelPage() {
           </div>
         </section>
       )}
+
+      <JerseyPanel />
 
       <section className="grid gap-3" aria-label={t("mine")}>
         <h2 className="text-lg font-extrabold tracking-tight">{t("mine")}</h2>

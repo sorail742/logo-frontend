@@ -69,6 +69,7 @@ import type {
   RosterSummary,
   RulePreset,
 } from "@/lib/apparel/types";
+import type { JerseyInput, JerseyLayout } from "@/lib/apparel/jersey";
 
 // Contrat du client API : une méthode par route REST (§13). Deux implémentations :
 // http.ts (API NestJS réelle) et mock/ (simulation locale).
@@ -416,6 +417,7 @@ export interface ApiClient {
     webStatus(sdid: string): Promise<StudioWebState>;
     publishWeb(sdid: string): Promise<StudioWebState>;
     unpublishWeb(sdid: string): Promise<StudioWebState>;
+    setWebPassword(sdid: string, password: string | null): Promise<StudioWebState>;
   };
 
   planner: {
@@ -446,6 +448,8 @@ export interface ApiClient {
     revokeProof(did: string): Promise<{ revoked: true }>;
     publicProof(token: string): Promise<PublicProof>;
     approveProof(token: string, approverName: string): Promise<{ status: ApparelStatus; approvedAt: string | null }>;
+    /** Planche maillots : validation et mise en page noms/numéros (tailles réelles, miroir presse). */
+    jerseySheet(pid: string, input: JerseyInput): Promise<JerseyLayout>;
   };
 
   websites: {

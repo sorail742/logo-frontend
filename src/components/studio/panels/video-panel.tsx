@@ -6,8 +6,8 @@ import { Clapperboard, Film, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { formatDuration } from "@/lib/studio/audio";
 import { createVideo, mapPage } from "@/lib/studio/doc";
-import { MAX_VIDEO_CLIPS, type VideoElement } from "@/lib/studio/types";
-import { VIDEO_ACCEPT, clipLength, pageDuration, probeVideo, totalDuration, videosInDoc } from "@/lib/studio/video";
+import { MAX_VIDEO_CLIPS, type PageTransitionKind, type VideoElement } from "@/lib/studio/types";
+import { PAGE_TRANSITION_KINDS, VIDEO_ACCEPT, clipLength, pageDuration, pageTransition, probeVideo, totalDuration, videosInDoc } from "@/lib/studio/video";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { SliderField } from "../fields";
@@ -193,6 +193,81 @@ export function VideoPanel() {
           }
         />
         <p className="text-xs leading-relaxed text-muted-foreground">{t("timelineHelp")}</p>
+
+        <div className="grid gap-3 border-t border-primary/10 pt-4">
+          <h4 className="text-base font-black">{t("transitionTitle", { number: pageIndex + 1 })}</h4>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("transitionTitle", { number: pageIndex + 1 })}>
+            <button
+              type="button"
+              aria-pressed={page.transition === null}
+              onClick={() => change((current) => mapPage(current, pageIndex, (p) => ({ ...p, transition: null })))}
+              className={cn(
+                "min-h-14 rounded-2xl border-2 px-3 text-base font-black transition",
+                page.transition === null ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25" : "border-primary/20 bg-[#fdfaf3] hover:border-primary/60",
+              )}
+            >
+              {t("transitions.none")}
+            </button>
+            {PAGE_TRANSITION_KINDS.map((kind: PageTransitionKind) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={pageTransition(page)?.kind === kind}
+                onClick={() =>
+                  change((current) =>
+                    mapPage(current, pageIndex, (p) => ({
+                      ...p,
+                      transition: { kind, durationSec: pageTransition(p)?.durationSec ?? 0.6 },
+                    })),
+                  )
+                }
+                className={cn(
+                  "min-h-14 rounded-2xl border-2 px-3 text-base font-black transition",
+                  pageTransition(page)?.kind === kind
+                    ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                    : "border-primary/20 bg-[#fdfaf3] hover:border-primary/60",
+                )}
+              >
+                {t(`transitions.${kind}`)}
+              </button>
+            ))}
+          </div>
+          {pageTransition(page) && (
+            <SliderField
+              label={t("transitionDuration")}
+              value={pageTransition(page)!.durationSec}
+              min={0.2}
+              max={2}
+              step={0.1}
+              format={(value) => `${value.toFixed(1).replace(".", ",")} s`}
+              onChange={(value) =>
+                change(
+                  (current) =>
+                    mapPage(current, pageIndex, (p) => ({
+                      ...p,
+                      transition: { kind: pageTransition(p)?.kind ?? "fade", durationSec: value },
+                    })),
+                  { merge: `page-transition-${page.id}` },
+                )
+              }
+            />
+          )}
+          {pageTransition(page) && doc.pages.length > 1 && (
+            <button
+              type="button"
+              onClick={() =>
+                change((current) => ({
+                  ...current,
+                  pages: current.pages.map((p, i) => (i === 0 ? p : { ...p, transition: pageTransition(page) })),
+                }))
+              }
+              className="min-h-14 rounded-2xl border-2 border-primary/30 bg-white px-5 text-base font-black text-primary transition hover:border-primary hover:bg-[#fdfaf3]"
+            >
+              {t("transitionApplyAll")}
+            </button>
+          )}
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("transitionHelp")}</p>
+        </div>
       </section>
 
       <p className="text-xs leading-relaxed text-muted-foreground">{t("rights")}</p>
