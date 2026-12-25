@@ -1,5 +1,6 @@
 import { resolveFontVars, svgToStandalone } from "@/lib/render/export";
 import { hasPageAnimation, transitionProgress } from "./gif";
+import { morphPage } from "./morph";
 import { renderPage } from "./render";
 import type { DesignDoc } from "./types";
 import { pageDuration, pageTransition } from "./video";
@@ -96,11 +97,15 @@ export async function recordVideoExport(
   // Images de page : page fixe mise en cache, page animée rendue à chaque pas.
   let fontDefs = "";
   const stillCache = new Map<number, ImageBitmap>();
-  const renderFrame = async (pageIndex: number, tMs: number): Promise<{ bitmap: ImageBitmap; cached: boolean }> => {
-    const still = !hasPageAnimation(doc, [pageIndex]);
+  const renderFrame = async (
+    pageIndex: number,
+    tMs: number,
+    frameDoc: DesignDoc = doc,
+  ): Promise<{ bitmap: ImageBitmap; cached: boolean }> => {
+    const still = frameDoc === doc && !hasPageAnimation(doc, [pageIndex]);
     const cached = still ? stillCache.get(pageIndex) : undefined;
     if (cached) return { bitmap: cached, cached: true };
-    const svg = renderPage(doc, pageIndex, {
+    const svg = renderPage(frameDoc, pageIndex, {
       projectName: options.projectName,
       frameTimeMs: tMs,
       outputWidth: width,
@@ -202,14 +207,24 @@ export async function recordVideoExport(
                 at++;
               }
               const pageIndex = pages[at]!;
-              const rendered = await renderFrame(pageIndex, rest * 1000);
-              const frame = rendered.bitmap;
               const transition = at > 0 ? pageTransition(doc.pages[pageIndex]!) : null;
               const progress = transition ? transitionProgress(transition, rest * 1000, plan.pageSeconds[at]!) : 1;
+              // Morph : page intermédiaire appariée rendue pour de vrai.
+              const frameDoc =
+                transition?.kind === "morph" && progress < 1
+                  ? {
+                      ...doc,
+                      pages: doc.pages.map((p, i) =>
+                        i === pageIndex ? morphPage(doc.pages[pages[at - 1]!]!, p, progress) : p,
+                      ),
+                    }
+                  : doc;
+              const rendered = await renderFrame(pageIndex, rest * 1000, frameDoc);
+              const frame = rendered.bitmap;
               ctx.globalAlpha = 1;
               ctx.fillStyle = "#ffffff";
               ctx.fillRect(0, 0, width, height);
-              if (transition && progress < 1) {
+              if (transition && transition.kind !== "morph" && progress < 1) {
                 const previousRendered = await renderFrame(pages[at - 1]!, plan.pageSeconds[at - 1]! * 1000 - 1);
                 ctx.drawImage(previousRendered.bitmap, 0, 0, width, height);
                 if (!previousRendered.cached) previousRendered.bitmap.close();

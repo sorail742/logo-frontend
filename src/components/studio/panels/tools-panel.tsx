@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useTranslations } from "next-intl";
-import { BarChart3, Eraser, PenLine, StickyNote, Table2 } from "lucide-react";
+import { BarChart3, Eraser, PenLine, Spline, StickyNote, Table2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { mix } from "@/lib/render/color";
-import { createShape, createSvg, createText, solid } from "@/lib/studio/doc";
+import { createConnector, createShape, createSvg, createText, solid } from "@/lib/studio/doc";
 import { ensureFonts, relayout } from "@/lib/studio/text";
-import type { DesignElement, TextElement } from "@/lib/studio/types";
+import { CONNECTOR_ROUTES, type ConnectorRoute, type DesignElement, type TextElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
 import { useStudioContext } from "../context";
 import { addCentered, pageUnit, useInkColors } from "../placement";
@@ -131,6 +131,12 @@ export function ToolsPanel() {
   const [rows, setRows] = useState(3);
   const [cols, setCols] = useState(3);
   const [chartData, setChartData] = useState("");
+  const [route, setRoute] = useState<ConnectorRoute>("elbow");
+  const selection = useStudio((s) => s.selection);
+  const pageElements = useStudio((s) => s.doc?.pages[s.pageIndex]?.elements);
+  const picked = (pageElements ?? []).filter((el) => selection.includes(el.id));
+  const connectable =
+    picked.length === 2 && picked.every((el) => !(el.type === "shape" && el.shape === "connector")) ? picked : null;
   const pen = color ?? accent;
   const palette = [...new Set([accent, secondary, ink, "#111827", "#dc2626", "#2563eb"])];
 
@@ -290,6 +296,27 @@ export function ToolsPanel() {
     toast.success(t("chartAdded"));
   };
 
+  const addConnector = () => {
+    if (!connectable) {
+      toast.error(t("connectorPickTwo"));
+      return;
+    }
+    const [from, to] = connectable as [DesignElement, DesignElement];
+    const exists = (pageElements ?? []).some(
+      (el) =>
+        el.type === "shape" &&
+        el.connector &&
+        ((el.connector.fromId === from.id && el.connector.toId === to.id) ||
+          (el.connector.fromId === to.id && el.connector.toId === from.id)),
+    );
+    if (exists) {
+      toast.error(t("connectorExists"));
+      return;
+    }
+    useStudio.getState().add([createConnector(from, to, route, accent, t("connectorName"))]);
+    toast.success(t("connectorAdded"));
+  };
+
   return (
     <div className="grid gap-5">
       <section className="grid gap-2">
@@ -344,6 +371,32 @@ export function ToolsPanel() {
             {t("clear")}
           </Button>
         </div>
+      </section>
+
+      <section className="grid gap-2">
+        <h3 className="flex items-center gap-1.5 text-xs font-semibold">
+          <Spline className="size-3.5 text-primary" aria-hidden="true" />
+          {t("connectorTitle")}
+        </h3>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{t("connectorHelp")}</p>
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={t("connectorRoute")}>
+          {CONNECTOR_ROUTES.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant={route === value ? "default" : "outline"}
+              aria-pressed={route === value}
+              onClick={() => setRoute(value)}
+              className="h-14 text-sm font-semibold"
+            >
+              {t(`connectorRoutes.${value}`)}
+            </Button>
+          ))}
+        </div>
+        <Button type="button" onClick={addConnector} disabled={!connectable} className="h-14 w-full text-base font-semibold">
+          {t("connectorAdd")}
+        </Button>
+        {!connectable && <p className="text-[11px] leading-relaxed text-muted-foreground">{t("connectorPickTwo")}</p>}
       </section>
 
       <section className="grid gap-2">

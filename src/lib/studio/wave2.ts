@@ -180,6 +180,8 @@ export function copyStyle(source: DesignElement, target: DesignElement): DesignE
       return target.type === "video" ? { ...target, ...common, fit: source.fit, radius: source.radius, volume: source.volume, muted: source.muted, loop: source.loop } : target;
     case "svg":
       return { ...target, ...common };
+    case "widget":
+      return target.type === "widget" ? { ...target, ...common, accent: source.accent } : target;
   }
 }
 

@@ -1281,6 +1281,49 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
     const paint = value as Record<string, unknown>;
     if (paint.type === "none") return true;
     if (paint.type === "solid") return hex(paint.color);
+    if (paint.type === "pattern") {
+      return (
+        numIn(paint.tileWidth, 0.1, 1000) &&
+        numIn(paint.tileHeight, 0.1, 1000) &&
+        (paint.rotation === undefined || numIn(paint.rotation, -180, 180)) &&
+        (paint.flip === undefined || typeof paint.flip === "boolean") &&
+        (paint.skew === undefined || numIn(paint.skew, -20, 20)) &&
+        Array.isArray(paint.shapes) &&
+        paint.shapes.length >= 1 &&
+        paint.shapes.length <= 256 &&
+        // Même budget de sommets que le serveur : forme, points et trous.
+        paint.shapes.reduce((sum: number, shape: unknown) => {
+          if (!shape || typeof shape !== "object") return sum + 4097;
+          const s = shape as Record<string, unknown>;
+          const pts = Array.isArray(s.points) ? s.points.length : 0;
+          const holes = Array.isArray(s.holes)
+            ? s.holes.reduce((acc: number, hole: unknown) => acc + (Array.isArray(hole) ? hole.length : 4097), 0)
+            : 0;
+          return sum + 1 + pts + holes;
+        }, 0) <= 4096 &&
+        paint.shapes.every((shape) => {
+          if (!shape || typeof shape !== "object") return false;
+          const s = shape as Record<string, unknown>;
+          return (
+            (s.kind === "rect" || s.kind === "ellipse" || s.kind === "polygon") &&
+            numIn(s.x, -1000, 2000) && numIn(s.y, -1000, 2000) &&
+            numIn(s.width, 0, 2000) && numIn(s.height, 0, 2000) &&
+            (s.color == null || hex(s.color)) &&
+            (s.strokeColor == null || hex(s.strokeColor)) &&
+            (s.opacity === undefined || numIn(s.opacity, 0, 1)) &&
+            (s.strokeWidth === undefined || numIn(s.strokeWidth, 0, 200)) &&
+            (s.points === undefined ||
+              (Array.isArray(s.points) && s.points.length <= 24 &&
+                s.points.every((pt) => Array.isArray(pt) && numIn(pt[0], -1000, 2000) && numIn(pt[1], -1000, 2000)))) &&
+            (s.holes === undefined ||
+              (Array.isArray(s.holes) && s.holes.length <= 8 &&
+                s.holes.every((hole) => Array.isArray(hole) && hole.length >= 2 && hole.length <= 24 &&
+                  hole.every((pt) => Array.isArray(pt) && numIn(pt[0], -1000, 2000) && numIn(pt[1], -1000, 2000))))) &&
+            (s.evenOdd === undefined || typeof s.evenOdd === "boolean")
+          );
+        })
+      );
+    }
     if (paint.type === "linear" || paint.type === "radial") {
       return (
         Array.isArray(paint.stops) &&
@@ -1309,7 +1352,19 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
       !numIn(e.width, 0.1, 100_000) ||
       !numIn(e.height, 0.1, 100_000) ||
       !numIn(e.rotation, -3600, 3600) ||
-      !numIn(e.opacity, 0, 1)
+      !numIn(e.opacity, 0, 1) ||
+      // Découpes PDF : mêmes bornes que le schéma serveur.
+      !(e.clips === undefined ||
+        (Array.isArray(e.clips) && e.clips.length <= 4 &&
+          e.clips.every((clip) => !!clip && typeof clip === "object" &&
+            Array.isArray((clip as Record<string, unknown>).paths) &&
+            ((clip as Record<string, unknown>).paths as unknown[]).length >= 1 &&
+            ((clip as Record<string, unknown>).paths as unknown[]).length <= 8 &&
+            ((clip as Record<string, unknown>).paths as unknown[]).every((path) =>
+              Array.isArray(path) && path.length >= 3 && path.length <= 240 &&
+              path.every((pt) => Array.isArray(pt) && numIn(pt[0], -2, 3) && numIn(pt[1], -2, 3))) &&
+            ((clip as Record<string, unknown>).evenOdd === undefined ||
+              typeof (clip as Record<string, unknown>).evenOdd === "boolean"))))
     ) {
       return false;
     }
@@ -1332,7 +1387,19 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
         return (
           ["rect", "ellipse", "triangle", "polygon", "star", "line", "arrow", "blob", "arch", "cube", "sphere", "cylinder", "cone", "pyramid", "torus"].includes(
             e.shape as string,
-          ) && paintOk(e.fill)
+          ) &&
+          paintOk(e.fill) &&
+          (e.points === undefined ||
+            (Array.isArray(e.points) &&
+              e.points.length >= 2 &&
+              e.points.length <= 240 &&
+              e.points.every((pt) => Array.isArray(pt) && numIn(pt[0], 0, 1) && numIn(pt[1], 0, 1)))) &&
+          (e.open === undefined || typeof e.open === "boolean") &&
+          (e.evenOdd === undefined || typeof e.evenOdd === "boolean") &&
+          (e.holes === undefined ||
+            (Array.isArray(e.holes) && e.holes.length <= 24 &&
+              e.holes.every((hole) => Array.isArray(hole) && hole.length >= 2 && hole.length <= 240 &&
+                hole.every((pt) => Array.isArray(pt) && numIn(pt[0], 0, 1) && numIn(pt[1], 0, 1)))))
         );
       case "icon":
         return (
@@ -1357,7 +1424,7 @@ const cleanStudioDoc = (raw: unknown, fallbackWidth: unknown, fallbackHeight: un
         return (
           typeof e.svg === "string" &&
           e.svg.length <= 500_000 &&
-          ["logo", "stamp", "graphic", "drawing"].includes(e.source as string)
+          ["logo", "stamp", "graphic", "drawing", "model3d", "library3d"].includes(e.source as string)
         );
       default:
         return false;
@@ -2532,6 +2599,10 @@ function cleanStudioWebState(raw: unknown): StudioWebState {
     views: Number.isInteger(r.views) && (r.views as number) >= 0 ? Math.min(r.views as number, 100_000_000) : 0,
     dirty: r.dirty === true,
     passwordProtected: r.passwordProtected === true,
+    domain: typeof r.domain === "string" && /^[a-z0-9](?:[a-z0-9.-]{1,251}[a-z0-9])$/.test(r.domain) ? r.domain : null,
+    domainVerified: r.domainVerified === true,
+    domainTxtHost: typeof r.domainTxtHost === "string" ? r.domainTxtHost.slice(0, 260) : null,
+    domainTxtValue: typeof r.domainTxtValue === "string" && /^marka-verification=[0-9a-f]{32}$/.test(r.domainTxtValue) ? r.domainTxtValue : null,
   };
 }
 
@@ -2858,6 +2929,8 @@ export const httpClient: ApiClient = {
     publishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/publish`)),
     unpublishWeb: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/unpublish`)),
     setWebPassword: async (sdid, password) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/password`, { password })),
+    setWebDomain: async (sdid, domain) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/domain`, { domain })),
+    verifyWebDomain: async (sdid) => cleanStudioWebState(await post(`/studio-designs/${sdid}/website/domain/verify`)),
   },
 
   planner: {

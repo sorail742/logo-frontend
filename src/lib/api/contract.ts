@@ -430,6 +430,8 @@ export interface ApiClient {
     publishWeb(sdid: string): Promise<StudioWebState>;
     unpublishWeb(sdid: string): Promise<StudioWebState>;
     setWebPassword(sdid: string, password: string | null): Promise<StudioWebState>;
+    setWebDomain(sdid: string, domain: string | null): Promise<StudioWebState>;
+    verifyWebDomain(sdid: string): Promise<StudioWebState>;
   };
 
   planner: {

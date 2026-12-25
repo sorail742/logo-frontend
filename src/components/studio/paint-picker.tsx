@@ -29,6 +29,10 @@ export function paintCss(paint: Paint) {
       return `linear-gradient(${paint.angle + 90}deg, ${paint.stops.map((s) => `${s.color} ${s.offset * 100}%`).join(", ")})`;
     case "radial":
       return `radial-gradient(circle, ${paint.stops.map((s) => `${s.color} ${s.offset * 100}%`).join(", ")})`;
+    case "pattern": {
+      const dot = paint.shapes.find((s) => s.color)?.color ?? "#111827";
+      return `radial-gradient(circle at 30% 30%, ${dot} 22%, transparent 24%), radial-gradient(circle at 75% 75%, ${dot} 22%, transparent 24%), #ffffff`;
+    }
   }
 }
 
@@ -211,7 +215,7 @@ export function PaintPicker({ value, onChange, label, gradients = true, allowNon
   const t = useTranslations("studio.paint");
   const [stopIndex, setStopIndex] = useState(0);
   const [harmonyKind, setHarmonyKind] = useState<HarmonyKind>("complementary");
-  const base = value.type === "solid" ? value.color : value.type === "none" ? "#111827" : (value.stops[0]?.color ?? "#111827");
+  const base = value.type === "solid" ? value.color : value.type === "none" ? "#111827" : value.type === "pattern" ? (value.shapes.find((s) => s.color)?.color ?? "#111827") : (value.stops[0]?.color ?? "#111827");
   const stops = value.type === "linear" || value.type === "radial" ? value.stops : null;
   const activeStop = stops ? Math.min(stopIndex, stops.length - 1) : 0;
   const current = stops ? stops[activeStop]!.color : base;
@@ -356,6 +360,39 @@ export function PaintPicker({ value, onChange, label, gradients = true, allowNon
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {value.type === "pattern" && (
+          <div className="flex items-center gap-2">
+            <span className="w-14 text-[11px] text-muted-foreground">{t("patternRotation")}</span>
+            <Slider
+              value={[Math.round(value.rotation ?? 0)]}
+              min={-180}
+              max={180}
+              onValueChange={(v) => onChange({ ...value, rotation: Array.isArray(v) ? v[0]! : (v as number) }, false)}
+              onValueCommitted={() => onChange(value, true)}
+              aria-label={t("patternRotation")}
+            />
+            <span className="w-9 text-right text-[11px] tabular-nums">{Math.round(value.rotation ?? 0)}°</span>
+          </div>
+        )}
+
+        {value.type === "pattern" && (
+          <div className="flex items-center gap-2">
+            <span className="w-14 text-[11px] text-muted-foreground">{t("patternSkew")}</span>
+            <Slider
+              value={[Math.round((Math.atan(value.skew ?? 0) * 180) / Math.PI)]}
+              min={-87}
+              max={87}
+              onValueChange={(v) => {
+                const deg = Array.isArray(v) ? v[0]! : (v as number);
+                onChange({ ...value, skew: Math.round(Math.tan((deg * Math.PI) / 180) * 10000) / 10000 }, false);
+              }}
+              onValueCommitted={() => onChange(value, true)}
+              aria-label={t("patternSkew")}
+            />
+            <span className="w-9 text-right text-[11px] tabular-nums">{Math.round((Math.atan(value.skew ?? 0) * 180) / Math.PI)}°</span>
           </div>
         )}
 

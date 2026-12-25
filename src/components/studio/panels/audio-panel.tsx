@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { AudioLines, Mic, Music, Pause, Play, Repeat, Square, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
+import { AudioLines, Megaphone, Mic, Music, Pause, Play, Repeat, Square, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { AUDIO_ACCEPT, blobToAudioDataUrl, formatDuration, playTrack, probeDuration } from "@/lib/studio/audio";
 import { LIBRARY_SOUNDS, librarySoundSrc, type LibrarySound } from "@/lib/studio/audio-library";
-import { newId } from "@/lib/studio/doc";
-import { MAX_AUDIO_TRACKS, type AudioKind, type AudioTrack } from "@/lib/studio/types";
+import { mapPage, newId } from "@/lib/studio/doc";
+import { MAX_AUDIO_TRACKS, MAX_VOICE_CHARS, type AudioKind, type AudioTrack, type PageVoice, type PageVoiceLang } from "@/lib/studio/types";
+import { pageDuration } from "@/lib/studio/video";
+import { estimateVoiceSec, pageVoice, speakVoice, stopVoice, voiceSupported } from "@/lib/studio/voice";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { SliderField } from "../fields";
@@ -32,6 +34,7 @@ export function AudioPanel() {
   const [elapsed, setElapsed] = useState(0);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   const tracks = doc?.audio ?? [];
   const page = doc?.pages[pageIndex];
@@ -46,6 +49,7 @@ export function AudioPanel() {
   useEffect(
     () => () => {
       preview.current?.audio.pause();
+      stopVoice();
       recorder.current?.stream.getTracks().forEach((track) => track.stop());
     },
     [],
@@ -190,6 +194,30 @@ export function AudioPanel() {
     }
   };
 
+  const voice = pageVoice(page);
+  const voiceDraft: PageVoice = page.voice ?? { text: "", lang: "fr", rate: 1, pitch: 1 };
+  const patchVoice = (patch: Partial<PageVoice>, merge = false) => {
+    change(
+      (current) =>
+        mapPage(current, pageIndex, (p) => {
+          const next = { ...(p.voice ?? { text: "", lang: "fr" as PageVoiceLang, rate: 1, pitch: 1 }), ...patch };
+          return { ...p, voice: { ...next, text: next.text.slice(0, MAX_VOICE_CHARS) } };
+        }),
+      merge ? { merge: `page-voice-${page.id}` } : "push",
+    );
+  };
+  const toggleSpeak = () => {
+    if (speaking) {
+      stopVoice();
+      setSpeaking(false);
+      return;
+    }
+    if (!voice) return;
+    stopPreview();
+    if (speakVoice(voice, () => setSpeaking(false))) setSpeaking(true);
+    else toast.error(t("synth.unsupported"));
+  };
+
   return (
     <div className="grid gap-4">
       <p className="text-sm leading-relaxed text-muted-foreground">{t("help")}</p>
@@ -237,6 +265,99 @@ export function AudioPanel() {
         }}
       />
       <p className="text-xs leading-relaxed text-muted-foreground">{full ? t("full", { max: MAX_AUDIO_TRACKS }) : t("limits", { max: MAX_AUDIO_TRACKS })}</p>
+
+      <section className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm" aria-label={t("synth.title")}>
+        <div>
+          <h3 className="flex items-center gap-2 text-lg font-black">
+            <Megaphone className="size-6 text-primary" aria-hidden="true" />
+            {t("synth.title", { number: pageIndex + 1 })}
+          </h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("synth.help")}</p>
+        </div>
+        <textarea
+          value={voiceDraft.text}
+          maxLength={MAX_VOICE_CHARS}
+          rows={3}
+          placeholder={t("synth.placeholder")}
+          aria-label={t("synth.title", { number: pageIndex + 1 })}
+          onChange={(event) => patchVoice({ text: event.target.value }, true)}
+          className="min-h-14 w-full resize-y rounded-2xl border-2 border-primary/20 bg-[#fdfaf3] px-4 py-3 text-base font-semibold outline-none transition focus:border-primary"
+        />
+        {!voice && page.caption?.text?.trim() && (
+          <button
+            type="button"
+            onClick={() => patchVoice({ text: page.caption!.text.slice(0, MAX_VOICE_CHARS) })}
+            className="min-h-14 rounded-2xl border-2 border-primary/30 bg-white px-5 text-base font-black text-primary transition hover:border-primary hover:bg-[#fdfaf3]"
+          >
+            {t("synth.useCaption")}
+          </button>
+        )}
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("synth.lang")}>
+          {(["fr", "en"] as PageVoiceLang[]).map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              aria-pressed={voiceDraft.lang === lang}
+              onClick={() => patchVoice({ lang })}
+              className={cn(
+                "min-h-14 rounded-2xl border-2 px-3 text-base font-black transition",
+                voiceDraft.lang === lang
+                  ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                  : "border-primary/20 bg-[#fdfaf3] hover:border-primary/60",
+              )}
+            >
+              {t(`synth.langs.${lang}`)}
+            </button>
+          ))}
+        </div>
+        <SliderField
+          label={t("synth.rate")}
+          value={Math.round(voiceDraft.rate * 100)}
+          min={50}
+          max={150}
+          format={(value) => `${value} %`}
+          onChange={(value) => patchVoice({ rate: value / 100 }, true)}
+        />
+        <SliderField
+          label={t("synth.pitch")}
+          value={Math.round(voiceDraft.pitch * 100)}
+          min={50}
+          max={150}
+          format={(value) => `${value} %`}
+          onChange={(value) => patchVoice({ pitch: value / 100 }, true)}
+        />
+        {voice && (
+          <p className="text-sm font-semibold text-muted-foreground" role="status">
+            {t("synth.estimate", { seconds: estimateVoiceSec(voice).toFixed(1), page: pageDuration(page).toFixed(1) })}
+            {estimateVoiceSec(voice) > pageDuration(page) ? ` ${t("synth.tooLong")}` : ""}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!voice}
+            onClick={toggleSpeak}
+            className="flex min-h-14 flex-1 items-center justify-center gap-3 rounded-2xl bg-primary px-5 text-base font-black text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110 disabled:opacity-50"
+          >
+            {speaking ? <Square className="size-6" aria-hidden="true" /> : <Play className="size-6" aria-hidden="true" />}
+            {speaking ? t("synth.stop") : t("synth.listen")}
+          </button>
+          {voice && (
+            <button
+              type="button"
+              onClick={() => {
+                stopVoice();
+                setSpeaking(false);
+                change((current) => mapPage(current, pageIndex, (p) => ({ ...p, voice: undefined })));
+              }}
+              className="min-h-14 rounded-2xl border-2 border-primary/30 bg-white px-5 text-base font-black text-primary transition hover:border-primary hover:bg-[#fdfaf3]"
+            >
+              {t("synth.remove")}
+            </button>
+          )}
+        </div>
+        {!voiceSupported() && <p className="text-sm font-semibold text-amber-700">{t("synth.unsupported")}</p>}
+      </section>
 
       <section className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm" aria-label={t("library.title")}>
         <div>

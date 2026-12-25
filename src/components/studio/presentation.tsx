@@ -14,17 +14,20 @@ import { ChevronLeft, ChevronRight, LayoutGrid, Maximize, Minimize, MonitorPlay,
 import { labelSvg } from "@/lib/render/svg";
 import { playTrack, tracksForPage } from "@/lib/studio/audio";
 import { pageDuration, playClip } from "@/lib/studio/video";
+import { estimateVoiceSec, pageVoice, speakVoice, stopVoice } from "@/lib/studio/voice";
+import { morphPage } from "@/lib/studio/morph";
 import { renderPage } from "@/lib/studio/render";
 import { ANIMATION_CSS } from "@/lib/studio/wave2";
 import type { DesignDoc } from "@/lib/studio/types";
 import { cn } from "@/lib/utils";
+import { WidgetOverlay } from "./widget-overlay";
 
 // Mode présentation : diapositives en plein écran sur fond noir, navigation au clavier, à la
 // souris et au toucher, transitions (fondu, glissement, zoom), vue d'ensemble et écran noir,
 // comme dans un logiciel de présentation. Les raccourcis de l'éditeur sont suspendus.
 
-export type SlideTransition = "none" | "fade" | "slide" | "zoom" | "wipe";
-export const SLIDE_TRANSITIONS: SlideTransition[] = ["fade", "slide", "zoom", "wipe", "none"];
+export type SlideTransition = "none" | "fade" | "slide" | "zoom" | "wipe" | "morph";
+export const SLIDE_TRANSITIONS: SlideTransition[] = ["fade", "slide", "zoom", "wipe", "morph", "none"];
 
 const PREFERENCE_KEY = "studio:presentation-transition";
 const DURATION_MS = 520;
@@ -146,7 +149,11 @@ export function PresentationMode({
       if (next === index) return;
       const direction = next > index ? 1 : -1;
       const incomingPage = doc.pages[indices[next] ?? 0];
-      if (direction > 0 && incomingPage?.transition) {
+      const outgoingPage = doc.pages[indices[index] ?? 0];
+      if (direction < 0 && outgoingPage?.transition?.kind === "morph") {
+        // Morph en arrière : les éléments repartent vers la page précédente.
+        setPlayed({ kind: "morph", durationMs: Math.min(2000, Math.max(200, outgoingPage.transition.durationSec * 1000)) });
+      } else if (direction > 0 && incomingPage?.transition) {
         setPlayed({ kind: incomingPage.transition.kind, durationMs: Math.min(2000, Math.max(200, incomingPage.transition.durationSec * 1000)) });
       } else if (direction > 0 && incomingPage?.transition === null) {
         setPlayed({ kind: "none", durationMs: DURATION_MS });
@@ -165,8 +172,9 @@ export function PresentationMode({
   useEffect(() => {
     if (!autoplay || overview || blank || index >= total - 1) return;
     const page = doc.pages[pageIndex];
-    const timed = page && (page.durationSec || page.elements.some((el) => el.type === "video" && !el.hidden));
-    const seconds = timed && page ? pageDuration(page) : autoplaySeconds;
+    const voice = page ? pageVoice(page) : null;
+    const timed = page && (page.durationSec || voice || page.elements.some((el) => el.type === "video" && !el.hidden));
+    const seconds = timed && page ? Math.max(pageDuration(page), voice ? estimateVoiceSec(voice) + 0.5 : 0) : autoplaySeconds;
     const timer = setTimeout(() => {
       go(index + 1);
       if (index + 1 >= total - 1) setAutoplay(false);
@@ -186,6 +194,19 @@ export function PresentationMode({
       .filter((track) => !track.muted)
       .map((track) => playTrack(track));
     return () => players.forEach((player) => player.pause());
+    // doc figé pendant la présentation ; la page pilote la lecture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageId, overview, blank]);
+
+  // Voix de synthèse de la page : lue par la voix de l'appareil à l'arrivée
+  // sur la diapositive, arrêtée au changement de page, en vue d'ensemble,
+  // écran masqué et à la fermeture.
+  useEffect(() => {
+    if (overview || blank) return undefined;
+    const page = doc.pages[pageIndex];
+    const voice = page ? pageVoice(page) : null;
+    if (voice) speakVoice(voice);
+    return () => stopVoice();
     // doc figé pendant la présentation ; la page pilote la lecture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, overview, blank]);
@@ -220,6 +241,39 @@ export function PresentationMode({
   useLayoutEffect(() => {
     if (!previous) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (played.kind === "morph" && !reduced && incoming.current) {
+      // Morph réel : la page intermédiaire appariée est rendue image par
+      // image, les éléments glissent de leur ancienne place à la nouvelle.
+      const fromPage = doc.pages[indices[previous.index] ?? 0];
+      const toPage = doc.pages[indices[index] ?? 0];
+      const slideEl = incoming.current.firstElementChild as HTMLElement | null;
+      if (fromPage && toPage && slideEl) {
+        const finalHtml = slideEl.innerHTML;
+        let raf = 0;
+        const startedAt = performance.now();
+        const step = (now: number) => {
+          const progress = Math.min(1, (now - startedAt) / played.durationMs);
+          const frameDoc = {
+            ...doc,
+            pages: doc.pages.map((p, i) => (i === (indices[index] ?? 0) ? morphPage(fromPage, toPage, progress) : p)),
+          };
+          slideEl.innerHTML = labelSvg(
+            fitted(renderPage(frameDoc, indices[index] ?? 0, { projectName, captions: true })),
+            toPage.name ?? "",
+          );
+          if (progress < 1) raf = requestAnimationFrame(step);
+          else {
+            slideEl.innerHTML = finalHtml;
+            setPrevious(null);
+          }
+        };
+        raf = requestAnimationFrame(step);
+        return () => {
+          cancelAnimationFrame(raf);
+          slideEl.innerHTML = finalHtml;
+        };
+      }
+    }
     const motion = reduced ? null : frames(played.kind, previous.direction);
     if (!motion || !incoming.current || !outgoing.current) {
       setPrevious(null);
@@ -230,7 +284,7 @@ export function PresentationMode({
     outgoing.current.animate(motion.exit, options);
     enter.onfinish = () => setPrevious(null);
     return () => enter.cancel();
-  }, [previous, played]);
+  }, [previous, played, doc, indices, index, projectName]);
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
@@ -369,6 +423,7 @@ export function PresentationMode({
             label={t("current", { label: label(index), number: index + 1, total })}
           />
         </div>
+        {!blank && !overview && <WidgetOverlay doc={doc} pageIndex={pageIndex} />}
         {blank && (
           <div
             className={cn("absolute inset-0", blank === "black" ? "bg-black" : "bg-white")}

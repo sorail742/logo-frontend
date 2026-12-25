@@ -1,7 +1,9 @@
 import type { IconNode } from "@/lib/render/icons";
 import { randomId, randomInt } from "@/lib/random";
 import type { DesignFormat } from "./formats";
+import { connectorGeometry } from "./connector";
 import type {
+  ConnectorRoute,
   DesignDoc,
   DesignElement,
   DesignPage,
@@ -13,6 +15,8 @@ import type {
   SvgElement,
   TextElement,
   VideoElement,
+  WidgetElement,
+  WidgetKind,
 } from "./types";
 
 // Création et transformations pures du document (aucune dépendance au navigateur).
@@ -55,7 +59,7 @@ export function createText(patch: Partial<TextElement> & Pick<TextElement, "text
 }
 
 export function createShape(shape: ShapeKind, patch: Partial<ShapeElement> = {}): ShapeElement {
-  const line = shape === "line" || shape === "arrow";
+  const line = shape === "line" || shape === "arrow" || shape === "connector";
   return {
     id: newId(),
     type: "shape",
@@ -108,13 +112,66 @@ export function createSvg(svg: string, source: SvgElement["source"], patch: Part
   return { id: newId(), type: "svg", svg, source, x: 0, y: 0, width: 300, height: 200, ...base, ...patch };
 }
 
+export function createWidget(kind: WidgetKind, patch: Partial<WidgetElement> = {}): WidgetElement {
+  return {
+    id: newId(),
+    type: "widget",
+    kind,
+    title: "",
+    options: kind === "calculator" ? [] : ["", ""],
+    correctIndex: kind === "quiz" ? 0 : undefined,
+    unitPrice: kind === "calculator" ? 0 : undefined,
+    x: 0,
+    y: 0,
+    width: 640,
+    height: 520,
+    ...base,
+    accent: "#0f766e",
+    ...patch,
+  };
+}
+
 /** Copie d'un élément avec un nouvel identifiant, décalée. */
 export function cloneElement<T extends DesignElement>(el: T, offset = 0): T {
   return { ...structuredClone(el), id: newId(), x: el.x + offset, y: el.y + offset };
 }
 
 export function clonePage(page: DesignPage): DesignPage {
-  return { ...structuredClone(page), id: newId(), elements: page.elements.map((el) => cloneElement(el)) };
+  const copies = page.elements.map((el) => cloneElement(el));
+  const remapped = new Map(page.elements.map((el, i) => [el.id, copies[i]!.id]));
+  // Les connecteurs de la copie relient les copies, pas les originaux.
+  for (const copy of copies) {
+    if (copy.type === "shape" && copy.connector) {
+      copy.connector = {
+        ...copy.connector,
+        fromId: remapped.get(copy.connector.fromId) ?? copy.connector.fromId,
+        toId: remapped.get(copy.connector.toId) ?? copy.connector.toId,
+      };
+    }
+  }
+  return { ...structuredClone(page), id: newId(), elements: copies };
+}
+
+/**
+ * Connecteur attaché entre deux éléments d'une page : boîte posée sur le
+ * trait calculé, trait à la couleur demandée, pointe à l'arrivée.
+ */
+export function createConnector(
+  from: DesignElement,
+  to: DesignElement,
+  route: ConnectorRoute,
+  color: string,
+  name: string,
+): ShapeElement {
+  const el = createShape("connector", {
+    name,
+    role: "decor",
+    fill: solid(color),
+    stroke: { color, width: 5, dash: "solid" },
+    connector: { fromId: from.id, toId: to.id, route },
+  });
+  const geometry = connectorGeometry(el, [from, to]);
+  return geometry ? { ...el, ...geometry.bounds } : el;
 }
 
 /** Remplace la page `index` par le résultat de `fn` (document immuable). */
@@ -173,6 +230,7 @@ export function documentColors(doc: DesignDoc): string[] {
     if (!paint) return;
     if (paint.type === "solid") colors.add(paint.color.toLowerCase());
     if (paint.type === "linear" || paint.type === "radial") paint.stops.forEach((s) => colors.add(s.color.toLowerCase()));
+    if (paint.type === "pattern") paint.shapes.forEach((s) => { if (s.color) colors.add(s.color.toLowerCase()); if (s.strokeColor) colors.add(s.strokeColor.toLowerCase()); });
   };
   for (const page of doc.pages) {
     addPaint(page.background);

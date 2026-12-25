@@ -78,12 +78,14 @@ const fixElement =
 function paintColors(paint: Paint): string[] {
   if (paint.type === "solid") return [paint.color];
   if (paint.type === "linear" || paint.type === "radial") return paint.stops.map((s) => s.color);
+  if (paint.type === "pattern") return paint.shapes.flatMap((s) => [s.color, s.strokeColor].filter((c): c is string => !!c));
   return [];
 }
 
 function mapPaint(paint: Paint, fn: (c: string) => string): Paint {
   if (paint.type === "solid") return { ...paint, color: fn(paint.color) };
   if (paint.type === "linear" || paint.type === "radial") return { ...paint, stops: paint.stops.map((s) => ({ ...s, color: fn(s.color) })) };
+  if (paint.type === "pattern") return { ...paint, shapes: paint.shapes.map((s) => ({ ...s, color: s.color ? fn(s.color) : s.color, strokeColor: s.strokeColor ? fn(s.strokeColor) : s.strokeColor })) };
   return paint;
 }
 

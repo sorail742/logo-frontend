@@ -46,7 +46,7 @@ import { aabb, union } from "@/lib/studio/geometry";
 import { relayout } from "@/lib/studio/text";
 import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
-import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, isLoopingAnimation, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement, type VideoElement } from "@/lib/studio/types";
+import { BLEND_MODES, CONNECTOR_ROUTES, ELEMENT_ANIMATION_KINDS, isLoopingAnimation, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement, type VideoElement, type WidgetElement } from "@/lib/studio/types";
 import { ANIMATION_CSS, asBackground, copyStyle } from "@/lib/studio/wave2";
 import { formatDuration } from "@/lib/studio/audio";
 import { toast } from "sonner";
@@ -145,6 +145,7 @@ export function Inspector() {
       {single?.type === "image" && <ImageSection el={single} update={update} />}
       {single?.type === "video" && <VideoSection el={single} update={update} />}
       {single?.type === "svg" && <SvgSection el={single} update={update} />}
+      {single?.type === "widget" && <WidgetSection el={single} update={update} colorProps={colorProps} />}
 
       <Section title={t("layout")}>
         <div className="grid grid-cols-2 gap-2">
@@ -245,6 +246,11 @@ export function Inspector() {
             ))}
           </NativeSelect>
         </div>
+        {single?.clips?.length ? (
+          <Button variant="outline" className="min-h-14 w-full" onClick={() => update((el) => ({ ...el, clips: undefined }))}>
+            {t("removeClip")}
+          </Button>
+        ) : null}
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground">{t("shadow")}</span>
           <Switch
@@ -592,7 +598,7 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
 function ShapeSection({ el, update, colorProps }: Readonly<{ el: ShapeElement; update: Updater; colorProps: ColorProps }>) {
   const t = useTranslations("studio.inspector");
   const shape = (fn: (el: ShapeElement) => ShapeElement, key?: string) => update((e) => (e.type === "shape" ? fn(e) : e), key);
-  const line = el.shape === "line" || el.shape === "arrow";
+  const line = el.shape === "line" || el.shape === "arrow" || el.shape === "connector";
   return (
     <Section title={t("shape")}>
       {!line && (
@@ -625,8 +631,39 @@ function ShapeSection({ el, update, colorProps }: Readonly<{ el: ShapeElement; u
         </Row>
       )}
       {el.shape === "rect" && <SliderField label={t("radius")} value={Math.round(el.radius ?? 0)} min={0} max={Math.round(Math.min(el.width, el.height) / 2)} onChange={(v) => shape((e) => ({ ...e, radius: v }), "radius")} />}
-      {(el.shape === "polygon" || el.shape === "star") && <SliderField label={el.shape === "star" ? t("points") : t("sides")} value={el.sides ?? 5} min={3} max={24} onChange={(v) => shape((e) => ({ ...e, sides: v }), "sides")} />}
+      {((el.shape === "polygon" && !el.points) || el.shape === "star") && <SliderField label={el.shape === "star" ? t("points") : t("sides")} value={el.sides ?? 5} min={3} max={24} onChange={(v) => shape((e) => ({ ...e, sides: v }), "sides")} />}
       {el.shape === "star" && <SliderField label={t("innerRatio")} value={Math.round((el.innerRatio ?? 0.5) * 100)} min={15} max={95} format={(v) => `${v} %`} onChange={(v) => shape((e) => ({ ...e, innerRatio: v / 100 }), "inner")} />}
+      {el.shape === "connector" && el.connector && (
+        <>
+          <Row label={t("connectorRoute")}>
+            <ToggleButtons
+              label={t("connectorRoute")}
+              value={el.connector.route}
+              onChange={(route) => shape((e) => (e.connector ? { ...e, connector: { ...e.connector, route } } : e))}
+              options={CONNECTOR_ROUTES.map((route) => ({
+                value: route,
+                label: t(`connectorRoutes.${route}`),
+                icon: <span className="text-[10px] font-medium">{t(`connectorRoutes.${route}`)}</span>,
+              }))}
+            />
+          </Row>
+          <Row label={t("connectorStartArrow")}>
+            <Switch
+              checked={Boolean(el.connector.startArrow)}
+              onCheckedChange={(on) => shape((e) => (e.connector ? { ...e, connector: { ...e.connector, startArrow: on || undefined } } : e))}
+              aria-label={t("connectorStartArrow")}
+            />
+          </Row>
+          <Row label={t("connectorEndArrow")}>
+            <Switch
+              checked={el.connector.endArrow !== false}
+              onCheckedChange={(on) => shape((e) => (e.connector ? { ...e, connector: { ...e.connector, endArrow: on ? undefined : false } } : e))}
+              aria-label={t("connectorEndArrow")}
+            />
+          </Row>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">{t("connectorAttached")}</p>
+        </>
+      )}
       {el.shape === "blob" && (
         <Button variant="outline" size="sm" onClick={() => shape((e) => ({ ...e, seed: randomInt(1000) }))}>
           <Shuffle />
@@ -697,6 +734,96 @@ function VideoSection({ el, update }: Readonly<{ el: VideoElement; update: Updat
         </Button>
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">{tv("inspectorHelp")}</p>
+    </Section>
+  );
+}
+
+/** Réglages d'une application interactive : question, réponses, bonne réponse ou prix réel. */
+function WidgetSection({ el, update, colorProps }: Readonly<{ el: WidgetElement; update: Updater; colorProps: ColorProps }>) {
+  const t = useTranslations("studio.widget");
+  const widget = (fn: (el: WidgetElement) => WidgetElement, key?: string) => update((e) => (e.type === "widget" ? fn(e) : e), key);
+  return (
+    <Section title={t("section")}>
+      <label className="grid gap-1 text-xs text-muted-foreground">
+        {t("title")}
+        <Input
+          value={el.title}
+          maxLength={120}
+          className="h-11 text-sm"
+          onChange={(e) => widget((w) => ({ ...w, title: e.target.value.slice(0, 120) }), "widget-title")}
+        />
+      </label>
+      {el.kind !== "calculator" && (
+        <div className="grid gap-2">
+          {el.options.map((option, i) => (
+            <div key={i} className="flex items-center gap-2">
+              {el.kind === "quiz" && (
+                <input
+                  type="radio"
+                  name={`widget-correct-${el.id}`}
+                  checked={el.correctIndex === i}
+                  aria-label={`${t("correct")} ${i + 1}`}
+                  title={t("correct")}
+                  className="size-5 shrink-0 accent-emerald-700"
+                  onChange={() => widget((w) => ({ ...w, correctIndex: i }))}
+                />
+              )}
+              <Input
+                value={option}
+                maxLength={80}
+                aria-label={t("option", { number: i + 1 })}
+                className="h-11 min-w-0 flex-1 text-sm"
+                onChange={(e) =>
+                  widget((w) => ({ ...w, options: w.options.map((o, j) => (j === i ? e.target.value.slice(0, 80) : o)) }), `widget-option-${i}`)
+                }
+              />
+              {el.options.length > 2 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() =>
+                    widget((w) => ({
+                      ...w,
+                      options: w.options.filter((_, j) => j !== i),
+                      correctIndex: w.kind === "quiz" ? Math.min(w.correctIndex ?? 0, w.options.length - 2) : w.correctIndex,
+                    }))
+                  }
+                >
+                  {t("removeOption")}
+                </Button>
+              )}
+            </div>
+          ))}
+          {el.options.length < 4 && (
+            <Button variant="outline" className="min-h-11" onClick={() => widget((w) => ({ ...w, options: [...w.options, ""] }))}>
+              {t("addOption")}
+            </Button>
+          )}
+        </div>
+      )}
+      {el.kind === "calculator" && (
+        <>
+          <NumberField
+            label={t("unitPrice")}
+            value={el.unitPrice ?? 0}
+            min={0}
+            max={100000000}
+            onChange={(v) => widget((w) => ({ ...w, unitPrice: Math.max(0, Math.min(100000000, Math.round(v))) }), "widget-price")}
+          />
+          <label className="grid gap-1 text-xs text-muted-foreground">
+            {t("unitLabel")}
+            <Input
+              value={el.unitLabel ?? ""}
+              maxLength={20}
+              className="h-11 text-sm"
+              onChange={(e) => widget((w) => ({ ...w, unitLabel: e.target.value.slice(0, 20) || undefined }), "widget-unit")}
+            />
+          </label>
+        </>
+      )}
+      <ColorPicker value={el.accent} onChange={(accent) => widget((w) => ({ ...w, accent }), "widget-accent")} label={t("accent")} {...colorProps} />
+      <p className="text-xs leading-relaxed text-muted-foreground">{t("help")}</p>
     </Section>
   );
 }

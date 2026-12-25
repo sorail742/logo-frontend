@@ -497,6 +497,7 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
   const pageIndex = useStudio((s) => s.pageIndex);
   const [busy, setBusy] = useState(false);
   const [webPassword, setWebPassword] = useState("");
+  const [webDomain, setWebDomain] = useState("");
   const link = typeof window !== "undefined" ? window.location.href : "";
   const qr = useMemo(() => {
     if (!open || !link) return "";
@@ -536,6 +537,23 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
       queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
       setWebPassword("");
       toast.success(password === null ? t("webPasswordOff") : t("webPasswordDone"));
+    },
+    onError,
+  });
+  const saveWebDomain = useMutation({
+    mutationFn: (domain: string | null) => api.studio.setWebDomain(meta!.id, domain),
+    onSuccess: (state, domain) => {
+      queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
+      setWebDomain("");
+      toast.success(domain === null ? t("webDomainOff") : t("webDomainDone"));
+    },
+    onError,
+  });
+  const verifyWebDomain = useMutation({
+    mutationFn: () => api.studio.verifyWebDomain(meta!.id),
+    onSuccess: (state) => {
+      queryClient.setQueryData(qk.studioWebsite(meta!.id), state);
+      toast.success(t("webDomainVerifiedDone"));
     },
     onError,
   });
@@ -624,6 +642,58 @@ export function ShareDialog({ open, onOpenChange }: DialogProps) {
                   {web.passwordProtected && (
                     <Button variant="ghost" className="h-14 text-base font-bold" disabled={saveWebPassword.isPending} onClick={() => saveWebPassword.mutate(null)}>
                       <LockOpen />{t("webPasswordRemove")}
+                    </Button>
+                  )}
+                </div>
+                <div className="grid gap-2 border-t pt-3">
+                  <p className="flex items-center gap-2 text-base font-black"><Globe className="size-5 text-emerald-700" aria-hidden="true" />{t("webDomainTitle")}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{t("webDomainHelp")}</p>
+                  {web.domain && (
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className={web.domainVerified ? "rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200"}>
+                        {web.domainVerified ? t("webDomainVerified") : t("webDomainAttached")}
+                      </span>
+                      <span className="break-all text-sm font-bold">{web.domain}</span>
+                    </p>
+                  )}
+                  {web.domain && !web.domainVerified && web.domainTxtHost && web.domainTxtValue && (
+                    <div className="grid gap-2 rounded-lg bg-[#fbfaf6] p-3 dark:bg-white/5">
+                      <p className="text-sm leading-relaxed text-muted-foreground">{t("webDomainTxtHelp")}</p>
+                      {([[t("webDomainTxtName"), web.domainTxtHost], [t("webDomainTxtValue"), web.domainTxtValue]] as const).map(([label, value]) => (
+                        <div key={label} className="grid gap-1">
+                          <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</span>
+                          <div className="flex min-w-0 items-stretch gap-2">
+                            <code className="min-w-0 flex-1 break-all rounded-md bg-white px-3 py-2 text-sm dark:bg-black/30">{value}</code>
+                            <Button variant="outline" className="h-14 shrink-0 text-base font-bold" onClick={() => void navigator.clipboard.writeText(value).then(() => toast.success(te("linkCopied")), () => toast.error(te("linkFailed")))}>{t("webDomainCopy")}</Button>
+                          </div>
+                        </div>
+                      ))}
+                      <Button className="h-14 text-base font-bold" disabled={verifyWebDomain.isPending} onClick={() => verifyWebDomain.mutate()}>
+                        {verifyWebDomain.isPending ? <Loader2 className="animate-spin" /> : <Globe />}{t("webDomainVerify")}
+                      </Button>
+                    </div>
+                  )}
+                  {web.domainVerified && web.domain && (
+                    <Button className="h-14 text-base font-bold" onClick={() => window.open(`https://${web.domain}`, "_blank", "noopener,noreferrer")}>{t("webDomainOpen")}</Button>
+                  )}
+                  <Input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    maxLength={253}
+                    value={webDomain}
+                    onChange={(event) => setWebDomain(event.target.value)}
+                    placeholder={t("webDomainPlaceholder")}
+                    aria-label={t("webDomainTitle")}
+                    className="h-14 text-base"
+                  />
+                  <Button className="h-14 text-base font-bold" disabled={saveWebDomain.isPending || webDomain.trim().length < 4} onClick={() => saveWebDomain.mutate(webDomain.trim())}>
+                    {saveWebDomain.isPending ? <Loader2 className="animate-spin" /> : <Globe />}
+                    {web.domain ? t("webDomainChange") : t("webDomainAttach")}
+                  </Button>
+                  {web.domain && (
+                    <Button variant="ghost" className="h-14 text-base font-bold" disabled={saveWebDomain.isPending} onClick={() => saveWebDomain.mutate(null)}>
+                      <WifiOff />{t("webDomainRemove")}
                     </Button>
                   )}
                 </div>

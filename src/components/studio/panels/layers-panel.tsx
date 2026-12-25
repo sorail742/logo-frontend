@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Clapperboard, Eye, EyeOff, Focus, GripVertical, Image as ImageIcon, Lock, LockOpen, Shapes, Sparkles, Stamp, Type } from "lucide-react";
+import { Clapperboard, Eye, EyeOff, Focus, GripVertical, Image as ImageIcon, Lock, LockOpen, MousePointerClick, Shapes, Sparkles, Stamp, Type } from "lucide-react";
 import { mapPage } from "@/lib/studio/doc";
 import type { DesignElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 // Calques de la page : du premier plan vers le fond, réordonnables par glisser-déposer,
 // avec visibilité, verrouillage et renommage (double-clic).
 
-const ICONS = { text: Type, shape: Shapes, icon: Sparkles, image: ImageIcon, video: Clapperboard, svg: Stamp } as const;
+const ICONS = { text: Type, shape: Shapes, icon: Sparkles, image: ImageIcon, video: Clapperboard, svg: Stamp, widget: MousePointerClick } as const;
 
 export function LayersPanel() {
   const t = useTranslations("studio.layers");
