@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Clapperboard, Download, Eye, FileImage, FileText, FileType2, Loader2, type LucideIcon } from "lucide-react";
+import { Clapperboard, Download, Eye, FileImage, FileText, FileType2, Film, Loader2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +18,7 @@ import { audioExtension } from "@/lib/studio/audio";
 import { animatedGifsInDoc } from "@/lib/studio/images";
 import { GIF_PAGE_SECONDS, blendTransition, encodeGif, hasPageAnimation, planGif, transitionProgress, type RgbaFrame } from "@/lib/studio/gif";
 import { captionsSrt, pageCaption, pageDuration, videoExtension, videosInDoc } from "@/lib/studio/video";
+import { VIDEO_EXPORT_SIDES, pickVideoMime, planVideoExport, recordVideoExport } from "@/lib/studio/video-export";
 import { documentFonts } from "@/lib/studio/doc";
 import { renderPage } from "@/lib/studio/render";
 import { ensureFonts } from "@/lib/studio/text";
@@ -29,7 +30,7 @@ import { useStudioContext } from "./context";
 // Export : PNG et JPG produits dans le navigateur (toutes résolutions), PDF d'impression
 // (taille réelle, fond perdu, traits de coupe) et SVG au texte vectorisé produits par le serveur.
 
-type Format = "png" | "jpg" | "pdf" | "svg" | "gif";
+type Format = "png" | "jpg" | "pdf" | "svg" | "gif" | "video";
 
 const FORMATS: { id: Format; icon: LucideIcon }[] = [
   { id: "png", icon: FileImage },
@@ -37,6 +38,7 @@ const FORMATS: { id: Format; icon: LucideIcon }[] = [
   { id: "pdf", icon: FileText },
   { id: "svg", icon: FileType2 },
   { id: "gif", icon: Clapperboard },
+  { id: "video", icon: Film },
 ];
 
 function openDownload(url: string) {
@@ -199,6 +201,13 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [gifSeconds, setGifSeconds] = useState<number>(2);
   const [gifPreview, setGifPreview] = useState<{ url: string; size: number } | null>(null);
   const gifBlob = useRef<Blob | null>(null);
+  const [videoSide, setVideoSide] = useState<number>(720);
+  const [videoPreview, setVideoPreview] = useState<{ url: string; size: number; extension: string } | null>(null);
+  const [videoProgress, setVideoProgress] = useState<number | null>(null);
+  const videoBlob = useRef<{ blob: Blob; extension: string } | null>(null);
+  useEffect(() => () => { if (videoPreview) URL.revokeObjectURL(videoPreview.url); }, [videoPreview]);
+  const clearVideoPreview = () => { videoBlob.current = null; setVideoPreview(null); setVideoProgress(null); };
+  const clearPreviews = () => { clearGifPreview(); clearVideoPreview(); };
   useEffect(() => () => { if (gifPreview) URL.revokeObjectURL(gifPreview.url); }, [gifPreview]);
   const clearGifPreview = () => { gifBlob.current = null; setGifPreview(null); };
   if (!doc || !meta) return null;
@@ -210,6 +219,9 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const gifCount = animatedGifsInDoc(doc, pages).length;
   const animated = hasPageAnimation(doc, pages) || pages.some((i, at) => at > 0 && doc.pages[i]?.transition);
   const gifPlan = planGif(pages.length, gifSeconds);
+  const videoPlan = planVideoExport(doc, pages, videoSide);
+  const videoMime = pickVideoMime();
+  const clipCount = videosInDoc(doc).filter(({ el, pageIndex }) => pages.includes(pageIndex) && !el.hidden).length;
   const pixels = (s: number) => `${Math.round(doc.width * s)} × ${Math.round(doc.height * s)} px`;
 
   const deliver = async (files: ZipEntry[], kind: string) => {
@@ -226,6 +238,32 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     if (!pages.length) return;
     setBusy(true);
     try {
+      if (format === "video") {
+        if (videoBlob.current) {
+          downloadBlob(videoBlob.current.blob, `${base}.${videoBlob.current.extension}`);
+          toast.success(t("done"));
+          onOpenChange(false);
+          return;
+        }
+        if (!videoMime) throw new Error(t("videoUnsupported"));
+        if (videoPlan.tooLong) throw new Error(t("videoTooLong", { seconds: Math.round(videoPlan.totalSeconds) }));
+        await flush();
+        if (server) {
+          const plan = await api.studio.videoPlan(meta.id, pages, videoSide);
+          if (plan.tooLong) throw new Error(t("videoTooLong", { seconds: Math.round(plan.totalSeconds) }));
+        }
+        await ensureFonts(documentFonts(doc));
+        setVideoProgress(0);
+        const result = await recordVideoExport(doc, pages, {
+          maxSide: videoSide,
+          projectName: brand?.name,
+          onProgress: (ratio) => setVideoProgress(ratio),
+        });
+        videoBlob.current = result;
+        setVideoPreview({ url: URL.createObjectURL(result.blob), size: result.blob.size, extension: result.extension });
+        setVideoProgress(null);
+        return;
+      }
       if (format === "gif") {
         if (gifBlob.current) {
           downloadBlob(gifBlob.current, `${base}.gif`);
@@ -285,7 +323,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{doc.print ? t("printDescription", { width: doc.print.widthMm, height: doc.print.heightMm }) : t("description", { size: pixels(1) })}</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={t("format")}>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="radiogroup" aria-label={t("format")}>
           {FORMATS.map(({ id, icon: Icon }) => {
             const disabled = id === "pdf" && !server;
             return (
@@ -295,8 +333,8 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 role="radio"
                 aria-checked={format === id}
                 disabled={disabled}
-                onClick={() => { setFormat(id); clearGifPreview(); }}
-                className={cn("grid place-items-center gap-1 rounded-xl border p-3 text-xs font-semibold uppercase transition disabled:opacity-40", format === id ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted")}
+                onClick={() => { setFormat(id); clearPreviews(); }}
+                className={cn("grid min-h-14 place-items-center gap-1 rounded-xl border p-3 text-xs font-semibold uppercase transition disabled:opacity-40", format === id ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted")}
                 title={disabled ? t("serverOnly") : undefined}
               >
                 <Icon className="size-5" aria-hidden="true" />
@@ -306,7 +344,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           })}
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">{t(`help.${format}`, { print: doc.print ? "yes" : "no" })}</p>
-        {gifCount > 0 && format !== "gif" && (
+        {gifCount > 0 && format !== "gif" && format !== "video" && (
           <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-xs font-medium leading-relaxed text-emerald-950">
             {t(format === "svg" ? "gif.embedded" : format === "pdf" ? "gif.pdf" : "gif.fixed")}
           </p>
@@ -322,7 +360,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 aria-checked={scope === s}
                 onClick={() => {
                   setScope(s);
-                  setSelectedPages(s === "all" ? visiblePages : [pageIndex]); clearGifPreview();
+                  setSelectedPages(s === "all" ? visiblePages : [pageIndex]); clearPreviews();
                 }}
                 className={cn("rounded-md py-1.5 transition", scope === s ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}
               >
@@ -343,7 +381,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={(e) => { setSelectedPages(e.target.checked ? [...pages, i].sort((a, b) => a - b) : pages.filter((value) => value !== i)); clearGifPreview(); }}
+                      onChange={(e) => { setSelectedPages(e.target.checked ? [...pages, i].sort((a, b) => a - b) : pages.filter((value) => value !== i)); clearPreviews(); }}
                       className="accent-emerald-700"
                     />
                     {page.name || t("pageNumber", { number: i + 1 })}
@@ -355,7 +393,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             {!pages.length && <p className="text-[11px] text-destructive">{t("noPageSelected")}</p>}
           </fieldset>
         )}
-        {format !== "gif" && (
+        {format !== "gif" && format !== "video" && (
         <div className="grid gap-2">
           <label className="flex items-center justify-between text-xs">
             {t("includeNotes")}
@@ -441,10 +479,63 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </div>
         )}
 
+        {format === "video" && (
+          <div className="grid gap-3">
+            {!videoMime && (
+              <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-sm font-medium leading-relaxed text-emerald-950">{t("videoUnsupported")}</p>
+            )}
+            {(clipCount > 0 || gifCount > 0) && (
+              <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-sm font-medium leading-relaxed text-emerald-950">{t("videoFirstFrame")}</p>
+            )}
+            {videoPlan.tooLong && (
+              <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-sm font-medium leading-relaxed text-emerald-950">
+                {t("videoTooLong", { seconds: Math.round(videoPlan.totalSeconds) })}
+              </p>
+            )}
+            <div className="grid gap-1.5">
+              <span className="text-sm font-semibold">{t("gifSize")}</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {VIDEO_EXPORT_SIDES.map((side) => (
+                  <button key={side} type="button" onClick={() => { setVideoSide(side); clearVideoPreview(); }} aria-pressed={videoSide === side} className={cn("min-h-14 rounded-lg border px-2 py-1.5 text-sm transition", videoSide === side ? "border-primary bg-primary/5 font-medium text-primary" : "hover:bg-muted")}>
+                    {side} px
+                    <span className="block text-xs text-muted-foreground">{t(side === 720 ? "gifLight" : "videoSharp")}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("videoSummary", {
+                seconds: Math.round(videoPlan.totalSeconds),
+                pages: pages.length,
+                tracks: videoPlan.audioTracks,
+                extension: (videoMime?.extension ?? "webm").toUpperCase(),
+                width: videoPlan.width,
+                height: videoPlan.height,
+              })}
+            </p>
+            {videoProgress !== null && (
+              <div className="grid gap-1.5" role="status">
+                <div className="h-3 overflow-hidden rounded-full bg-emerald-950/10">
+                  <div className="h-full rounded-full bg-emerald-700 transition-[width]" style={{ width: `${Math.round(videoProgress * 100)}%` }} />
+                </div>
+                <p className="text-sm font-medium text-emerald-950">{t("videoRecording", { percent: Math.round(videoProgress * 100) })}</p>
+              </div>
+            )}
+            {videoPreview && (
+              <figure className="grid justify-items-center gap-1.5 rounded-xl border bg-[#fffdf8] p-3">
+                <video src={videoPreview.url} controls playsInline className="max-h-64 w-auto rounded-lg shadow-sm" aria-label={t("videoPreviewAlt")} />
+                <figcaption className="text-sm font-medium text-muted-foreground">
+                  {t("videoPreviewSize", { size: Math.max(1, Math.round(videoPreview.size / 1024)), extension: videoPreview.extension.toUpperCase() })}
+                </figcaption>
+              </figure>
+            )}
+          </div>
+        )}
+
         <DialogFooter>
-          <Button onClick={run} disabled={busy || !pages.length} size="lg" className="h-14 px-7 text-base font-black">
-            {busy ? <Loader2 className="animate-spin" /> : format === "gif" && !gifPreview ? <Eye /> : <Download />}
-            {busy ? t("working") : format === "gif" && !gifPreview ? t("gifCreatePreview") : t("download")}
+          <Button onClick={run} disabled={busy || !pages.length || (format === "video" && (!videoMime || videoPlan.tooLong) && !videoPreview)} size="lg" className="h-14 px-7 text-base font-black">
+            {busy ? <Loader2 className="animate-spin" /> : (format === "gif" && !gifPreview) || (format === "video" && !videoPreview) ? <Eye /> : <Download />}
+            {busy ? t("working") : (format === "gif" && !gifPreview) || (format === "video" && !videoPreview) ? t("gifCreatePreview") : t("download")}
           </Button>
         </DialogFooter>
       </DialogContent>

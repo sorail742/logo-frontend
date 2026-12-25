@@ -25,6 +25,7 @@ import { findOfficialTerms, renderStampSvg } from "@/lib/render/stamp";
 import { DEFAULT_SPEC, LOGO_VARIANTS, renderLogoSvg } from "@/lib/render/logo";
 import { hashSeed, renderArtwork, styleFromPrompt } from "@/lib/render/artwork";
 import { validElementLink, type DesignDoc, type StudioDesign } from "@/lib/studio/types";
+import { planVideoExport } from "@/lib/studio/video-export";
 import { DEFAULT_TEMPLATES } from "@/lib/apparel/defaults";
 import { checkElements } from "@/lib/apparel/rules";
 import { layoutJerseySheet } from "@/lib/apparel/jersey";
@@ -1427,6 +1428,13 @@ export const mockClient: ApiClient = {
         if (!/[.!?…]$/.test(out)) out += ".";
       }
       return { text: out, provider: "local" as const, demo: true };
+    },
+    async videoPlan(sdid, pages, maxSide) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      const wanted = [...new Set(pages)].filter((i) => Number.isInteger(i) && i >= 0 && i < design.doc.pages.length && !design.doc.pages[i]!.hidden);
+      if (!wanted.length || wanted.length > 30) throw problem(400, "Pages requises (30 au plus)", "BAD_REQUEST");
+      return planVideoExport(design.doc, wanted, maxSide);
     },
     async webStatus(sdid) {
       const design = studioDesign(sdid);

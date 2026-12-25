@@ -918,7 +918,8 @@
       "jpg": "Lightweight image for the web and messaging apps.",
       "pdf": "{print, select, yes {Actual-size print PDF: bleed, trim box and crop marks, outlined text.} other {Vector PDF with outlined text, ready to share.}}",
       "svg": "Vector file that scales without loss; text converted to outlines.",
-      "gif": "Looping animated image of the whole composed page: your element animations play inside it, ready for WhatsApp."
+      "gif": "Looping animated image of the whole composed page: your element animations play inside it, ready for WhatsApp.",
+      "video": "Edited video of the whole design: pages, animations, transitions, captions and sound, ready for WhatsApp."
     },
     "pages": "Pages to export",
     "allPages": "All pages ({count})",
@@ -951,7 +952,15 @@
     "gifSummary": "{frames} frames for {pages} page(s), endless loop, 256 colors at most.",
     "gifPreviewAlt": "Animated preview of the generated GIF",
     "gifPreviewSize": "Real preview of the file: {size} KB",
-    "gifCreatePreview": "Create preview"
+    "gifCreatePreview": "Create preview",
+    "videoSharp": "Sharper, larger file",
+    "videoSummary": "Edited video of {seconds} s for {pages} page(s), {width} × {height} px, {extension} format, {tracks} audio track(s) mixed in. Animations, transitions and captions play inside, ready for WhatsApp.",
+    "videoRecording": "Recording the video, {percent}%. Keep this window open.",
+    "videoPreviewAlt": "Preview of the generated video",
+    "videoPreviewSize": "Real preview of the {extension} file: {size} KB",
+    "videoUnsupported": "This browser cannot encode video. Try a recent browser, or export an animated GIF instead.",
+    "videoTooLong": "This design runs {seconds} s: shorten the pages in the Video panel to stay under 60 s.",
+    "videoFirstFrame": "An imported video clip or GIF shows its first frame in the edited video. Its original animated file travels with PNG and JPG exports."
   },
   "resize": {
     "title": "Magic resize",

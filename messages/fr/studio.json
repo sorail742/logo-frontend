@@ -918,7 +918,8 @@
       "jpg": "Image légère pour le web et les messageries.",
       "pdf": "{print, select, yes {PDF d'impression à taille réelle : fond perdu, zone de coupe et traits de coupe, textes vectorisés.} other {PDF vectoriel, textes vectorisés, prêt à partager.}}",
       "svg": "Fichier vectoriel à agrandir sans perte ; textes convertis en tracés.",
-      "gif": "Image animée en boucle de toute la page composée : les animations de vos éléments se jouent dedans, prête pour WhatsApp."
+      "gif": "Image animée en boucle de toute la page composée : les animations de vos éléments se jouent dedans, prête pour WhatsApp.",
+      "video": "Vidéo montée de toute la création : pages, animations, transitions, sous-titres et son, prête pour WhatsApp."
     },
     "pages": "Pages à exporter",
     "allPages": "Toutes les pages ({count})",
@@ -951,7 +952,15 @@
     "gifSummary": "{frames} images pour {pages} page(s), boucle infinie, 256 couleurs au plus.",
     "gifPreviewAlt": "Aperçu animé du GIF généré",
     "gifPreviewSize": "Aperçu réel du fichier : {size} Ko",
-    "gifCreatePreview": "Créer l'aperçu"
+    "gifCreatePreview": "Créer l'aperçu",
+    "videoSharp": "Plus net, fichier plus lourd",
+    "videoSummary": "Vidéo montée de {seconds} s pour {pages} page(s), {width} × {height} px, format {extension}, {tracks} piste(s) audio mixée(s). Animations, transitions et sous-titres jouent dedans, prête pour WhatsApp.",
+    "videoRecording": "Enregistrement de la vidéo, {percent} %. Gardez cette fenêtre ouverte.",
+    "videoPreviewAlt": "Aperçu de la vidéo générée",
+    "videoPreviewSize": "Aperçu réel du fichier {extension} : {size} Ko",
+    "videoUnsupported": "Ce navigateur ne sait pas encoder de vidéo. Essayez un navigateur récent, ou exportez en GIF animé.",
+    "videoTooLong": "Cette création dure {seconds} s : raccourcissez les pages dans le panneau Vidéo pour rester sous 60 s.",
+    "videoFirstFrame": "Un clip vidéo ou un GIF importé montre sa première image dans la vidéo montée. Son fichier animé d'origine part avec les exports PNG et JPG."
   },
   "resize": {
     "title": "Redimensionnement magique",
