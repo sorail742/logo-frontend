@@ -246,7 +246,7 @@ function cleanStudioDocLinks(doc: DesignDoc): DesignDoc {
 
 const studioVersions = new Map<string, MockStudioVersion[]>();
 /** Site web Studio simulé : même état que le serveur, en mémoire de session. */
-const studioWebsites = new Map<string, { slug: string; publishedAt: string | null; views: number; passwordProtected?: boolean }>();
+const studioWebsites = new Map<string, { slug: string; publishedAt: string | null; views: number; passwordProtected?: boolean; domain?: string | null; domainToken?: string | null }>();
 function studioWebState(design: StudioDesign) {
   const site = studioWebsites.get(design.id);
   return {
@@ -256,6 +256,10 @@ function studioWebState(design: StudioDesign) {
     views: site?.views ?? 0,
     dirty: Boolean(site?.publishedAt && design.updatedAt > site.publishedAt),
     passwordProtected: Boolean(site?.passwordProtected),
+    domain: site?.domain ?? null,
+    domainVerified: false,
+    domainTxtHost: site?.domain ? `_marka.${site.domain}` : null,
+    domainTxtValue: site?.domainToken ?? null,
   };
 }
 
@@ -1465,6 +1469,27 @@ export const mockClient: ApiClient = {
       if (existing) studioWebsites.set(sdid, { ...existing, passwordProtected: password !== null });
       else if (password !== null) throw new Error("Publiez d'abord le site web");
       return studioWebState(design);
+    },
+    async setWebDomain(sdid, domain) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      const existing = studioWebsites.get(sdid);
+      if (!existing) throw new Error("Publiez d'abord le site web");
+      if (domain === null) {
+        studioWebsites.set(sdid, { ...existing, domain: null, domainToken: null });
+      } else {
+        const normalized = domain.trim().toLowerCase().replace(/\.$/, "");
+        if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(normalized))
+          throw new Error("Domaine invalide : écrivez par exemple boutique.gn");
+        studioWebsites.set(sdid, { ...existing, domain: normalized, domainToken: `marka-verification=${Math.random().toString(16).slice(2, 10).repeat(4)}` });
+      }
+      return studioWebState(design);
+    },
+    async verifyWebDomain(sdid) {
+      const design = studioDesign(sdid);
+      requireRole(projectOr404(design.projectId).workspaceId, "EDITOR");
+      // Démonstration locale : aucun DNS réel à interroger, rien n'est inventé.
+      throw new Error("Vérification DNS impossible en démonstration locale : elle se fait sur le serveur Marka");
     },
     async presence(sdid, input) {
       // Simulation locale : aucun autre membre n'est inventé, on est seul.

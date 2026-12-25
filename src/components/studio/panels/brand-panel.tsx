@@ -21,6 +21,7 @@ function snapPaint(paint: Paint, palette: string[]): Paint {
   const snap = (c: string) => (isNeutral(c) ? c : nearestColor(c, palette).color);
   if (paint.type === "solid") return { ...paint, color: snap(paint.color) };
   if (paint.type === "linear" || paint.type === "radial") return { ...paint, stops: paint.stops.map((s) => ({ ...s, color: snap(s.color) })) };
+  if (paint.type === "pattern") return { ...paint, shapes: paint.shapes.map((s) => ({ ...s, color: s.color ? snap(s.color) : s.color, strokeColor: s.strokeColor ? snap(s.strokeColor) : s.strokeColor })) };
   return paint;
 }
 

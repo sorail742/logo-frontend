@@ -17,7 +17,9 @@ import { buildZip, type ZipEntry } from "@/lib/render/zip";
 import { audioExtension } from "@/lib/studio/audio";
 import { animatedGifsInDoc } from "@/lib/studio/images";
 import { GIF_PAGE_SECONDS, blendTransition, encodeGif, hasPageAnimation, planGif, transitionProgress, type RgbaFrame } from "@/lib/studio/gif";
+import { morphPage } from "@/lib/studio/morph";
 import { captionsSrt, pageCaption, pageDuration, videoExtension, videosInDoc } from "@/lib/studio/video";
+import { pageVoice, voiceScript } from "@/lib/studio/voice";
 import { VIDEO_EXPORT_SIDES, pickVideoMime, planVideoExport, recordVideoExport } from "@/lib/studio/video-export";
 import { documentFonts } from "@/lib/studio/doc";
 import { renderPage } from "@/lib/studio/render";
@@ -79,10 +81,11 @@ async function videoEntries(doc: DesignDoc, pages: number[], base: string): Prom
   const wanted = new Set(pages);
   const clips = videosInDoc(doc).filter(({ el, pageIndex }) => wanted.has(pageIndex) && !el.hidden);
   const srt = captionsSrt(doc, pages);
-  if (!clips.length && !srt) return [];
+  const script = voiceScript(doc, pages);
+  if (!clips.length && !srt && !script) return [];
   const entries: ZipEntry[] = [];
   const manifest: string[] = [
-    `Timeline : ${pages.map((i) => `page ${i + 1} ${pageDuration(doc.pages[i]!).toFixed(1)} s${doc.pages[i]!.transition ? `, transition ${doc.pages[i]!.transition!.kind} ${doc.pages[i]!.transition!.durationSec.toFixed(1)} s` : ""}${pageCaption(doc.pages[i]!) ? `, sous-titre « ${pageCaption(doc.pages[i]!)!.text} »` : ""}`).join(", ")}`,
+    `Timeline : ${pages.map((i) => `page ${i + 1} ${pageDuration(doc.pages[i]!).toFixed(1)} s${doc.pages[i]!.transition ? `, transition ${doc.pages[i]!.transition!.kind} ${doc.pages[i]!.transition!.durationSec.toFixed(1)} s` : ""}${pageCaption(doc.pages[i]!) ? `, sous-titre « ${pageCaption(doc.pages[i]!)!.text} »` : ""}${pageVoice(doc.pages[i]!) ? `, voix de synthèse « ${pageVoice(doc.pages[i]!)!.text} »` : ""}`).join(", ")}`,
   ];
   for (const [i, { el, pageIndex }] of clips.entries()) {
     const file = `${base}-video-${i + 1}.${videoExtension(el)}`;
@@ -93,6 +96,7 @@ async function videoEntries(doc: DesignDoc, pages: number[], base: string): Prom
   }
   entries.push({ path: `${base}-video.txt`, data: `${manifest.join("\n")}\n` });
   if (srt) entries.push({ path: `${base}-sous-titres.srt`, data: srt });
+  if (script) entries.push({ path: `${base}-voix-synthese.txt`, data: script });
   return entries;
 }
 
@@ -141,7 +145,13 @@ async function buildAnimatedGif(
     const transition = doc.pages[index]?.transition ?? null;
     for (let step = 0; step < plan.framesPerPage; step++) {
       const tMs = (step / plan.framesPerPage) * secondsPerPage * 1000;
-      const svg = renderPage(doc, index, { projectName, frameTimeMs: tMs, outputWidth: width, captions: true });
+      // Morph : la page intermédiaire appariée est rendue pour de vrai,
+      // pas un fondu entre deux images figées.
+      const morphing =
+        previous && transition?.kind === "morph" && at > 0
+          ? { ...doc, pages: doc.pages.map((p, i) => (i === index ? morphPage(doc.pages[pages[at - 1]!]!, p, transitionProgress(transition, tMs, secondsPerPage)) : p)) }
+          : doc;
+      const svg = renderPage(morphing, index, { projectName, frameTimeMs: tMs, outputWidth: width, captions: true });
       let standalone: string;
       if (!fontDefs) {
         standalone = await svgToStandalone(svg);
@@ -162,7 +172,7 @@ async function buildAnimatedGif(
         ctx.drawImage(img, 0, 0, width, height);
         const frame: RgbaFrame = { data: ctx.getImageData(0, 0, width, height).data, width, height };
         frames.push(
-          previous && transition
+          previous && transition && transition.kind !== "morph"
             ? blendTransition(previous, frame, transition.kind, transitionProgress(transition, tMs, secondsPerPage))
             : frame,
         );

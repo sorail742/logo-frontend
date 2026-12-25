@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/common/native-select";
 import { SliderField } from "@/components/studio/fields";
-import type { AdjustKey, PhotoAdjust, PhotoTone } from "@/lib/render/photo";
+import { posterizeLevels, type AdjustKey, type PhotoAdjust, type PhotoTone } from "@/lib/render/photo";
 
 /** Réglages par groupe, dans l'ordre de Lightroom : lumière, couleur, détail, effets. */
 const GROUPS: { id: string; keys: { key: AdjustKey; min: number; max: number; step?: number }[] }[] = [
@@ -46,6 +46,23 @@ const GROUPS: { id: string; keys: { key: AdjustKey; min: number; max: number; st
       { key: "vignette", min: -100, max: 100 },
       { key: "grain", min: 0, max: 100 },
       { key: "fade", min: 0, max: 100 },
+      { key: "tiltShift", min: 0, max: 100 },
+      { key: "glitch", min: 0, max: 100 },
+      { key: "posterize", min: 0, max: 100 },
+      { key: "pixelate", min: 0, max: 100 },
+      { key: "sketch", min: 0, max: 100 },
+      { key: "emboss", min: 0, max: 100 },
+      { key: "solarize", min: 0, max: 100 },
+      { key: "threshold", min: 0, max: 100 },
+      { key: "splice", min: 0, max: 100 },
+      { key: "scanlines", min: 0, max: 100 },
+      { key: "halftone", min: 0, max: 100 },
+      { key: "warp", min: 0, max: 100 },
+      { key: "oilPaint", min: 0, max: 100 },
+      { key: "watercolor", min: 0, max: 100 },
+      { key: "motionBlur", min: 0, max: 100 },
+      { key: "glow", min: 0, max: 100 },
+      { key: "thermal", min: 0, max: 100 },
     ],
   },
 ];
@@ -80,6 +97,10 @@ export function AdjustPanel({
   const reset = (keys: AdjustKey[]) => {
     const next = { ...adjust };
     for (const key of keys) delete next[key];
+    if (keys.includes("tiltShift")) {
+      delete next.tiltPosition;
+      delete next.tiltWidth;
+    }
     onChange(next);
   };
 
@@ -122,6 +143,83 @@ export function AdjustPanel({
               resetLabel={t("resetValue")}
             />
           ))}
+          {group.id === "effects" && Boolean(adjust.posterize) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("adjust.posterizeHint", { levels: posterizeLevels(adjust.posterize ?? 0) })}
+            </p>
+          )}
+          {group.id === "effects" && Boolean(adjust.pixelate) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.pixelateHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.sketch) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.sketchHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.emboss) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.embossHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.solarize) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.solarizeHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.threshold) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.thresholdHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.splice) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.spliceHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.scanlines) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.scanlinesHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.halftone) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.halftoneHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.warp) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.warpHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.oilPaint) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.oilPaintHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.watercolor) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.watercolorHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.motionBlur) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.motionBlurHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.glow) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.glowHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.thermal) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.thermalHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.glitch) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.glitchHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.tiltShift) && (
+            <>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.tiltHint")}</p>
+              <SliderField
+                label={t("adjust.tiltPosition")}
+                value={adjust.tiltPosition ?? 50}
+                min={0}
+                max={100}
+                format={(v) => `${Math.round(v)} %`}
+                onChange={(v) => onChange({ ...adjust, tiltPosition: v })}
+                onReset={() => onChange({ ...adjust, tiltPosition: 50 })}
+                resetValue={50}
+                resetLabel={t("resetValue")}
+              />
+              <SliderField
+                label={t("adjust.tiltWidth")}
+                value={adjust.tiltWidth ?? 30}
+                min={5}
+                max={90}
+                format={(v) => `${Math.round(v)} %`}
+                onChange={(v) => onChange({ ...adjust, tiltWidth: v })}
+                onReset={() => onChange({ ...adjust, tiltWidth: 30 })}
+                resetValue={30}
+                resetLabel={t("resetValue")}
+              />
+            </>
+          )}
         </section>
       ))}
 

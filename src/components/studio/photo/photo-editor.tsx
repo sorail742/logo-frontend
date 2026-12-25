@@ -36,10 +36,11 @@ import { AdjustPanel } from "./adjust-panel";
 import { aspectRatio, CropPanel, CropView, fitCrop, FULL_CROP, type AspectId } from "./crop-tool";
 import { CurvesEditor, HistogramView } from "./curves-editor";
 import { CutoutPanel, CutoutView, defaultCutoutSettings, type CutoutSettings } from "./cutout-tool";
+import { ExpandPanel } from "./expand-panel";
 import { frameOf, PresetsPanel } from "./presets-panel";
 
-export type PhotoTab = "adjust" | "curves" | "presets" | "crop" | "cutout";
-const TABS: PhotoTab[] = ["adjust", "curves", "presets", "crop", "cutout"];
+export type PhotoTab = "adjust" | "curves" | "presets" | "crop" | "cutout" | "expand";
+const TABS: PhotoTab[] = ["adjust", "curves", "presets", "crop", "cutout", "expand"];
 
 /** Anciens filtres simples traduits en réglages (pour reprendre une photo déjà retouchée). */
 function legacyAdjust(el: ImageElement): PhotoAdjust {
@@ -225,7 +226,7 @@ export function PhotoEditor({
   };
 
   const resetAll = () => {
-    setDraft({ ...el, adjust: undefined, filters: undefined, crop: null, straighten: undefined, cutout: null, outline: null, glow: null });
+    setDraft({ ...el, adjust: undefined, filters: undefined, crop: null, straighten: undefined, cutout: null, outline: null, glow: null, expand: null });
     if (source) touchMask(fullMask(source));
   };
 
@@ -236,7 +237,7 @@ export function PhotoEditor({
       result.cutout = isFullMask(final) ? null : maskToDataUrl(final, source.width, source.height);
     }
     // Recadrage à d'autres proportions que le cadre : le cadre prend celles du recadrage.
-    if (result.crop && result.fit === "cover" && aspect !== "frame") {
+    if (result.crop && result.fit === "cover" && aspect !== "frame" && !result.expand) {
       const ratio = (result.crop.width * result.naturalWidth) / (result.crop.height * result.naturalHeight);
       const height = result.width / ratio;
       if (Math.abs(height - result.height) > 0.5) result = { ...result, y: result.y + (result.height - height) / 2, height, focusX: 0.5, focusY: 0.5 };
@@ -291,7 +292,7 @@ export function PhotoEditor({
             ) : (
               <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label={t("loading")} />
             ))}
-            {(tab === "adjust" || tab === "curves" || tab === "presets" || comparing) && <ElementPreview el={shown} picking={picking && !comparing} onPick={(x, y) => void pickWhite(x, y)} />}
+            {(tab === "adjust" || tab === "curves" || tab === "presets" || tab === "expand" || comparing) && <ElementPreview el={shown} picking={picking && !comparing} onPick={(x, y) => void pickWhite(x, y)} />}
             {picking && <p className="absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-background/90 px-3 py-1 text-xs shadow">{t("pickHint")}</p>}
           </div>
 
@@ -319,6 +320,7 @@ export function PhotoEditor({
               {tab === "curves" && <CurvesEditor curves={adjust.curves} histogram={hist} onChange={(curves) => setAdjust({ ...adjust, curves })} />}
               {tab === "presets" && <PresetsPanel el={draft} thumbSrc={thumb?.src ?? null} current={adjust} onPick={setAdjust} />}
               {tab === "crop" && <CropPanel el={draft} aspect={aspect} onAspect={chooseAspect} onChange={patch} />}
+              {tab === "expand" && <ExpandPanel el={draft} onChange={patch} />}
               {tab === "cutout" && (
                 <CutoutPanel
                   el={draft}

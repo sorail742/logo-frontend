@@ -4,6 +4,8 @@ import { useMemo, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
 import {
   BadgeCheck,
+  Calculator,
+  CircleHelp,
   Download,
   Eraser,
   LayoutTemplate,
@@ -14,6 +16,7 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
+  Vote,
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,8 +24,13 @@ import { Button } from "@/components/ui/button";
 import { downloadBlob, svgToPngBlob } from "@/lib/render/export";
 import { renderPage } from "@/lib/studio/render";
 import { assessWhatsApp, WHATSAPP_EXPORT_WIDTH } from "@/lib/studio/whatsapp";
+import { createWidget } from "@/lib/studio/doc";
+import { MAX_WIDGETS, type WidgetKind } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
+import { addCentered, pageUnit } from "../placement";
 import { useStudioContext } from "../context";
+import { BulkSection } from "./bulk-section";
+import { OcrSection } from "./ocr-section";
 import { ScoreRing } from "./check-panel";
 
 // Applis : lanceurs réels vers les outils Marka déjà dans le Studio, plus le
@@ -68,6 +76,24 @@ export function AppsPanel() {
     } finally {
       setExporting(false);
     }
+  };
+
+  const widgetCount = doc?.pages.reduce((sum, page) => sum + page.elements.filter((el) => el.type === "widget").length, 0) ?? 0;
+  const addWidget = (kind: WidgetKind) => {
+    if (!doc) return;
+    if (widgetCount >= MAX_WIDGETS) {
+      toast.error(t("widgetFull"));
+      return;
+    }
+    const unit = pageUnit();
+    const el = createWidget(kind, {
+      title: t(`widgets.${kind}.defaultTitle`),
+      options: kind === "calculator" ? [] : [t(`widgets.${kind}.option1`), t(`widgets.${kind}.option2`)],
+      unitLabel: kind === "calculator" ? t("widgets.calculator.unit") : undefined,
+      width: Math.min(doc.width * 0.86, unit * 0.72),
+      height: Math.min(doc.height * 0.86, unit * 0.6),
+    });
+    addCentered([el]);
   };
 
   const showIssue = (page: number, elementId?: string) => {
@@ -122,6 +148,39 @@ export function AppsPanel() {
           {t("whatsappExport")}
         </Button>
       </section>
+
+      <section className="grid gap-2 rounded-xl border bg-background p-3">
+        <h3 className="text-sm font-bold">{t("widgetTitle")}</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("widgetHelp")}</p>
+        <div className="grid gap-2">
+          {(
+            [
+              { kind: "quiz", icon: CircleHelp },
+              { kind: "poll", icon: Vote },
+              { kind: "calculator", icon: Calculator },
+            ] as const
+          ).map(({ kind, icon: Icon }) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => addWidget(kind)}
+              className="flex min-h-14 items-center gap-3 rounded-xl border bg-background px-3 py-2 text-left transition hover:-translate-y-0.5 hover:border-primary hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">{t(`widgets.${kind}.title`)}</span>
+                <span className="block text-xs leading-snug text-muted-foreground">{t(`widgets.${kind}.body`)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <BulkSection />
+
+      <OcrSection />
 
       <section className="grid gap-2">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold">

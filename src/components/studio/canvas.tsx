@@ -100,9 +100,10 @@ type Gesture =
 const ElementLayer = memo(function ElementLayer({
   el,
   dynamic,
-}: Readonly<{ el: DesignElement; dynamic: DynamicTextContext }>) {
+  pageElements,
+}: Readonly<{ el: DesignElement; dynamic: DynamicTextContext; pageElements?: readonly DesignElement[] }>) {
   if (el.type === "video") return <VideoLayer el={el} />;
-  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, { ...dynamic, animate: true, animateLoopOnly: true }) }} />;
+  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, { ...dynamic, animate: true, animateLoopOnly: true, pageElements }) }} />;
 });
 
 /**
@@ -873,6 +874,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage, peers = [], onCursor
                 key={el.id}
                 el={el}
                 dynamic={{ page: pageIndex + 1, pages: doc.pages.length, projectName: studioContext?.brand?.name }}
+                pageElements={el.type === "shape" && el.shape === "connector" ? page.elements : undefined}
               />
             ),
           )}
@@ -1132,7 +1134,7 @@ function TextEditor({ el, zoom, panX, panY }: Readonly<{ el: TextElement; zoom: 
     if (state.editingId === id) state.setEditing(null);
   };
 
-  const color = el.fill.type === "solid" ? el.fill.color : el.fill.type === "none" ? "#111827" : (el.fill.stops[0]?.color ?? "#111827");
+  const color = el.fill.type === "solid" ? el.fill.color : el.fill.type === "none" ? "#111827" : el.fill.type === "pattern" ? (el.fill.shapes.find((s) => s.color)?.color ?? "#111827") : (el.fill.stops[0]?.color ?? "#111827");
   return (
     <textarea
       ref={ref}

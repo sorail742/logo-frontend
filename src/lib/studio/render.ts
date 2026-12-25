@@ -1,12 +1,15 @@
 import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { adjustFilter, effectsFilter, photoPlacement, vignetteGradient } from "@/lib/render/photo";
 import { escapeXml } from "@/lib/render/svg";
+import { connectorArrowHead, connectorGeometry } from "./connector";
 import { substituteDynamicText, type DynamicTextContext } from "./dynamic";
-import { mockupFrame, mockupInner } from "./mockup";
+import { expandActive, expandBlurRadius, expandCoverImage, expandInner, expandMirrorTiles, expandVeilOpacity } from "./expand";
+import { mockupFrame, mockupInner, mockupView, photoMockupWarp } from "./mockup";
 import { CUSTOM_FONT_ASCENT, CUSTOM_FONT_DESCENT, customFontFamily, isCustomFontId } from "./custom-fonts";
 import { isLoopingAnimation, listMarkerGlyph, validElementLink } from "./types";
 import { animationFrame } from "./gif";
 import { captionLayout, pageCaption } from "./video";
+import { widgetLayout } from "./widget";
 import type {
   DesignDoc,
   DesignElement,
@@ -19,6 +22,7 @@ import type {
   SvgElement,
   TextElement,
   VideoElement,
+  WidgetElement,
 } from "./types";
 
 // Rendu SVG d'une page du Studio. Le canevas de l'éditeur, les exports PNG/JPG du navigateur et
@@ -69,6 +73,30 @@ export function paintValue(paint: Paint, id: string, defs: string[]) {
     case "radial":
       defs.push(`<radialGradient id="${id}" cx="0.5" cy="0.5" r="0.5">${stops(paint)}</radialGradient>`);
       return `url(#${id})`;
+    case "pattern": {
+      const body = paint.shapes.map((shape) => {
+        const fill = shape.color ? `fill="${shape.color}"` : `fill="none"`;
+        const stroke = shape.strokeColor && (shape.strokeWidth ?? 0) > 0
+          ? ` stroke="${shape.strokeColor}" stroke-width="${n(shape.strokeWidth!)}" stroke-linejoin="round"` : "";
+        const opacity = shape.opacity !== undefined && shape.opacity < 1 ? ` opacity="${n(shape.opacity)}"` : "";
+        if (shape.kind === "ellipse")
+          return `<ellipse cx="${n(shape.x + shape.width / 2)}" cy="${n(shape.y + shape.height / 2)}" rx="${n(shape.width / 2)}" ry="${n(shape.height / 2)}" ${fill}${stroke}${opacity}/>`;
+        if (shape.holes?.length || shape.evenOdd) {
+          const outer = shape.kind === "polygon" && shape.points?.length
+            ? shape.points.map(([px, py]): [number, number] => [shape.x + px, shape.y + py])
+            : [[shape.x, shape.y], [shape.x + shape.width, shape.y], [shape.x + shape.width, shape.y + shape.height], [shape.x, shape.y + shape.height]] as [number, number][];
+          const sub = (pts: [number, number][]) => `M${pts.map(([px, py]) => `${n(px)} ${n(py)}`).join("L")}Z`;
+          const d = [sub(outer), ...(shape.holes ?? []).map((hole) => sub(hole.map(([px, py]): [number, number] => [shape.x + px, shape.y + py])))].join("");
+          return `<path d="${d}" fill-rule="evenodd" ${fill}${stroke}${opacity}/>`;
+        }
+        if (shape.kind === "polygon" && shape.points?.length)
+          return `<polygon points="${shape.points.map(([px, py]) => `${n(shape.x + px)},${n(shape.y + py)}`).join(" ")}" ${fill}${stroke}${opacity}/>`;
+        return `<rect x="${n(shape.x)}" y="${n(shape.y)}" width="${n(shape.width)}" height="${n(shape.height)}" ${fill}${stroke}${opacity}/>`;
+      }).join("");
+      const transform = paint.rotation || paint.flip || paint.skew ? ` patternTransform="rotate(${n(paint.rotation ?? 0)})${paint.skew ? ` matrix(1 0 ${n(paint.skew)} 1 0 0)` : ""}${paint.flip ? " scale(1 -1)" : ""}"` : "";
+      defs.push(`<pattern id="${id}" width="${n(paint.tileWidth)}" height="${n(paint.tileHeight)}" patternUnits="userSpaceOnUse"${transform}>${body}</pattern>`);
+      return `url(#${id})`;
+    }
   }
 }
 
@@ -152,7 +180,7 @@ function shade(hex: string, toward: string, amount: number) {
 
 function renderVolume(el: ShapeElement, pid: string, defs: string[]) {
   const { width: w, height: h } = el;
-  const base = el.fill.type === "solid" ? el.fill.color : el.fill.type === "none" ? "#0f766e" : (el.fill.stops[0]?.color ?? "#0f766e");
+  const base = el.fill.type === "solid" ? el.fill.color : el.fill.type === "none" ? "#0f766e" : el.fill.type === "pattern" ? (el.fill.shapes.find((s) => s.color)?.color ?? "#0f766e") : (el.fill.stops[0]?.color ?? "#0f766e");
   const light = shade(base, "#ffffff", 0.38);
   const pale = shade(base, "#ffffff", 0.68);
   const dark = shade(base, "#000000", 0.34);
@@ -199,6 +227,18 @@ function renderShape(el: ShapeElement, pid: string, defs: string[]) {
   const fill = paintValue(el.fill, `${pid}-f`, defs);
   const stroke = strokeAttrs(el.stroke);
   const paint = `fill="${fill}"${stroke}`;
+  // Tracé composé importé : contour et contre-formes en un seul chemin
+  // pair-impair, le trou laisse voir ce qui est dessous (canevas et exports).
+  if (el.holes?.length && !el.open && (el.shape === "rect" || (el.shape === "polygon" && el.points?.length))) {
+    const r = el.shape === "rect" ? Math.min(el.radius ?? 0, w / 2, h / 2) : 0;
+    const outer = el.shape === "rect"
+      ? (r > 0
+        ? `M${n(r)} 0H${n(w - r)}A${n(r)} ${n(r)} 0 0 1 ${n(w)} ${n(r)}V${n(h - r)}A${n(r)} ${n(r)} 0 0 1 ${n(w - r)} ${n(h)}H${n(r)}A${n(r)} ${n(r)} 0 0 1 0 ${n(h - r)}V${n(r)}A${n(r)} ${n(r)} 0 0 1 ${n(r)} 0Z`
+        : `M0 0H${n(w)}V${n(h)}H0Z`)
+      : `M${el.points!.map(([px, py]) => `${n(px * w)} ${n(py * h)}`).join("L")}Z`;
+    const holes = el.holes.map((hole) => `M${hole.map(([px, py]) => `${n(px * w)} ${n(py * h)}`).join("L")}Z`).join("");
+    return `<path d="${outer}${holes}" fill-rule="evenodd" ${paint}/>`;
+  }
   switch (el.shape) {
     case "rect": {
       const r = Math.min(el.radius ?? 0, w / 2, h / 2);
@@ -208,14 +248,33 @@ function renderShape(el: ShapeElement, pid: string, defs: string[]) {
       return `<ellipse cx="${n(w / 2)}" cy="${n(h / 2)}" rx="${n(w / 2)}" ry="${n(h / 2)}" ${paint}/>`;
     case "triangle":
       return `<polygon points="${n(w / 2)},0 ${n(w)},${n(h)} 0,${n(h)}" ${paint}/>`;
-    case "polygon":
+    case "polygon": {
+      // Tracé libre importé (PDF) : sommets en fraction de la boîte, donc
+      // redimensionnable comme toute forme. Ouvert = trait sans fermeture,
+      // le remplissage éventuel reste celui du tracé d'origine.
+      if (el.points && el.points.length >= 2) {
+        const pts = el.points.map(([px, py]) => `${n(px * w)},${n(py * h)}`).join(" ");
+        return el.open
+          ? `<polyline points="${pts}" ${paint}/>`
+          : `<polygon points="${pts}"${el.evenOdd ? ` fill-rule="evenodd"` : ""} ${paint}/>`;
+      }
       return `<polygon points="${regularPoints(w, h, Math.max(3, el.sides ?? 6))}" ${paint}/>`;
+    }
     case "star":
       return `<polygon points="${regularPoints(w, h, Math.max(3, el.sides ?? 5), el.innerRatio ?? 0.5)}" ${paint}/>`;
     case "blob":
       return `<path d="${blobPath(w, h, el.seed)}" ${paint}/>`;
     case "arch":
       return `<path d="${archPath(w, h)}" ${paint}/>`;
+    case "connector": {
+      // Repli sans éléments reliés connus (vignette isolée, cible supprimée) :
+      // diagonale de la boîte stockée. Le vrai trait attaché est dessiné en
+      // coordonnées de page par renderElement.
+      const color = el.stroke?.color ?? (el.fill.type === "solid" ? el.fill.color : "#111827");
+      const width = el.stroke?.width ?? 5;
+      const dash = strokeAttrs({ color, width, dash: el.stroke?.dash ?? "solid" });
+      return `<line x1="0" y1="${n(h)}" x2="${n(w)}" y2="0"${dash} stroke-linecap="round"/>`;
+    }
     case "line":
     case "arrow": {
       // Trait horizontal au milieu de la boîte, à la couleur du contour (ou du remplissage).
@@ -409,10 +468,30 @@ function imageFilter(id: string, el: ImageElement) {
   return `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="${n(f.saturation)}"/><feComponentTransfer>${channel("R")}${channel("G")}${channel("B")}</feComponentTransfer>${f.blur ? `<feGaussianBlur stdDeviation="${n(f.blur)}"/>` : ""}</filter>`;
 }
 
-function renderImage(el: ImageElement, pid: string, defs: string[]) {
+function renderImage(el: ImageElement, pid: string, defs: string[]): string {
   // Maquette : l'image remplit la zone d'impression ou l'écran du cadre
   // dessiné (le masque et le recadrage sont mis de côté tant qu'elle est
   // posée, les réglages de retouche restent appliqués).
+  if (el.mockup?.kind === "photo" && el.mockup.photo) {
+    // Maquette sur la vraie photo du produit : la photo remplit l'élément,
+    // l'image est déformée dans le quadrilatère des quatre coins réglables.
+    const photo = el.mockup.photo;
+    const warp = photoMockupWarp(photo.corners, el.width, el.height);
+    const filter = el.adjust
+      ? adjustFilter(`${pid}-img`, el.adjust, Math.max(el.width, el.height))
+      : imageFilter(`${pid}-img`, el);
+    if (filter) defs.push(filter);
+    const focus = (value: number | undefined) => (value === undefined || (value > 0.34 && value < 0.67) ? "Mid" : value <= 0.34 ? "Min" : "Max");
+    const par = `x${focus(el.focusX)}Y${focus(el.focusY)} ${el.fit === "cover" ? "slice" : "meet"}`;
+    const alt = el.alt?.trim() ? ` role="img" aria-label="${escapeXml(el.alt.trim().slice(0, 300))}"` : "";
+    const cells = warp.cells
+      .map((cell, index) => {
+        defs.push(`<clipPath id="${pid}-warp-${index}"><polygon points="${cell.points}"/></clipPath>`);
+        return `<g clip-path="url(#${pid}-warp-${index})"><image href="${escapeXml(el.src)}" width="${warp.sourceWidth}" height="${warp.sourceHeight}" preserveAspectRatio="${par}" transform="${cell.matrix}"${filter ? ` filter="url(#${pid}-img)"` : ""}/></g>`;
+      })
+      .join("");
+    return `<image href="${escapeXml(photo.src)}" width="${n(el.width)}" height="${n(el.height)}" preserveAspectRatio="xMidYMid slice"${alt}/><g opacity="${n(photo.opacity)}">${cells}</g>`;
+  }
   if (el.mockup) {
     const inner = mockupInner(el.mockup.kind, el.width, el.height);
     const frame = mockupFrame(el.mockup.kind, el.width, el.height, el.mockup.color);
@@ -427,7 +506,46 @@ function renderImage(el: ImageElement, pid: string, defs: string[]) {
     const par = `x${focus(el.focusX)}Y${focus(el.focusY)} ${el.fit === "cover" ? "slice" : "meet"}`;
     const alt = el.alt?.trim() ? ` role="img" aria-label="${escapeXml(el.alt.trim().slice(0, 300))}"` : "";
     const image = `<image href="${escapeXml(el.src)}" x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" preserveAspectRatio="${par}"${filter ? ` filter="url(#${pid}-img)"` : ""}${alt}/>`;
-    return `${frame.behind}<g clip-path="url(#${pid}-clip)"><rect x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" fill="#fffdf7"/>${image}</g>${frame.front}`;
+    const body = `${frame.behind}<g clip-path="url(#${pid}-clip)"><rect x="${n(inner.x)}" y="${n(inner.y)}" width="${n(inner.width)}" height="${n(inner.height)}" fill="#fffdf7"/>${image}</g>${frame.front}`;
+    const view = mockupView(el.mockup.view, el.width, el.height);
+    return view.transform ? `${view.under}<g transform="${view.transform}">${body}</g>` : body;
+  }
+  // Cadre étendu façon Magic Expand, inclus : la photo reste entière et
+  // nette au centre, le fond ajouté est prolongé depuis la photo elle même,
+  // en flou doux ou en miroir, sous un léger voile crème. Rien de généré.
+  if (expandActive(el)) {
+    const inner = expandInner(el);
+    defs.push(`<clipPath id="${pid}-clip">${imageMaskShape(el)}</clipPath>`);
+    const bgFilter = el.adjust
+      ? adjustFilter(`${pid}-bg-img`, el.adjust, Math.max(el.width, el.height))
+      : imageFilter(`${pid}-bg-img`, el);
+    if (bgFilter) defs.push(bgFilter);
+    const bgFilterAttr = bgFilter ? ` filter="url(#${pid}-bg-img)"` : "";
+    let background: string;
+    if (el.expand!.mode === "mirror") {
+      background = expandMirrorTiles(el, inner)
+        .map((tile, index) => {
+          defs.push(
+            `<clipPath id="${pid}-tile-${index}"><rect x="${n(tile.region.x)}" y="${n(tile.region.y)}" width="${n(tile.region.width)}" height="${n(tile.region.height)}"/></clipPath>`,
+          );
+          return `<g clip-path="url(#${pid}-tile-${index})"><image href="${escapeXml(el.src)}" x="${n(tile.image.x)}" y="${n(tile.image.y)}" width="${n(tile.image.width)}" height="${n(tile.image.height)}" preserveAspectRatio="none"${bgFilterAttr}/></g>`;
+        })
+        .join("");
+    } else {
+      const cover = expandCoverImage(el, { x: 0, y: 0, width: el.width, height: el.height }, 1.25);
+      const radius = expandBlurRadius(el);
+      defs.push(
+        `<filter id="${pid}-bg-blur" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="${n(radius)}"/></filter>`,
+      );
+      background = `<g filter="url(#${pid}-bg-blur)"><image href="${escapeXml(el.src)}" x="${n(cover.x)}" y="${n(cover.y)}" width="${n(cover.width)}" height="${n(cover.height)}" preserveAspectRatio="none"${bgFilterAttr}/></g>`;
+    }
+    const veil = `<rect width="${n(el.width)}" height="${n(el.height)}" fill="#fffdf7" fill-opacity="${n(expandVeilOpacity(el))}"/>`;
+    const foreground = renderImage(
+      { ...el, expand: null, width: inner.width, height: inner.height, mask: "none", fit: "cover", focusX: 0.5, focusY: 0.5 },
+      `${pid}-fg`,
+      defs,
+    );
+    return `<g clip-path="url(#${pid}-clip)"><rect width="${n(el.width)}" height="${n(el.height)}" fill="#fffdf7"/>${background}${veil}<g transform="translate(${n(inner.x)} ${n(inner.y)})">${foreground}</g></g>`;
   }
   const place = photoPlacement(el);
   const { image, region } = place;
@@ -538,6 +656,46 @@ function renderIcon(el: Extract<DesignElement, { type: "icon" }>) {
 // ─── Éléments et pages ───
 
 /** Transformation qui place le repère local d'un élément dans la page. */
+/**
+ * Application interactive au rendu statique : carte blanche propre, titre vert
+ * profond, réponses en pastilles bordées ou prix du calculateur. La version
+ * jouable vit en présentation ; l'export montre honnêtement le même contenu.
+ */
+function renderWidget(el: WidgetElement) {
+  const l = widgetLayout(el);
+  const font = `style="font-family:${cssFontFamily("montserrat")}"`;
+  const title = l.titleLines
+    .map(
+      (line, i) =>
+        `<text x="${n(l.pad)}" y="${n(l.pad + l.titleSize * (0.92 + i * 1.22))}" ${font} font-size="${n(l.titleSize)}" font-weight="800" fill="#052e22">${escapeXml(line)}</text>`,
+    )
+    .join("");
+  const rows = l.rows
+    .map((row, i) => {
+      const y = l.rowsY + i * l.rowHeight;
+      const h = Math.max(24, l.rowHeight - Math.min(14, l.rowHeight * 0.18));
+      if (el.kind === "calculator") {
+        const size = i === 0 ? l.rowSize * 1.5 : l.rowSize;
+        return `<text x="${n(l.pad)}" y="${n(y + size)}" ${font} font-size="${n(size)}" font-weight="${i === 0 ? 800 : 600}" fill="${i === 0 ? el.accent : "#475569"}">${escapeXml(row)}</text>`;
+      }
+      const letter = String.fromCharCode(65 + i);
+      const badge = Math.min(h * 0.62, l.rowSize * 1.7);
+      return (
+        `<rect x="${n(l.pad)}" y="${n(y)}" width="${n(el.width - l.pad * 2)}" height="${n(h)}" rx="${n(h / 2)}" fill="#ffffff" stroke="#d7e5dd" stroke-width="${n(Math.max(1.5, l.rowSize * 0.06))}"/>` +
+        `<circle cx="${n(l.pad + badge / 2 + 8)}" cy="${n(y + h / 2)}" r="${n(badge / 2)}" fill="${el.accent}"/>` +
+        `<text x="${n(l.pad + badge / 2 + 8)}" y="${n(y + h / 2 + l.rowSize * 0.36)}" text-anchor="middle" ${font} font-size="${n(l.rowSize * 0.95)}" font-weight="800" fill="#ffffff">${letter}</text>` +
+        `<text x="${n(l.pad + badge + 24)}" y="${n(y + h / 2 + l.rowSize * 0.36)}" ${font} font-size="${n(l.rowSize)}" font-weight="600" fill="#111827">${escapeXml(row)}</text>`
+      );
+    })
+    .join("");
+  return (
+    `<rect width="${n(el.width)}" height="${n(el.height)}" rx="${n(l.radius)}" fill="#fffdf7" stroke="#d7e5dd" stroke-width="${n(Math.max(1.5, l.rowSize * 0.07))}"/>` +
+    `<rect width="${n(el.width)}" height="${n(Math.max(8, l.pad * 0.32))}" rx="${n(Math.max(4, l.pad * 0.16))}" fill="${el.accent}"/>` +
+    title +
+    rows
+  );
+}
+
 export function elementTransform(el: DesignElement) {
   const cx = el.x + el.width / 2;
   const cy = el.y + el.height / 2;
@@ -551,18 +709,38 @@ export function svgId(id: string) {
   return `s${id.replace(/[^\w-]/g, "")}`;
 }
 
-export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean; animateLoopOnly?: boolean; liveVideo?: boolean; frameTimeMs?: number } = {}) {
+export function renderElement(el: DesignElement, ctx: DynamicTextContext & { animate?: boolean; animateLoopOnly?: boolean; liveVideo?: boolean; frameTimeMs?: number; pageElements?: readonly DesignElement[] } = {}) {
   if (el.hidden) return "";
   const pid = svgId(el.id);
   const defs: string[] = [];
+  // Connecteur attaché : trait recalculé en coordonnées de page depuis les
+  // éléments reliés, sans transformation de boîte.
+  const connector = el.type === "shape" && el.shape === "connector" ? connectorGeometry(el, ctx.pageElements) : null;
   let body: string;
   switch (el.type) {
     case "text":
       body = renderText(el, pid, defs, ctx);
       break;
-    case "shape":
-      body = renderShape(el, pid, defs);
+    case "shape": {
+      if (connector) {
+        const color = el.stroke?.color ?? (el.fill.type === "solid" ? el.fill.color : "#111827");
+        const width = el.stroke?.width ?? 5;
+        const dash = strokeAttrs({ color, width, dash: el.stroke?.dash ?? "solid" });
+        const headSize = Math.max(14, width * 3.5);
+        const heads = [
+          el.connector?.startArrow
+            ? `<polygon points="${connectorArrowHead(connector.start, connector.startAngle + Math.PI, headSize)}" fill="${color}"/>`
+            : "",
+          el.connector?.endArrow === false
+            ? ""
+            : `<polygon points="${connectorArrowHead(connector.end, connector.endAngle, headSize)}" fill="${color}"/>`,
+        ].join("");
+        body = `<path d="${connector.path}" fill="none"${dash} stroke-linecap="round" stroke-linejoin="round"/>${heads}`;
+      } else {
+        body = renderShape(el, pid, defs);
+      }
       break;
+    }
     case "icon":
       body = renderIcon(el);
       break;
@@ -574,6 +752,9 @@ export function renderElement(el: DesignElement, ctx: DynamicTextContext & { ani
       break;
     case "svg":
       body = renderSvg(el, pid);
+      break;
+    case "widget":
+      body = renderWidget(el);
       break;
   }
   // Ombre appliquée hors de la rotation : sa direction reste celle de la page.
@@ -592,8 +773,21 @@ export function renderElement(el: DesignElement, ctx: DynamicTextContext & { ani
     styles.push(`animation-duration:${duration}ms${loop ? ";animation-iteration-count:infinite;animation-direction:alternate" : ""}`);
   }
   if (styles.length) outer.push(`style="${styles.join(";")}"`);
+  // Découpes importées du PDF : chemins en fraction de la boîte, appliqués
+  // en intersection (groupes imbriqués), au canevas comme aux exports.
+  let clipped = body;
+  (connector ? [] : (el.clips ?? [])).slice(0, 4).forEach((clip, index) => {
+    const d = clip.paths.slice(0, 8).map((path) =>
+      path.slice(0, 240).map(([fx, fy], i) => `${i ? "L" : "M"}${n(fx * el.width)} ${n(fy * el.height)}`).join("") + "Z",
+    ).join("");
+    if (!d) return;
+    defs.push(`<clipPath id="${pid}-clip${index}"><path d="${d}"${clip.evenOdd ? ' clip-rule="evenodd"' : ""}/></clipPath>`);
+    clipped = `<g clip-path="url(#${pid}-clip${index})">${clipped}</g>`;
+  });
   const defsMarkup = defs.length ? `<defs>${defs.join("")}</defs>` : "";
-  let group = `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${body}</g></g>`;
+  let group = connector
+    ? `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}${clipped}</g>`
+    : `<g${outer.length ? ` ${outer.join(" ")}` : ""}>${defsMarkup}<g transform="${elementTransform(el)}">${clipped}</g></g>`;
   // Export GIF : l'animation est figée à l'instant demandé, autour du centre
   // de l'élément comme les keyframes CSS (transform-box: fill-box).
   if (ctx.frameTimeMs !== undefined && el.animation) {
@@ -642,6 +836,7 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
         animateLoopOnly: options.animateLoopOnly,
         liveVideo: options.liveVideo,
         frameTimeMs: options.frameTimeMs,
+        pageElements: page.elements,
       }),
     )
     .join("");

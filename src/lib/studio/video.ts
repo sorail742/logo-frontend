@@ -40,7 +40,7 @@ export function pageDuration(page: DesignPage): number {
 }
 
 /** Transitions proposées dans le panneau Vidéo, dans l'ordre d'affichage. */
-export const PAGE_TRANSITION_KINDS: PageTransitionKind[] = ["fade", "slide", "zoom", "wipe"];
+export const PAGE_TRANSITION_KINDS: PageTransitionKind[] = ["fade", "slide", "zoom", "wipe", "morph"];
 
 /** Transition réglée d'une page, bornée comme le serveur, ou null. */
 export function pageTransition(page: DesignPage): PageTransition | null {
@@ -67,6 +67,10 @@ export function pageCaption(page: DesignPage): PageCaption | null {
     text,
     style: PAGE_CAPTION_STYLES.includes(page.caption!.style) ? page.caption!.style : "band",
     size: page.caption!.size === "l" ? "l" : "m",
+    ...(page.caption!.source === "dictation" || page.caption!.source === "manual"
+      ? { source: page.caption!.source }
+      : {}),
+    ...(page.caption!.lang === "fr" || page.caption!.lang === "en" ? { lang: page.caption!.lang } : {}),
   };
 }
 

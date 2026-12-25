@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { syncConnectorBounds } from "@/lib/studio/connector";
 import { cloneElement, clonePage, createPage, mapElements, mapPage } from "@/lib/studio/doc";
 import { aabb, union, zoomToFitBox, type Guide } from "@/lib/studio/geometry";
 import type { DesignDoc, DesignElement, DesignPage } from "@/lib/studio/types";
@@ -137,7 +138,9 @@ const stamp = (doc: DesignDoc, label = "change"): HistoryEntry => ({ ...doc, lab
 
 export const useStudio = create<StudioState>((set, get) => {
   /** Applique un nouveau document en tenant l'historique. */
-  const commit = (next: DesignDoc, history: HistoryMode = "push") => {
+  const commit = (rawNext: DesignDoc, history: HistoryMode = "push") => {
+    // Les connecteurs attachés suivent leurs éléments : boîte resynchronisée.
+    const next = syncConnectorBounds(rawNext);
     const { doc, past } = get();
     if (!doc || next === doc) return;
     if (history === "none") {
@@ -193,7 +196,7 @@ export const useStudio = create<StudioState>((set, get) => {
     load: (meta, doc) => {
       gestureBase = null;
       lastMerge = null;
-      set({ meta, doc, pageIndex: 0, selection: [], editingId: null, cropId: null, past: [], future: [], revision: 0, guides: [], commentMode: false, activeThread: null, draftPin: null, showRulers: true, showGrid: false, snapToGrid: false, gridSize: 20, customGuides: [] });
+      set({ meta, doc: syncConnectorBounds(doc), pageIndex: 0, selection: [], editingId: null, cropId: null, past: [], future: [], revision: 0, guides: [], commentMode: false, activeThread: null, draftPin: null, showRulers: true, showGrid: false, snapToGrid: false, gridSize: 20, customGuides: [] });
       get().fit();
     },
     rename: (name) => set((s) => (s.meta ? { meta: { ...s.meta, name }, revision: s.revision + 1 } : s)),

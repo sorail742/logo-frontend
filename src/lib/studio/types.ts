@@ -11,12 +11,34 @@ export interface GradientStop {
   color: string;
 }
 
+/** Forme d'une tuile de motif, en px de document dans la tuile. */
+export interface PatternShape {
+  kind: "rect" | "ellipse" | "polygon";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Sommets relatifs à x/y (polygon seulement, 24 au plus). */
+  points?: [number, number][];
+  /** Contre-formes relatives à x/y (trou pair-impair importé, 8 au plus). */
+  holes?: [number, number][][];
+  /** Remplissage pair-impair du tracé (opérateur f* du PDF). */
+  evenOdd?: boolean;
+  /** Remplissage, absent ou null = aucun. */
+  color?: string | null;
+  opacity?: number;
+  strokeColor?: string | null;
+  strokeWidth?: number;
+}
+
 export type Paint =
   | { type: "none" }
   | { type: "solid"; color: string }
   /** Angle en degrés : 0 = de gauche à droite, 90 = de haut en bas. */
   | { type: "linear"; angle: number; stops: GradientStop[] }
-  | { type: "radial"; stops: GradientStop[] };
+  | { type: "radial"; stops: GradientStop[] }
+  /** Motif tuilé façon Canva (import PDF éditable) : tuile répétée, bornée (256 formes et 4096 sommets au plus, même borne que le serveur), tuile de 0,1 à 1000 px par sens, rotation écran en degrés (-180 à 180, sens horaire), miroir vertical et inclinaison éventuels (skew, tangente bornée -20 à 20, axes presque parallèles d'un motif PDF importé compris). */
+  | { type: "pattern"; tileWidth: number; tileHeight: number; shapes: PatternShape[]; rotation?: number; flip?: boolean; skew?: number };
 
 export interface Stroke {
   color: string;
@@ -69,6 +91,12 @@ export interface ElementAnimation {
   durationMs?: number;
 }
 
+/** Découpe d'élément (import PDF éditable, opérateur W) : chemins en fraction de la boîte (coordonnées -2 à 3, le tracé peut dépasser l'élément), union des chemins, règle pair-impair si W*. Bornée des deux côtés : 4 découpes, 8 chemins, 240 sommets par chemin. */
+export interface ElementClip {
+  paths: [number, number][][];
+  evenOdd?: boolean;
+}
+
 interface ElementBase {
   id: string;
   name?: string;
@@ -91,6 +119,8 @@ interface ElementBase {
   link?: string;
   shadow?: Shadow | null;
   blend?: BlendMode;
+  /** Découpes successives (intersection), reprises de l'import PDF. */
+  clips?: ElementClip[];
 }
 
 /** Effet de texte façon Canva, inclus : écho, néon, levé, splice, glitch ou 3D, rendu canevas et serveur. */
@@ -141,7 +171,26 @@ export interface TextElement extends ElementBase {
   lines?: string[];
 }
 
-export type ShapeKind = "rect" | "ellipse" | "triangle" | "polygon" | "star" | "line" | "arrow" | "blob" | "arch" | "cube" | "sphere" | "cylinder" | "cone" | "pyramid" | "torus";
+export type ShapeKind = "rect" | "ellipse" | "triangle" | "polygon" | "star" | "line" | "arrow" | "connector" | "blob" | "arch" | "cube" | "sphere" | "cylinder" | "cone" | "pyramid" | "torus";
+
+/** Tracé d'un connecteur attaché : droit, en coude orthogonal ou courbe. */
+export type ConnectorRoute = "straight" | "elbow" | "curved";
+export const CONNECTOR_ROUTES: ConnectorRoute[] = ["straight", "elbow", "curved"];
+
+/**
+ * Connecteur attaché façon tableau blanc Canva, inclus : relie deux éléments
+ * de la même page et suit leurs déplacements au canevas comme aux exports.
+ * Borné des deux côtés : identifiants de 64 caractères au plus.
+ */
+export interface ElementConnector {
+  fromId: string;
+  toId: string;
+  route: ConnectorRoute;
+  /** Pointe de flèche au départ (absent ou faux = aucune). */
+  startArrow?: boolean;
+  /** Pointe de flèche à l'arrivée (absent = oui, le sens de lecture). */
+  endArrow?: boolean;
+}
 
 export interface ShapeElement extends ElementBase {
   type: "shape";
@@ -152,10 +201,22 @@ export interface ShapeElement extends ElementBase {
   radius?: number;
   /** Côtés (polygon) ou branches (star). */
   sides?: number;
+  /** Tracé libre (polygon importé) : sommets en fraction de la boîte, 0 à 1, 240 au plus. */
+  points?: [number, number][];
+  /** Tracé libre ouvert (trait sans fermeture), absent ou faux = fermé. */
+  open?: boolean;
+  /** Contre-formes du tracé composé (lettres creuses, anneaux importés du
+   * PDF) : sommets en fraction de la boîte, 24 contre-formes au plus,
+   * rendues en trou pair-impair sur le canevas et aux exports. */
+  holes?: [number, number][][];
+  /** Remplissage pair-impair (opérateur f* du PDF, tracé qui se recoupe). */
+  evenOdd?: boolean;
   /** Rayon intérieur relatif d'une étoile (0,2 à 0,9). */
   innerRatio?: number;
   /** Graine d'une forme organique (blob). */
   seed?: number;
+  /** Liaison du connecteur attaché (forme connector seulement). */
+  connector?: ElementConnector;
 }
 
 export interface IconElement extends ElementBase {
@@ -174,12 +235,43 @@ export interface ImageFilters {
   blur: number;
 }
 
-/** Maquette façon Canva : l'image posée dans un cadre dessiné, inclus sans mur payant. */
-export type MockupKind = "phone" | "laptop" | "tshirt" | "mug" | "poster" | "card";
+/** Maquette façon Canva : l'image posée dans un cadre dessiné ou sur la vraie photo du produit de l'utilisateur, inclus sans mur payant. */
+export type MockupKind = "phone" | "laptop" | "tshirt" | "mug" | "poster" | "card" | "cap" | "tote" | "sign" | "bottle" | "hoodie" | "apron" | "box" | "bag" | "photo";
+/** Angle de vue de la maquette : de face, tournée à gauche ou à droite, en plongée. */
+export type MockupView = "flat" | "left" | "right" | "top";
+/**
+ * Maquette sur photo réelle : la photo du produit de l'utilisateur (jamais
+ * une photo tierce) et les quatre coins de la surface d'impression, en
+ * fractions de l'élément, dans l'ordre haut gauche, haut droite, bas
+ * droite, bas gauche. L'image est déformée dans ce quadrilatère au canevas
+ * comme aux exports. Borné des deux côtés : coins de 0 à 1, opacité de
+ * l'impression de 0,3 à 1, photo PNG ou JPEG intégrée.
+ */
+export interface MockupPhoto {
+  src: string;
+  corners: [[number, number], [number, number], [number, number], [number, number]];
+  /** Force de l'impression sur la photo, de 0,3 à 1. */
+  opacity: number;
+}
 export interface Mockup {
   kind: MockupKind;
   /** Couleur du cadre ou du support, au format #rrggbb. */
   color: string;
+  /** Angle de vue en perspective, absent ou flat = de face. */
+  view?: MockupView;
+  /** Photo réelle du produit, présente seulement quand kind vaut photo. */
+  photo?: MockupPhoto;
+}
+
+/**
+ * Cadre étendu façon Magic Expand de Canva, inclus sans mur payant : la
+ * photo reste entière au centre du nouveau format et le fond ajouté est
+ * prolongé depuis la photo elle même, en flou doux ou en miroir, sans
+ * aucune image générée. Douceur du fond de 0 à 1. Même contrat côté serveur.
+ */
+export interface PhotoExpand {
+  mode: "blur" | "mirror";
+  amount: number;
 }
 
 export interface ImageElement extends ElementBase {
@@ -211,11 +303,17 @@ export interface ImageElement extends ElementBase {
   glow?: PhotoGlow | null;
   /** Maquette (téléphone, t-shirt…) : cadre dessiné autour de l'image, rendu canevas et serveur. */
   mockup?: Mockup | null;
+  /** Cadre étendu : fond prolongé en flou ou en miroir, photo entière au centre. */
+  expand?: PhotoExpand | null;
 }
 
 /** Clips vidéo du document, inclus sans mur payant (mêmes bornes que le serveur). */
 export const MAX_VIDEO_CLIPS = 4;
 export const MAX_VIDEO_BYTES = 6_000_000;
+
+/** Fonds animés de la bibliothèque vidéo Marka, inclus (même liste que le serveur). */
+export const LIBRARY_VIDEO_IDS = ["vagues", "confettis", "soleil", "rubans", "feuilles", "anneaux"] as const;
+export type LibraryVideoId = (typeof LIBRARY_VIDEO_IDS)[number];
 
 /**
  * Clip vidéo façon Canva : importé sur la page, lu dans le canevas et en
@@ -239,16 +337,46 @@ export interface VideoElement extends ElementBase {
   loop?: boolean;
   startSec?: number;
   endSec?: number;
+  /** Scène de la bibliothèque Marka quand le clip vient d'elle, absent si importé. */
+  libraryId?: LibraryVideoId;
 }
 
 /** SVG prêt à l'emploi : logo du projet, cachet, illustration (balisage nettoyé). */
 export interface SvgElement extends ElementBase {
   type: "svg";
   svg: string;
-  source: "logo" | "stamp" | "graphic" | "drawing";
+  source: "logo" | "stamp" | "graphic" | "drawing" | "model3d" | "library3d";
 }
 
-export type DesignElement = TextElement | ShapeElement | IconElement | ImageElement | VideoElement | SvgElement;
+/** Applications interactives du document, incluses sans mur payant (mêmes bornes que le serveur). */
+export const MAX_WIDGETS = 8;
+export const MAX_WIDGET_TITLE = 120;
+export const MAX_WIDGET_OPTION = 80;
+export type WidgetKind = "quiz" | "poll" | "calculator";
+
+/**
+ * Application interactive façon Canva, incluse : quiz corrigé, sondage voté
+ * ou calculateur de prix posés sur la page. Jouable en présentation, rendu
+ * statique honnête au canevas et aux exports image, PDF et SVG.
+ */
+export interface WidgetElement extends ElementBase {
+  type: "widget";
+  kind: WidgetKind;
+  /** Question du quiz ou du sondage, libellé du produit au calculateur. */
+  title: string;
+  /** Réponses du quiz ou du sondage, 2 à 4 ; vide au calculateur. */
+  options: string[];
+  /** Bonne réponse du quiz, dans les options. */
+  correctIndex?: number;
+  /** Prix unitaire réel du calculateur, en francs guinéens. */
+  unitPrice?: number;
+  /** Unité vendue : pièce, kilo, paquet… */
+  unitLabel?: string;
+  /** Couleur d'accent au format #rrggbb, vert Marka par défaut. */
+  accent: string;
+}
+
+export type DesignElement = TextElement | ShapeElement | IconElement | ImageElement | VideoElement | SvgElement | WidgetElement;
 export type ElementType = DesignElement["type"];
 
 /** Provenance d'une page importée (PDF éditable), bornée des deux côtés. */
@@ -261,7 +389,7 @@ export interface PageSource {
 }
 
 /** Transition d'entrée d'une page dans la timeline, incluse sans mur payant. */
-export type PageTransitionKind = "fade" | "slide" | "zoom" | "wipe";
+export type PageTransitionKind = "fade" | "slide" | "zoom" | "wipe" | "morph";
 export interface PageTransition {
   kind: PageTransitionKind;
   /** Durée en secondes, de 0,2 à 2 (même borne que le serveur). */
@@ -272,10 +400,27 @@ export interface PageTransition {
 export const MAX_CAPTION_CHARS = 240;
 export type PageCaptionStyle = "band" | "light" | "amber";
 export interface PageCaption {
-  /** Texte réel écrit par l'utilisateur, 240 caractères maximum. */
+  /** Texte réel écrit ou dicté par l'utilisateur, 240 caractères maximum. */
   text: string;
   style: PageCaptionStyle;
   size: "m" | "l";
+  /** Origine du texte : tapé au clavier ou transcrit par dictée vocale. */
+  source?: "manual" | "dictation";
+  /** Langue de dictée quand source vaut dictation. */
+  lang?: "fr" | "en";
+}
+
+/** Voix de synthèse d'une page, incluse sans mur payant (mêmes bornes que le serveur). */
+export const MAX_VOICE_CHARS = 500;
+export type PageVoiceLang = "fr" | "en";
+export interface PageVoice {
+  /** Texte réel écrit par l'utilisateur, lu par la voix de l'appareil, 500 caractères maximum. */
+  text: string;
+  lang: PageVoiceLang;
+  /** Vitesse de lecture, de 0,5 à 1,5. */
+  rate: number;
+  /** Hauteur de la voix, de 0,5 à 1,5. */
+  pitch: number;
 }
 
 export interface DesignPage {
@@ -295,6 +440,8 @@ export interface DesignPage {
   transition?: PageTransition | null;
   /** Sous-titre affiché en présentation et incrusté dans le GIF exporté. */
   caption?: PageCaption;
+  /** Voix de synthèse lue en présentation pour cette page. */
+  voice?: PageVoice;
   background: Paint;
   elements: DesignElement[];
 }
@@ -389,6 +536,11 @@ export interface StudioWebState {
   dirty: boolean;
   /** Mot de passe visiteur posé sur le site publié. */
   passwordProtected: boolean;
+  /** Domaine personnalisé rattaché, prouvé par TXT quand domainVerified. */
+  domain: string | null;
+  domainVerified: boolean;
+  domainTxtHost: string | null;
+  domainTxtValue: string | null;
 }
 
 /** Liste : sans le document. */

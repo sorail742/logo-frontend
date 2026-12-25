@@ -197,6 +197,7 @@ type ColorMap = (color: string) => string;
 function mapPaint(paint: Paint, map: ColorMap): Paint {
   if (paint.type === "solid") return { ...paint, color: map(paint.color) };
   if (paint.type === "linear" || paint.type === "radial") return { ...paint, stops: paint.stops.map((s) => ({ ...s, color: map(s.color) })) };
+  if (paint.type === "pattern") return { ...paint, shapes: paint.shapes.map((s) => ({ ...s, color: s.color ? map(s.color) : s.color, strokeColor: s.strokeColor ? map(s.strokeColor) : s.strokeColor })) };
   return paint;
 }
 

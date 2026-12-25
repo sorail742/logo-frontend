@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { QrCode } from "lucide-react";
+import { Barcode, QrCode } from "lucide-react";
 import { SvgView } from "@/components/brand/svg-view";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { contrastRatio } from "@/lib/render/color";
+import { barcodeSvg, type BarcodeKind } from "@/lib/render/barcode";
 import { qrSvg, vcard, whatsappLink, wifiPayload } from "@/lib/render/qr";
 import { createSvg } from "@/lib/studio/doc";
 import { cn } from "@/lib/utils";
@@ -115,6 +116,96 @@ export function QrPanel() {
         {t("add")}
       </Button>
       <p className="text-[11px] leading-relaxed text-muted-foreground">{t("printTip")}</p>
+      <BarcodeSection />
     </div>
+  );
+}
+
+/** Codes-barres EAN-13, EAN-8, UPC-A, Code 39 et Code 128 pour étiquettes et logistique, inclus sans mur payant. */
+function BarcodeSection() {
+  const t = useTranslations("studio.qr.barcode");
+  const [kind, setKind] = useState<BarcodeKind>("ean13");
+  const [value, setValue] = useState("");
+  const [checksum, setChecksum] = useState(false);
+  const result = useMemo(
+    () => (value.trim() ? barcodeSvg(kind, value, { checksum }) : null),
+    [kind, value, checksum],
+  );
+  const add = () => {
+    if (!result) return;
+    const width = pageUnit() * 0.34;
+    addCentered([
+      createSvg(result.svg, "graphic", {
+        width,
+        height: (width * result.height) / result.width,
+        role: "info",
+        name: t("name", { text: result.text }),
+      }),
+    ]);
+  };
+  return (
+    <section className="grid gap-3 border-t pt-4" aria-label={t("title")}>
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Barcode className="size-5 text-primary" aria-hidden="true" />
+        {t("title")}
+      </h3>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{t("help")}</p>
+      <div className="grid grid-cols-2 gap-1.5">
+        {(["ean13", "ean8", "upca", "code39", "code128"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={kind === option}
+            onClick={() => setKind(option)}
+            className={cn(
+              "min-h-14 rounded-lg border px-2 text-sm",
+              kind === option ? "border-primary bg-accent font-semibold" : "hover:bg-muted",
+            )}
+          >
+            {t(`kinds.${option}`)}
+          </button>
+        ))}
+      </div>
+      <label className="grid gap-1 text-xs">
+        <span className="text-muted-foreground">{t(`fields.${kind}`)}</span>
+        <Input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={t(`placeholders.${kind}`)}
+          inputMode={kind === "code39" || kind === "code128" ? "text" : "numeric"}
+          maxLength={kind === "code128" ? 48 : kind === "code39" ? 24 : 17}
+          className="h-14 text-base"
+        />
+      </label>
+      {kind === "code39" && (
+        <label className="flex min-h-14 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={checksum}
+            onChange={(e) => setChecksum(e.target.checked)}
+            className="size-5"
+          />
+          {t("checksum")}
+        </label>
+      )}
+      <div className="flex min-h-24 items-center justify-center rounded-lg border bg-white p-3">
+        {result ? (
+          <SvgView svg={result.svg} label={t("preview")} className="w-full" />
+        ) : (
+          <Barcode className="size-10 text-muted-foreground/40" aria-hidden="true" />
+        )}
+      </div>
+      {value.trim() && !result && <p className="text-xs text-destructive">{t(`errors.${kind}`)}</p>}
+      {result &&
+        ((kind === "ean13" && value.replace(/[\s-]/g, "").length === 12) ||
+          (kind === "ean8" && value.replace(/[\s-]/g, "").length === 7) ||
+          (kind === "upca" && value.replace(/[\s-]/g, "").length === 11)) && (
+        <p className="text-xs text-muted-foreground">{t("checkDigit", { text: result.text })}</p>
+      )}
+      <Button onClick={add} disabled={!result} className="min-h-14 text-base">
+        {t("add")}
+      </Button>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{t("printTip")}</p>
+    </section>
   );
 }

@@ -94,6 +94,7 @@ export function isNeutral(hex: string) {
 export function paintColor(paint: Paint): string | null {
   if (paint.type === "solid") return paint.color;
   if (paint.type === "none") return null;
+  if (paint.type === "pattern") return paint.shapes.find((s) => s.color)?.color ?? null;
   const [first, ...rest] = paint.stops;
   if (!first) return null;
   return rest.reduce((acc, stop, i) => mix(acc, stop.color, 1 / (i + 2)), first.color);
