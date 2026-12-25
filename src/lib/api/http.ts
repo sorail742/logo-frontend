@@ -1,4 +1,4 @@
-import type { ApiClient, ApiFeature, Session, StudioDesignVersion, StudioPresenceEvent, StudioPresencePeer } from "./contract";
+import type { ApiClient, ApiFeature, Session, StudioDesignVersion, StudioPresenceEvent, StudioPresencePeer, StudioVideoPlan } from "./contract";
 import { ApiError, problem, type ProblemDetails } from "./errors";
 import { tokenStore } from "./token";
 import { readLimitedBlob, readLimitedJson, ResponseTooLargeError } from "@/lib/limited-response";
@@ -2536,6 +2536,23 @@ function cleanStudioWebState(raw: unknown): StudioWebState {
 }
 
 
+/** Plan vidéo relu borné : dimensions paires, durées et pistes bornées. */
+function cleanStudioVideoPlan(raw: unknown): StudioVideoPlan {
+  const r = asRecord(raw) ?? {};
+  const num = (v: unknown, max: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : 0;
+  const pageSeconds = (Array.isArray(r.pageSeconds) ? r.pageSeconds.slice(0, 30) : []).map((v) => num(v, 120));
+  const totalSeconds = num(r.totalSeconds, 3600);
+  return {
+    width: Math.max(2, Math.round(num(r.width, 1080))),
+    height: Math.max(2, Math.round(num(r.height, 1080))),
+    pageSeconds,
+    totalSeconds,
+    audioTracks: Math.floor(num(r.audioTracks, 6)),
+    tooLong: r.tooLong === true || totalSeconds > 60,
+  };
+}
+
 /** Planche maillots relue bornée : positions et alertes du serveur, jamais de valeur libre. */
 const cleanJerseyLayout = (raw: unknown, input: JerseyInput): JerseyLayout => {
   const data = asRecord(raw) ?? {};
@@ -2790,7 +2807,26 @@ export const httpClient: ApiClient = {
     create: async (pid, input) =>
       cleanStudioDesign(await post(`/projects/${pid}/studio-designs`, { ...input, format: cleanEnum(input.format) })),
     get: async (sdid) => cleanStudioDesign(await get(`/studio-designs/${sdid}`)),
-    save: async (sdid, patch) => cleanStudioSummary(await put(`/studio-designs/${sdid}`, patch)),
+    save: async (sdid, patch) => {
+      try {
+        return cleanStudioSummary(await put(`/studio-designs/${sdid}`, patch));
+      } catch (error) {
+        // Métadonnées de présence/co-édition refusées par une API plus
+        // ancienne : la sauvegarde du design ne doit jamais être bloquée
+        // par elles, on réessaie sans sessionId ni baseUpdatedAt.
+        const message = error instanceof ApiError ? error.message : "";
+        if (
+          error instanceof ApiError &&
+          error.status === 400 &&
+          /property (sessionId|baseUpdatedAt) should not exist/.test(message) &&
+          (patch.sessionId !== undefined || patch.baseUpdatedAt !== undefined)
+        ) {
+          const { sessionId: _sessionId, baseUpdatedAt: _baseUpdatedAt, ...rest } = patch;
+          return cleanStudioSummary(await put(`/studio-designs/${sdid}`, rest));
+        }
+        throw error;
+      }
+    },
     duplicate: async (sdid) => cleanStudioDesign(await post(`/studio-designs/${sdid}/duplicate`)),
     remove: (sdid) => del(`/studio-designs/${sdid}`),
     undelete: async (sdid) => cleanStudioSummary(await post(`/studio-designs/${sdid}/undelete`)),
@@ -2803,6 +2839,8 @@ export const httpClient: ApiClient = {
       cleanStudioSummary(await post(`/studio-designs/${sdid}/versions/${vid}/duplicate`)),
     translate: async (pid, input) => cleanStudioTranslate(await post(`/projects/${pid}/studio-translate`, { texts: input.texts.map((text) => text.trim()), target: cleanOptionalLanguage(input.target) }), input.texts.length),
     requestExport: async (sdid, input, key) => cleanJobAccepted(await post(`/studio-designs/${sdid}/export`, { ...input, format: cleanEnum(input.format) }, key)),
+    videoPlan: async (sdid, pages, maxSide) =>
+      cleanStudioVideoPlan(await post(`/studio-designs/${sdid}/video-plan`, { pages: pages.slice(0, 30), maxSide })),
     generateImages: async (pid, input, key) => cleanJobAccepted(await post(`/projects/${pid}/studio-images`, { ...input, style: cleanEnum(input.style), aspect: cleanEnum(input.aspect), format: cleanOptionalEnum(input.format), palette: cleanPalette(input.palette) }, key)),
     cutout: async (pid, input, key) => cleanStudioCutout(await post(`/projects/${pid}/studio-cutout`, input, key)),
     writing: async (pid, input) => cleanStudioWriting(await post(`/projects/${pid}/studio-writing`, { ...input, text: input.text.trim(), action: cleanEnum(input.action), language: cleanOptionalLanguage(input.language) })),

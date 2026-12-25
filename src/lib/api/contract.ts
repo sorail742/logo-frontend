@@ -203,6 +203,16 @@ export interface StudioExportInput {
   gifSide?: number;
 }
 
+/** Plan serveur borné de l'export vidéo monté (durées réelles de la timeline). */
+export interface StudioVideoPlan {
+  width: number;
+  height: number;
+  pageSeconds: number[];
+  totalSeconds: number;
+  audioTracks: number;
+  tooLong: boolean;
+}
+
 export interface StudioDesignVersion {
   id: string;
   createdAt: string;
@@ -407,6 +417,8 @@ export interface ApiClient {
     translate(pid: string, input: { texts: string[]; target: "fr" | "en" }): Promise<StudioTranslateResult>;
     /** PDF d'impression ou SVG vectorisé produit par le worker (lien dans le résultat de la tâche). */
     requestExport(sdid: string, input: StudioExportInput, idempotencyKey: string): Promise<JobAccepted>;
+    /** Plan borné de l'export vidéo monté, relu sur le document enregistré. */
+    videoPlan(sdid: string, pages: number[], maxSide: number): Promise<StudioVideoPlan>;
     /** Lot de 4 images (1 crédit), produit par le worker ; URL dans le résultat de la tâche. */
     generateImages(pid: string, input: StudioImagesInput, idempotencyKey: string): Promise<JobAccepted>;
     /** Détourage par IA (1 crédit) : masque PNG en niveaux de gris, blanc = sujet conservé. */
