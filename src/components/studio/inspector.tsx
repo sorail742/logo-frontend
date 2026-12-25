@@ -40,12 +40,13 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { NativeSelect } from "@/components/common/native-select";
 import { closestWeight, getFont } from "@/lib/render/fonts";
+import { isCustomFontId } from "@/lib/studio/custom-fonts";
 import { documentColors } from "@/lib/studio/doc";
 import { aabb, union } from "@/lib/studio/geometry";
 import { relayout } from "@/lib/studio/text";
 import { PHOTO_PRESETS } from "@/lib/render/photo";
 import { autoAdjust, downscale } from "@/lib/studio/pixels";
-import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement, type VideoElement } from "@/lib/studio/types";
+import { BLEND_MODES, ELEMENT_ANIMATION_KINDS, isLoopingAnimation, LIST_MARKERS, validElementLink, type BlendMode, type DesignElement, type ElementAnimationKind, type ImageElement, type ListMarker, type ShapeElement, type SvgElement, type TextEffectKind, type TextElement, type VideoElement } from "@/lib/studio/types";
 import { ANIMATION_CSS, asBackground, copyStyle } from "@/lib/studio/wave2";
 import { formatDuration } from "@/lib/studio/audio";
 import { toast } from "sonner";
@@ -369,7 +370,7 @@ function ElementWave2Section({ el, update }: Readonly<{ el: DesignElement; updat
                 <span
                   key={replay}
                   className={`marka-anim marka-anim-${animation.kind} flex size-10 items-center justify-center rounded-xl bg-amber-400 text-sm font-bold text-emerald-950 shadow`}
-                  style={{ animationDuration: `${animation.durationMs ?? 900}ms`, animationIterationCount: ["pulse", "float", "spin"].includes(animation.kind) ? "infinite" : 1, animationDirection: ["pulse", "float", "spin"].includes(animation.kind) ? "alternate" : "normal" }}
+                  style={{ animationDuration: `${animation.durationMs ?? 900}ms`, animationIterationCount: isLoopingAnimation(animation.kind) ? "infinite" : 1, animationDirection: isLoopingAnimation(animation.kind) ? "alternate" : "normal" }}
                   aria-hidden="true"
                 >
                   M
@@ -456,6 +457,7 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
   const t = useTranslations("studio.inspector");
   const { brand } = useStudioContext();
   const font = getFont(el.fontId);
+  const weights = isCustomFontId(el.fontId) ? [400] : font.weights;
   const text = (fn: (el: TextElement) => TextElement, key?: string) => update((e) => (e.type === "text" ? relayout(fn(e)) : e), key);
   const brandFonts = brand ? [brand.heading.fontId, brand.body.fontId] : [];
 
@@ -465,7 +467,7 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
         <FontPicker value={el.fontId} onChange={(fontId) => text((e) => ({ ...e, fontId, fontWeight: closestWeight(fontId, e.fontWeight) }))} brandFonts={brandFonts} />
         <div className="grid grid-cols-2 gap-2">
           <NativeSelect value={String(el.fontWeight)} onChange={(e) => text((x) => ({ ...x, fontWeight: Number(e.target.value) }))} aria-label={t("weight")}>
-            {font.weights.map((w) => (
+            {weights.map((w) => (
               <option key={w} value={w}>
                 {t(`weights.${w}`)}
               </option>
@@ -525,7 +527,7 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
             onChange={(e) =>
               update((x) =>
                 x.type === "text"
-                  ? { ...x, effect: e.target.value ? { kind: e.target.value as TextEffectKind, color: x.effect?.color ?? colorProps.brandColors[1] ?? "#f59e0b", offset: x.effect?.offset ?? Math.max(2, x.fontSize * 0.06), blur: x.effect?.blur ?? (e.target.value === "neon" ? x.fontSize * 0.18 : 0), opacity: x.effect?.opacity ?? 0.85 } : null }
+                  ? { ...x, effect: e.target.value ? { kind: e.target.value as TextEffectKind, color: x.effect?.color ?? colorProps.brandColors[1] ?? "#f59e0b", offset: Math.max(2, x.fontSize * ({ depth: 0.16, splice: 0.09, glitch: 0.055, lift: 0.08 }[e.target.value] ?? 0.06)), blur: e.target.value === "neon" ? x.fontSize * 0.18 : e.target.value === "lift" ? x.fontSize * 0.03 : 0, opacity: x.effect?.opacity ?? 0.9 } : null }
                   : x,
               )
             }
@@ -535,6 +537,9 @@ function TextSection({ el, update, colorProps }: Readonly<{ el: TextElement; upd
             <option value="echo">{t("effectsKind.echo")}</option>
             <option value="neon">{t("effectsKind.neon")}</option>
             <option value="lift">{t("effectsKind.lift")}</option>
+            <option value="splice">{t("effectsKind.splice")}</option>
+            <option value="glitch">{t("effectsKind.glitch")}</option>
+            <option value="depth">{t("effectsKind.depth")}</option>
           </NativeSelect>
         </Row>
         {el.effect && (

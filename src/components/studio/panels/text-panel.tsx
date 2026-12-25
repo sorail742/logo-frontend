@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useApiErrorToast } from "@/hooks/use-api-error";
@@ -11,9 +11,10 @@ import { DYNAMIC_TOKENS } from "@/lib/studio/dynamic";
 import { mix } from "@/lib/render/color";
 import { cssFontFamily, getFont } from "@/lib/render/fonts";
 import { FONT_PAIRINGS, type FontChoice } from "@/lib/studio/brand";
-import { createText, solid } from "@/lib/studio/doc";
+import { CUSTOM_FONT_PREFIX, FONT_ACCEPT, fileToCustomFont, registerCustomFonts } from "@/lib/studio/custom-fonts";
+import { createText, newId, solid } from "@/lib/studio/doc";
 import { ensureFonts, naturalWidth, relayout } from "@/lib/studio/text";
-import type { TextElement } from "@/lib/studio/types";
+import { MAX_CUSTOM_FONTS, type CustomFont, type TextElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
 import { selectedElements } from "@/stores/studio";
 import { useStudioContext } from "../context";
@@ -94,6 +95,18 @@ export function TextPanel() {
     {
       id: "lift",
       make: () => makeText(t("styles.lift"), heading, pageUnit() * 0.1, { fill: solid(primary), effect: { kind: "lift", color: mix(ink, "#ffffff", 0.55), offset: pageUnit() * 0.012, blur: pageUnit() * 0.004, opacity: 0.9 }, role: "title" }),
+    },
+    {
+      id: "splice",
+      make: () => makeText(t("styles.splice"), { fontId: "anton", fontWeight: 400 }, pageUnit() * 0.11, { fill: solid(ink), effect: { kind: "splice", color: secondary, offset: pageUnit() * 0.01, blur: 0, opacity: 1 }, uppercase: true, role: "title" }),
+    },
+    {
+      id: "glitch",
+      make: () => makeText(t("styles.glitch"), heading, pageUnit() * 0.1, { fill: solid(ink), effect: { kind: "glitch", color: primary, offset: pageUnit() * 0.006, blur: 0, opacity: 0.9 }, uppercase: true, role: "title" }),
+    },
+    {
+      id: "depth",
+      make: () => makeText(t("styles.depth"), heading, pageUnit() * 0.1, { fill: solid(primary), effect: { kind: "depth", color: secondary, offset: pageUnit() * 0.016, blur: 0, opacity: 1 }, role: "title" }),
     },
     {
       id: "arc",
@@ -286,6 +299,8 @@ export function TextPanel() {
         </div>
       </section>
 
+      <CustomFontsSection selectedText={selectedText} ink={ink} />
+
       <section className="grid gap-2">
         <h3 className="text-xs font-semibold">{t("pairings")}</h3>
         <div className="grid gap-1.5">
@@ -302,6 +317,117 @@ export function TextPanel() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Mes polices : import TTF/OTF/WOFF inclus, aperçu réel, application et retrait annulable. */
+function CustomFontsSection({ selectedText, ink }: { selectedText: TextElement | null; ink: string }) {
+  const t = useTranslations("studio.textPanel");
+  const doc = useStudio((state) => state.doc);
+  const change = useStudio((state) => state.change);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const fonts = doc?.fonts ?? [];
+  const full = fonts.length >= MAX_CUSTOM_FONTS;
+  if (!doc) return null;
+
+  const importFont = async (file: File | undefined) => {
+    if (!file || full) return;
+    setBusy(true);
+    try {
+      const font = await fileToCustomFont(file, newId());
+      change((current) => ({ ...current, fonts: [...(current.fonts ?? []), font].slice(0, MAX_CUSTOM_FONTS) }));
+      toast.success(t("customFontAdded", { name: font.name }));
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      toast.error(code === "size" ? t("customFontTooLarge") : t("customFontInvalid"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const applyFont = async (font: CustomFont) => {
+    await registerCustomFonts([font]);
+    const fontId = `${CUSTOM_FONT_PREFIX}${font.id}`;
+    if (selectedText) {
+      useStudio.getState().updateElements([selectedText.id], (el) =>
+        el.type === "text" ? relayout({ ...el, fontId, fontWeight: 400 }) : el,
+      );
+      toast.success(t("customFontApplied", { name: font.name }));
+      return;
+    }
+    const el = await makeText(t("samples.title"), { fontId, fontWeight: 400 }, Math.round(pageUnit() * 0.09), {
+      role: "title",
+      fill: solid(ink),
+    });
+    addCentered([el]);
+  };
+
+  const deleteFont = (font: CustomFont) => {
+    const fontId = `${CUSTOM_FONT_PREFIX}${font.id}`;
+    // Retrait annulable : les textes concernés reviennent en Montserrat dans
+    // la même étape d'historique, jamais un document orphelin refusé ensuite.
+    change((current) => ({
+      ...current,
+      fonts: (current.fonts ?? []).filter((f) => f.id !== font.id),
+      pages: current.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === "text" && el.fontId === fontId ? relayout({ ...el, fontId: "montserrat", fontWeight: 700 }) : el,
+        ),
+      })),
+    }));
+    toast.success(t("customFontDeleted", { name: font.name }));
+  };
+
+  return (
+    <section className="grid gap-2 rounded-2xl border bg-[#fdfaf3] p-3">
+      <h3 className="text-base font-black">{t("customFonts")}</h3>
+      <p className="text-sm leading-relaxed text-muted-foreground">{t("customFontsHelp", { max: MAX_CUSTOM_FONTS })}</p>
+      <button
+        type="button"
+        disabled={full || busy}
+        onClick={() => fileInput.current?.click()}
+        className="flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-primary px-5 text-base font-black text-primary-foreground shadow-lg shadow-primary/25 transition hover:brightness-110 disabled:opacity-50"
+      >
+        {busy ? <Loader2 className="size-6 animate-spin" aria-hidden="true" /> : <Upload className="size-6" aria-hidden="true" />}
+        {t("customFontImport")}
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept={FONT_ACCEPT}
+        className="sr-only"
+        aria-label={t("customFontImport")}
+        onChange={(event) => {
+          void importFont(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      {full && <p className="text-xs font-semibold text-muted-foreground">{t("customFontsFull", { max: MAX_CUSTOM_FONTS })}</p>}
+      {fonts.map((font) => (
+        <div key={font.id} className="flex items-center gap-2 rounded-xl border bg-white p-2 shadow-sm">
+          <button type="button" onClick={() => void applyFont(font)} className="min-w-0 flex-1 px-2 py-1 text-left" title={t("customFontApply", { name: font.name })}>
+            <span className="block truncate text-2xl leading-tight" style={{ fontFamily: cssFontFamily(`${CUSTOM_FONT_PREFIX}${font.id}`) }}>
+              {t("samples.title")}
+            </span>
+            <span className="block truncate text-xs font-semibold text-muted-foreground">
+              {font.name} · {font.format.toUpperCase()}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label={t("customFontDelete", { name: font.name })}
+            title={t("customFontDelete", { name: font.name })}
+            onClick={() => deleteFont(font)}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-red-50 hover:text-red-600"
+          >
+            <Trash2 className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <p className="text-xs leading-relaxed text-muted-foreground">{t("customFontsRights")}</p>
+    </section>
   );
 }
 
@@ -333,6 +459,18 @@ function StylePreview({ id, primary, secondary, ink, heading, label }: { id: str
       return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: ink, textShadow: `2px 2px 0 ${secondary}, 4px 4px 0 ${mix(secondary, "#ffffff", 0.45)}` }}>{label}</span>;
     case "lift":
       return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: primary, textShadow: `0 3px 2px ${mix(ink, "#ffffff", 0.55)}` }}>{label}</span>;
+    case "splice":
+      return (
+        <span style={{ ...base, position: "relative", display: "inline-block", fontFamily: cssFontFamily("anton"), color: ink, textTransform: "uppercase", fontSize: 20 }}>
+          <span aria-hidden="true" style={{ position: "absolute", inset: 0, color: secondary }}>{label}</span>
+          <span aria-hidden="true" style={{ position: "absolute", inset: 0, clipPath: "inset(0 0 48% 0)", transform: "translateX(-2px)" }}>{label}</span>
+          <span style={{ position: "relative", clipPath: "inset(52% 0 0 0)", transform: "translateX(2px)", display: "inline-block" }}>{label}</span>
+        </span>
+      );
+    case "glitch":
+      return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: ink, textTransform: "uppercase", textShadow: `-2px 0 ${primary}, 2px 0 ${secondary}` }}>{label}</span>;
+    case "depth":
+      return <span style={{ ...base, fontFamily: cssFontFamily(heading), fontWeight: 800, color: primary, textShadow: `1px 1px 0 ${secondary}, 2px 2px 0 ${secondary}, 3px 3px 0 ${secondary}, 4px 4px 0 ${secondary}` }}>{label}</span>;
     case "script":
       return <span style={{ ...base, fontFamily: cssFontFamily("great-vibes"), color: primary, fontSize: 24 }}>{label}</span>;
     default:

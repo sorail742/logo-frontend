@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, FileImage, FileText, FileType2, Loader2, type LucideIcon } from "lucide-react";
+import { Clapperboard, Download, Eye, FileImage, FileText, FileType2, Loader2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,9 +12,11 @@ import { waitForJob } from "@/hooks/use-job";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { api } from "@/lib/api";
 import { slugify } from "@/lib/format";
-import { downloadBlob, svgToPngBlob, svgToStandalone } from "@/lib/render/export";
+import { downloadBlob, resolveFontVars, svgToPngBlob, svgToStandalone } from "@/lib/render/export";
 import { buildZip, type ZipEntry } from "@/lib/render/zip";
 import { audioExtension } from "@/lib/studio/audio";
+import { animatedGifsInDoc } from "@/lib/studio/images";
+import { GIF_PAGE_SECONDS, encodeGif, hasPageAnimation, planGif, type RgbaFrame } from "@/lib/studio/gif";
 import { pageDuration, videoExtension, videosInDoc } from "@/lib/studio/video";
 import { documentFonts } from "@/lib/studio/doc";
 import { renderPage } from "@/lib/studio/render";
@@ -27,13 +29,14 @@ import { useStudioContext } from "./context";
 // Export : PNG et JPG produits dans le navigateur (toutes résolutions), PDF d'impression
 // (taille réelle, fond perdu, traits de coupe) et SVG au texte vectorisé produits par le serveur.
 
-type Format = "png" | "jpg" | "pdf" | "svg";
+type Format = "png" | "jpg" | "pdf" | "svg" | "gif";
 
 const FORMATS: { id: Format; icon: LucideIcon }[] = [
   { id: "png", icon: FileImage },
   { id: "jpg", icon: FileImage },
   { id: "pdf", icon: FileText },
   { id: "svg", icon: FileType2 },
+  { id: "gif", icon: Clapperboard },
 ];
 
 function openDownload(url: string) {
@@ -89,6 +92,78 @@ async function videoEntries(doc: DesignDoc, pages: number[], base: string): Prom
   return entries;
 }
 
+/** GIF animés des pages exportées, joints tels quels à un export fixe avec leur manifeste. */
+async function gifEntries(doc: DesignDoc, pages: number[], base: string): Promise<ZipEntry[]> {
+  const gifs = animatedGifsInDoc(doc, pages);
+  if (!gifs.length) return [];
+  const entries: ZipEntry[] = [];
+  const manifest: string[] = [];
+  for (const [i, { el, pageIndex }] of gifs.entries()) {
+    const file = `${base}-gif-${i + 1}.gif`;
+    entries.push({ path: `gif/${file}`, data: await (await fetch(el.src)).blob() });
+    manifest.push(
+      `${file} : ${el.name ?? el.alt ?? "GIF animé"} (page ${pageIndex + 1}, ${el.naturalWidth} × ${el.naturalHeight} px, animé tel quel ; l'image exportée montre sa première image)`,
+    );
+  }
+  entries.push({ path: `${base}-gif.txt`, data: `${manifest.join("\n")}\n` });
+  return entries;
+}
+
+
+/**
+ * GIF animé de la page composée : chaque page choisie joue ses animations
+ * d'éléments image par image (10 par seconde, total borné), encodé en vrai
+ * GIF89a en boucle. Les GIF importés montrent leur première image dedans.
+ */
+async function buildAnimatedGif(
+  doc: DesignDoc,
+  pages: number[],
+  maxSide: number,
+  secondsPerPage: number,
+  projectName?: string,
+): Promise<Blob> {
+  const plan = planGif(pages.length, secondsPerPage);
+  const scale = Math.min(1, maxSide / Math.max(doc.width, doc.height));
+  const width = Math.max(2, Math.round(doc.width * scale));
+  const height = Math.max(2, Math.round(doc.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const frames: RgbaFrame[] = [];
+  let fontDefs = "";
+  for (const index of pages) {
+    for (let step = 0; step < plan.framesPerPage; step++) {
+      const tMs = (step / plan.framesPerPage) * secondsPerPage * 1000;
+      const svg = renderPage(doc, index, { projectName, frameTimeMs: tMs, outputWidth: width });
+      let standalone: string;
+      if (!fontDefs) {
+        standalone = await svgToStandalone(svg);
+        fontDefs = standalone.match(/<defs><style>[\s\S]*?<\/style><\/defs>/)?.[0] ?? "";
+      } else {
+        standalone = resolveFontVars(svg).replace(/(<svg[^>]*>)/, `$1${fontDefs}`);
+      }
+      const url = URL.createObjectURL(new Blob([standalone], { type: "image/svg+xml" }));
+      try {
+        const img = new Image();
+        img.decoding = "async";
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error("SVG illisible"));
+          img.src = url;
+        });
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        frames.push({ data: ctx.getImageData(0, 0, width, height).data, width, height });
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+  }
+  const bytes = encodeGif(frames, plan.delayCs);
+  return new Blob([bytes.buffer as ArrayBuffer], { type: "image/gif" });
+}
+
 /** Page sans son fond (PNG transparent). */
 function withoutBackground(doc: DesignDoc): DesignDoc {
   return { ...doc, pages: doc.pages.map((p) => ({ ...p, background: { type: "none" } })) };
@@ -111,12 +186,21 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [separateFiles, setSeparateFiles] = useState(false);
   const [selectedPages, setSelectedPages] = useState<number[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [gifSide, setGifSide] = useState(720);
+  const [gifSeconds, setGifSeconds] = useState<number>(2);
+  const [gifPreview, setGifPreview] = useState<{ url: string; size: number } | null>(null);
+  const gifBlob = useRef<Blob | null>(null);
+  useEffect(() => () => { if (gifPreview) URL.revokeObjectURL(gifPreview.url); }, [gifPreview]);
+  const clearGifPreview = () => { gifBlob.current = null; setGifPreview(null); };
   if (!doc || !meta) return null;
 
   const server = api.isAvailable("studioExport");
   const visiblePages = doc.pages.map((page, i) => (page.hidden ? -1 : i)).filter((i) => i >= 0);
   const pages = (selectedPages ?? (scope === "current" || doc.pages.length === 1 ? [pageIndex] : visiblePages)).filter((i) => i >= 0 && i < doc.pages.length);
   const base = slugify(meta.name) || "creation";
+  const gifCount = animatedGifsInDoc(doc, pages).length;
+  const animated = hasPageAnimation(doc, pages);
+  const gifPlan = planGif(pages.length, gifSeconds);
   const pixels = (s: number) => `${Math.round(doc.width * s)} × ${Math.round(doc.height * s)} px`;
 
   const deliver = async (files: ZipEntry[], kind: string) => {
@@ -133,6 +217,19 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     if (!pages.length) return;
     setBusy(true);
     try {
+      if (format === "gif") {
+        if (gifBlob.current) {
+          downloadBlob(gifBlob.current, `${base}.gif`);
+          toast.success(t("done"));
+          onOpenChange(false);
+          return;
+        }
+        await ensureFonts(documentFonts(doc));
+        const blob = await buildAnimatedGif(doc, pages, gifSide, gifSeconds, brand?.name);
+        gifBlob.current = blob;
+        setGifPreview({ url: URL.createObjectURL(blob), size: blob.size });
+        return;
+      }
       if (format === "png" || format === "jpg") {
         await ensureFonts(documentFonts(doc));
         const source = format === "png" && transparent ? withoutBackground(doc) : doc;
@@ -146,6 +243,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         if (includeNotes) files.push({ path: `${base}-notes.txt`, data: notesText(doc, pages) });
         files.push(...(await audioEntries(doc, pages, base)));
         files.push(...(await videoEntries(doc, pages, base)));
+        files.push(...(await gifEntries(doc, pages, base)));
         await deliver(files, format);
       } else if (format === "svg" && !server) {
         await ensureFonts(documentFonts(doc));
@@ -178,7 +276,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{doc.print ? t("printDescription", { width: doc.print.widthMm, height: doc.print.heightMm }) : t("description", { size: pixels(1) })}</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t("format")}>
+        <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label={t("format")}>
           {FORMATS.map(({ id, icon: Icon }) => {
             const disabled = id === "pdf" && !server;
             return (
@@ -188,7 +286,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 role="radio"
                 aria-checked={format === id}
                 disabled={disabled}
-                onClick={() => setFormat(id)}
+                onClick={() => { setFormat(id); clearGifPreview(); }}
                 className={cn("grid place-items-center gap-1 rounded-xl border p-3 text-xs font-semibold uppercase transition disabled:opacity-40", format === id ? "border-primary bg-primary/5 text-primary" : "hover:bg-muted")}
                 title={disabled ? t("serverOnly") : undefined}
               >
@@ -199,6 +297,11 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           })}
         </div>
         <p className="text-xs leading-relaxed text-muted-foreground">{t(`help.${format}`, { print: doc.print ? "yes" : "no" })}</p>
+        {gifCount > 0 && format !== "gif" && (
+          <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-xs font-medium leading-relaxed text-emerald-950">
+            {t(format === "svg" ? "gif.embedded" : format === "pdf" ? "gif.pdf" : "gif.fixed")}
+          </p>
+        )}
 
         {doc.pages.length > 1 && (
           <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-0.5 text-xs" role="radiogroup" aria-label={t("pages")}>
@@ -210,7 +313,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 aria-checked={scope === s}
                 onClick={() => {
                   setScope(s);
-                  setSelectedPages(s === "all" ? visiblePages : [pageIndex]);
+                  setSelectedPages(s === "all" ? visiblePages : [pageIndex]); clearGifPreview();
                 }}
                 className={cn("rounded-md py-1.5 transition", scope === s ? "bg-background font-medium shadow-sm" : "text-muted-foreground")}
               >
@@ -231,7 +334,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     <input
                       type="checkbox"
                       checked={checked}
-                      onChange={(e) => setSelectedPages(e.target.checked ? [...pages, i].sort((a, b) => a - b) : pages.filter((value) => value !== i))}
+                      onChange={(e) => { setSelectedPages(e.target.checked ? [...pages, i].sort((a, b) => a - b) : pages.filter((value) => value !== i)); clearGifPreview(); }}
                       className="accent-emerald-700"
                     />
                     {page.name || t("pageNumber", { number: i + 1 })}
@@ -243,6 +346,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             {!pages.length && <p className="text-[11px] text-destructive">{t("noPageSelected")}</p>}
           </fieldset>
         )}
+        {format !== "gif" && (
         <div className="grid gap-2">
           <label className="flex items-center justify-between text-xs">
             {t("includeNotes")}
@@ -255,6 +359,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </label>
           )}
         </div>
+        )}
 
         {(format === "png" || format === "jpg") && (
           <div className="grid gap-3">
@@ -282,10 +387,55 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </label>
         )}
 
+        {format === "gif" && (
+          <div className="grid gap-3">
+            {!animated && pages.length === 1 && (
+              <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-xs font-medium leading-relaxed text-emerald-950">{t("gifStill")}</p>
+            )}
+            {gifCount > 0 && (
+              <p className="rounded-xl bg-[#fff7e8] px-3 py-2 text-xs font-medium leading-relaxed text-emerald-950">{t("gifImported")}</p>
+            )}
+            <div className="grid gap-1.5">
+              <span className="text-xs font-semibold">{t("gifDuration")}</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {GIF_PAGE_SECONDS.map((seconds) => (
+                  <button key={seconds} type="button" onClick={() => { setGifSeconds(seconds); clearGifPreview(); }} aria-pressed={gifSeconds === seconds} className={cn("rounded-lg border px-2 py-1.5 text-xs transition", gifSeconds === seconds ? "border-primary bg-primary/5 font-medium text-primary" : "hover:bg-muted")}>
+                    {t("gifSecondsPerPage", { seconds })}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <span className="text-xs font-semibold">{t("gifSize")}</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[480, 720].map((side) => (
+                  <button key={side} type="button" onClick={() => { setGifSide(side); clearGifPreview(); }} aria-pressed={gifSide === side} className={cn("rounded-lg border px-2 py-1.5 text-xs transition", gifSide === side ? "border-primary bg-primary/5 font-medium text-primary" : "hover:bg-muted")}>
+                    {side} px
+                    <span className="block text-[10px] text-muted-foreground">{t(side === 480 ? "gifLight" : "gifSharp")}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {t("gifSummary", { frames: gifPlan.totalFrames, pages: pages.length })}
+            </p>
+            {gifPreview && (
+              <figure className="grid justify-items-center gap-1.5 rounded-xl border bg-[#fffdf8] p-3">
+                {/* Aperçu du vrai fichier GIF généré, en boucle. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={gifPreview.url} alt={t("gifPreviewAlt")} className="max-h-56 w-auto rounded-lg shadow-sm" />
+                <figcaption className="text-xs font-medium text-muted-foreground">
+                  {t("gifPreviewSize", { size: Math.max(1, Math.round(gifPreview.size / 1024)) })}
+                </figcaption>
+              </figure>
+            )}
+          </div>
+        )}
+
         <DialogFooter>
-          <Button onClick={run} disabled={busy || !pages.length} size="lg">
-            {busy ? <Loader2 className="animate-spin" /> : <Download />}
-            {busy ? t("working") : t("download")}
+          <Button onClick={run} disabled={busy || !pages.length} size="lg" className="h-14 px-7 text-base font-black">
+            {busy ? <Loader2 className="animate-spin" /> : format === "gif" && !gifPreview ? <Eye /> : <Download />}
+            {busy ? t("working") : format === "gif" && !gifPreview ? t("gifCreatePreview") : t("download")}
           </Button>
         </DialogFooter>
       </DialogContent>

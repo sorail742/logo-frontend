@@ -91,7 +91,7 @@ export function MockupsPanel() {
     if (!file) return;
     setBusy(true);
     try {
-      const prepared = await prepareImage(file);
+      const prepared = await prepareImage(file, { preserveAnimation: true });
       const aspect = MOCKUP_ASPECT[pendingKind];
       const max = pageUnit() * 0.66;
       const width = Math.round(Math.min(max, max * aspect));

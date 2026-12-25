@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/common/page-header";
+import { PlannerSection } from "@/components/studio/planner-section";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useApiErrorToast } from "@/hooks/use-api-error";
 import { useProject } from "@/hooks/use-project";
@@ -443,6 +444,8 @@ export function StudioDesignsPage() {
           )
         )}
       </section>
+
+      <PlannerSection designs={activeQuery.data ?? []} canEdit={canEdit} />
 
       {dialog && <NewDesignDialog key={dialog.format ?? "new"} open onOpenChange={(open) => !open && setDialog(null)} initialFormat={dialog.format} />}
     </>

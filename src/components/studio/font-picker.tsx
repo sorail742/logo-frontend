@@ -6,6 +6,8 @@ import { Check, ChevronDown, Search, Star } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cssFontFamily, FONTS, getFont, type FontCategory } from "@/lib/render/fonts";
+import { CUSTOM_FONT_PREFIX, registerCustomFonts } from "@/lib/studio/custom-fonts";
+import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 
 // Choix de la police : aperçu réel de chaque police, recherche, filtres par
@@ -35,9 +37,12 @@ export function FontPicker({ value, onChange, brandFonts = NO_FONTS }: Readonly<
   const [recents, setRecents] = useState<string[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const font = getFont(value);
+  const customFonts = useStudio((state) => state.doc?.fonts) ?? [];
+  const customValue = customFonts.find((f) => `${CUSTOM_FONT_PREFIX}${f.id}` === value);
 
   const handleOpen = (next: boolean) => {
     if (next) {
+      void registerCustomFonts(customFonts);
       setRecents(readIds(RECENT_KEY));
       setFavorites(readIds(FAVORITE_KEY));
     }
@@ -79,8 +84,8 @@ export function FontPicker({ value, onChange, brandFonts = NO_FONTS }: Readonly<
         className="flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-input px-2.5 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         aria-label={t("font")}
       >
-        <span className="truncate" style={{ fontFamily: cssFontFamily(font.id) }}>
-          {font.name}
+        <span className="truncate" style={{ fontFamily: cssFontFamily(value) }}>
+          {customValue?.name ?? font.name}
         </span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
@@ -107,7 +112,28 @@ export function FontPicker({ value, onChange, brandFonts = NO_FONTS }: Readonly<
         </div>
         <fieldset className="max-h-96 overflow-y-auto pr-1">
           <legend className="sr-only">{t("font")}</legend>
-          {groups.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{t("noFont")}</p>}
+          {customFonts.length > 0 && (
+            <div className="mb-1.5">
+              <p className="sticky top-0 bg-popover px-2 py-1 text-[11px] font-medium text-muted-foreground">{t("customFonts")}</p>
+              {customFonts
+                .filter((f) => !query.trim() || f.name.toLowerCase().includes(query.trim().toLowerCase()))
+                .map((f) => {
+                  const fontId = `${CUSTOM_FONT_PREFIX}${f.id}`;
+                  return (
+                    <div key={fontId} className={cn("flex items-center gap-1 rounded-md hover:bg-muted", fontId === value && "bg-accent")}>
+                      <button type="button" aria-pressed={fontId === value} onClick={() => { onChange(fontId); setOpen(false); }} className="min-w-0 flex-1 px-2 py-1.5 text-left">
+                        <span className="block truncate text-[17px] leading-snug" style={{ fontFamily: cssFontFamily(fontId) }}>
+                          {t("fontPreview")}
+                        </span>
+                        <span className="block truncate text-[11px] text-muted-foreground">{f.name}</span>
+                      </button>
+                      {fontId === value && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+          {groups.length === 0 && customFonts.length === 0 && <p className="px-2 py-3 text-xs text-muted-foreground">{t("noFont")}</p>}
           {groups.map((group) => (
             <div key={group.id} className="mb-1.5">
               <p className="sticky top-0 bg-popover px-2 py-1 text-[11px] font-medium text-muted-foreground">{group.label}</p>

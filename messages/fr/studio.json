@@ -51,7 +51,8 @@
     "recentFonts": "Récentes",
     "favoriteFonts": "Favorites",
     "fontPreview": "Votre marque à Conakry",
-    "noFont": "Aucune police trouvée"
+    "noFont": "Aucune police trouvée",
+    "customFonts": "Mes polices"
   },
   "roles": {
     "background": "Fond",
@@ -248,7 +249,10 @@
       "none": "Aucun effet",
       "echo": "Écho",
       "neon": "Néon",
-      "lift": "Levé"
+      "lift": "Levé",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "effectColor": "Couleur de l'effet",
     "effectOffset": "Décalage de l'effet"
@@ -422,7 +426,13 @@
       "frameCircle": "Cadre rond",
       "frameArch": "Cadre en arche",
       "frameRounded": "Cadre arrondi",
-      "frameBlob": "Cadre organique"
+      "frameBlob": "Cadre organique",
+      "cube": "Cube 3D",
+      "sphere": "Sphère 3D",
+      "cylinder": "Cylindre 3D",
+      "cone": "Cône 3D",
+      "pyramid": "Pyramide 3D",
+      "torus": "Anneau 3D"
     },
     "categoriesLabel": "Catégories d'éléments",
     "categories": {
@@ -432,7 +442,9 @@
       "grids": "Grilles",
       "icons": "Icônes",
       "backgrounds": "Fonds",
-      "stickers": "Autocollants"
+      "stickers": "Autocollants",
+      "animated": "Animés",
+      "volumes": "3D"
     },
     "tablesCharts": "Tableaux et graphiques",
     "grids": "Grilles photo",
@@ -451,7 +463,12 @@
       "rings": "Anneaux"
     },
     "stickers": "Autocollants",
-    "sticker": "Autocollant {name}"
+    "sticker": "Autocollant {name}",
+    "animatedStickers": "Autocollants animés",
+    "animatedStickersHelp": "Boucle visible dans le canevas et la présentation. L'export image et PDF garde une image fixe nette.",
+    "animatedSticker": "Autocollant animé {name}",
+    "volumes": "Éléments 3D",
+    "volumesHelp": "Volumes ombrés à votre couleur de marque, inclus sans mur payant. Changez la couleur dans l'inspecteur, l'ombrage suit."
   },
   "textPanel": {
     "addTitle": "Ajouter un titre",
@@ -479,7 +496,10 @@
       "script": "Élégance",
       "label": "Étiquette",
       "echo": "Écho",
-      "lift": "Levé"
+      "lift": "Levé",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "styleNames": {
       "outline": "Contour",
@@ -491,7 +511,10 @@
       "script": "Manuscrit",
       "label": "Étiquette",
       "echo": "Écho",
-      "lift": "Levé"
+      "lift": "Levé",
+      "splice": "Splice",
+      "glitch": "Glitch",
+      "depth": "3D"
     },
     "magicTitle": "Écriture magique",
     "magicPlaceholder": "Collez ou écrivez votre texte, ou sélectionnez un texte sur la page…",
@@ -549,7 +572,19 @@
         "title": "Marché du matin",
         "subtitle": "Frais du jour, prix doux"
       }
-    ]
+    ],
+    "customFonts": "Mes polices",
+    "customFontsHelp": "Importez votre police TTF, OTF ou WOFF : elle reste dans cette création, {max} au plus, incluse sans abonnement.",
+    "customFontImport": "Importer une police",
+    "customFontAdded": "Police {name} ajoutée",
+    "customFontApplied": "Police {name} appliquée",
+    "customFontDeleted": "Police {name} retirée",
+    "customFontDelete": "Retirer la police {name}",
+    "customFontApply": "Appliquer la police {name}",
+    "customFontTooLarge": "Police trop lourde : 1,5 Mo au plus.",
+    "customFontInvalid": "Fichier refusé : police TTF, OTF ou WOFF lisible attendue.",
+    "customFontsFull": "Limite atteinte : {max} polices importées par création.",
+    "customFontsRights": "Importez seulement des polices dont vous avez le droit d'usage."
   },
   "brand": {
     "none": "L'identité du projet se charge…",
@@ -582,7 +617,7 @@
   },
   "uploads": {
     "import": "Importer des photos",
-    "help": "Glissez-déposez vos images ici ou sur la page, ou collez-les (Ctrl V). PNG, JPEG, WebP.",
+    "help": "Glissez-déposez vos images ici ou sur la page, ou collez-les (Ctrl V). PNG, JPEG, WebP et GIF animé conservé tel quel jusqu'à 4 Mo.",
     "browse": "Parcourir…",
     "used": "Dans cette création",
     "reuse": "Ajouter à nouveau",
@@ -857,7 +892,12 @@
     "hiddenPage": "masquée",
     "noPageSelected": "Sélectionnez au moins une page.",
     "includeNotes": "Inclure les notes du présentateur",
-    "separateFiles": "Fichiers séparés (sinon archive ZIP)"
+    "separateFiles": "Fichiers séparés (sinon archive ZIP)",
+    "gif": {
+      "fixed": "Cette création contient un GIF animé : l'image exportée montre sa première image, le fichier animé d'origine est joint dans l'archive ZIP.",
+      "embedded": "Cette création contient un GIF animé : il est intégré tel quel au SVG et bouge à l'ouverture.",
+      "pdf": "Cette création contient un GIF animé : le PDF, fixe, montre sa première image. Le SVG le garde animé."
+    }
   },
   "resize": {
     "title": "Redimensionnement magique",
@@ -1622,7 +1662,21 @@
       "whatsappFailed": "L'export pour WhatsApp a échoué.",
       "qrTitle": "Ouvrir sur le téléphone",
       "qrHelp": "Scannez ce QR code avec votre téléphone pour ouvrir cette création. Connexion requise : seuls les membres de l'espace y ont accès.",
-      "qrLabel": "QR code du lien de la création"
+      "qrLabel": "QR code du lien de la création",
+      "webTitle": "Site web de cette création",
+      "webHelp": "Publiez vos pages comme un vrai site web responsive, liens cliquables compris. Inclus, sans abonnement.",
+      "webPublish": "Publier le site web",
+      "webRepublish": "Republier avec mes changements",
+      "webPublished": "Site en ligne",
+      "webDirty": "Vos derniers changements ne sont pas encore en ligne.",
+      "webViews": "{count, plural, =0 {Aucune visite pour le moment} one {1 visite} other {# visites}}",
+      "webCopy": "Copier le lien du site",
+      "webOpen": "Ouvrir le site",
+      "webUnpublish": "Dépublier",
+      "webDone": "Site web publié",
+      "webOff": "Site web dépublié",
+      "webWhatsapp": "Envoyer le lien sur WhatsApp",
+      "webWhatsappText": "Voici mon site « {name} » : {url}"
     },
     "inspector": {
       "info": "Informations",
@@ -1638,11 +1692,13 @@
         "zoom": "Zoom",
         "spin": "Balancement",
         "pulse": "Pulsation",
-        "float": "Flottement"
+        "float": "Flottement",
+        "wiggle": "Secousse",
+        "bounce": "Rebond"
       },
       "animationDuration": "Durée",
       "replay": "Rejouer",
-      "animationHelp": "Jouée en présentation. Respecte le réglage « réduire les animations » du système.",
+      "animationHelp": "Les boucles jouent dans le canevas et la présentation. Respecte le réglage « réduire les animations » du système.",
       "linkAndStyle": "Lien et style",
       "link": "Lien de l'élément",
       "linkApply": "Valider",
@@ -1681,6 +1737,52 @@
     "actions": {
       "change": "Modification",
       "current": "État actuel"
+    }
+  },
+  "presence": {
+    "here": "{count, plural, one {# membre ici} other {# membres ici}}",
+    "onPage": "{name}, page {page}",
+    "updatedBy": "{name} vient de mettre à jour cette création",
+    "conflict": "{name} vient d'enregistrer une nouvelle version pendant vos modifications. Fusionnez les deux versions pour ne rien perdre, ou choisissez-en une.",
+    "reload": "Voir sa version",
+    "keepMine": "Garder la mienne",
+    "reloadConfirm": "Recharger la version enregistrée par l'autre membre ? Vos modifications non enregistrées seront perdues.",
+    "merge": "Fusionner les deux versions",
+    "merged": "{name} a enregistré en même temps : vos versions sont fusionnées, {count, plural, =0 {aucun changement distant à reprendre} one {# changement distant repris} other {# changements distants repris}}, rien n'est perdu.",
+    "mergedConflicts": "{count, plural, one {# endroit modifié des deux côtés : votre version y est gardée} other {# endroits modifiés des deux côtés : votre version y est gardée}}, annulable dans l'historique.",
+    "aMember": "Un membre"
+  },
+  "planner": {
+    "title": "Planificateur de publications",
+    "body": "Choisissez une création, un réseau et une heure. Marka vous la remet prête à publier, légende comprise, sans mur payant.",
+    "design": "Création",
+    "channel": "Réseau",
+    "when": "Date et heure",
+    "caption": "Légende prête à coller",
+    "captionPlaceholder": "Écrivez la légende qui accompagnera la publication",
+    "schedule": "Planifier la publication",
+    "empty": "Aucune publication planifiée pour le moment.",
+    "emptyBody": "Planifiez la première ci-dessus : elle apparaîtra ici à son heure.",
+    "due": "À publier maintenant",
+    "planned": "Planifiée",
+    "published": "Publiée",
+    "cancelled": "Annulée",
+    "markPublished": "Marquer publiée",
+    "cancelPost": "Annuler",
+    "replan": "Replanifier",
+    "copyCaption": "Copier la légende",
+    "copied": "Légende copiée",
+    "remove": "Retirer",
+    "openDesign": "Ouvrir la création",
+    "honest": "Marka ne publie pas à votre place : aucun compte réseau n’est connecté. À l’heure dite, ouvrez la création, copiez la légende et publiez en un geste.",
+    "channels": {
+      "FACEBOOK": "Facebook",
+      "INSTAGRAM": "Instagram",
+      "WHATSAPP": "WhatsApp",
+      "TIKTOK": "TikTok",
+      "PINTEREST": "Pinterest",
+      "LINKEDIN": "LinkedIn",
+      "X": "X"
     }
   }
 }

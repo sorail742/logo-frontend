@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { contrastRatio } from "@/lib/render/color";
 import { ICONS, type IconNode } from "@/lib/render/icons";
-import { createIcon, createShape, mapPage, solid } from "@/lib/studio/doc";
-import type { DesignElement, Paint } from "@/lib/studio/types";
+import { createIcon, createShape, mapPage, newId, solid } from "@/lib/studio/doc";
+import type { DesignElement, ElementAnimationKind, Paint } from "@/lib/studio/types";
+import { ANIMATION_CSS } from "@/lib/studio/wave2";
 import { renderElement } from "@/lib/studio/render";
 import type { ShapeElement } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -33,6 +34,15 @@ const SHAPES: ShapePreset[] = [
   { id: "ring", shape: "ellipse", patch: { fill: { type: "none" } } },
   { id: "line", shape: "line", ratio: 10 },
   { id: "arrow", shape: "arrow", ratio: 5 },
+];
+
+const VOLUMES: ShapePreset[] = [
+  { id: "cube", shape: "cube" },
+  { id: "sphere", shape: "sphere" },
+  { id: "cylinder", shape: "cylinder", ratio: 0.78 },
+  { id: "cone", shape: "cone", ratio: 0.85 },
+  { id: "pyramid", shape: "pyramid", ratio: 1.15 },
+  { id: "torus", shape: "torus" },
 ];
 
 const FRAMES: ShapePreset[] = [
@@ -169,7 +179,7 @@ function ShapePreview({ preset, color, frame }: { preset: ShapePreset; color: st
 export function ElementsPanel() {
   const t = useTranslations("studio.elements");
   const { brand, icons, openPanel } = useStudioContext();
-  const [category, setCategory] = useState<"all" | "shapes" | "frames" | "grids" | "icons" | "backgrounds" | "stickers">("all");
+  const [category, setCategory] = useState<"all" | "shapes" | "volumes" | "frames" | "grids" | "icons" | "backgrounds" | "stickers" | "animated">("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(96);
   const { accent: color, background } = useInkColors(brand);
@@ -272,7 +282,28 @@ export function ElementsPanel() {
     addCentered([badge, glyph]);
   };
 
-  const categories = ["all", "shapes", "frames", "grids", "icons", "backgrounds", "stickers"] as const;
+  // Autocollants animés inclus : pastille et glyphe groupés, même boucle,
+  // visible dans le canevas et la présentation, image fixe honnête à l'export.
+  const animatedStickers: { id: string; kind: ElementAnimationKind; durationMs: number }[] = [
+    { id: "sprout", kind: "float", durationMs: 1600 },
+    { id: "droplet", kind: "bounce", durationMs: 1100 },
+    { id: "wallet", kind: "pulse", durationMs: 1200 },
+    { id: "shopping-bag", kind: "wiggle", durationMs: 900 },
+    { id: "camera", kind: "pulse", durationMs: 1400 },
+    { id: "palette", kind: "spin", durationMs: 1500 },
+    { id: "truck", kind: "float", durationMs: 1800 },
+    { id: "graduation-cap", kind: "bounce", durationMs: 1300 },
+  ];
+  const addAnimatedSticker = (iconId: string, node: IconNode, chip: string, kind: ElementAnimationKind, durationMs: number) => {
+    const size = pageUnit() * 0.22;
+    const groupId = `animated-${newId()}`;
+    const animation = { kind, durationMs };
+    const badge = createShape("ellipse", { width: size, height: size, fill: solid(chip), role: "decor", groupId, animation, shadow: { x: 0, y: size * 0.04, blur: size * 0.08, color: "#0f172a", opacity: 0.25 } });
+    const glyph = createIcon(iconId, node, { x: size * 0.24, y: size * 0.24, width: size * 0.52, height: size * 0.52, color: "#ffffff", strokeWidth: 2.2, role: "decor", groupId, animation });
+    addCentered([badge, glyph]);
+  };
+
+  const categories = ["all", "shapes", "volumes", "frames", "grids", "icons", "backgrounds", "stickers", "animated"] as const;
   const show = (id: (typeof categories)[number]) => category === "all" || category === id;
 
   return (
@@ -307,6 +338,19 @@ export function ElementsPanel() {
         <div className="grid grid-cols-4 gap-1.5">
           {SHAPES.map((preset) => (
             <button key={preset.id} type="button" onClick={() => addCentered([shapeElement(preset, color)])} className="flex aspect-square items-center justify-center rounded-lg border bg-background transition hover:border-primary hover:bg-muted" title={t(`shape.${preset.id}`)} aria-label={t(`shape.${preset.id}`)}>
+              <ShapePreview preset={preset} color={color} />
+            </button>
+          ))}
+        </div>
+      </section>
+      )}
+      {show("volumes") && (
+      <section className="grid gap-2">
+        <h3 className="text-sm font-bold">{t("volumes")}</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t("volumesHelp")}</p>
+        <div className="grid grid-cols-3 gap-1.5">
+          {VOLUMES.map((preset) => (
+            <button key={preset.id} type="button" onClick={() => addCentered([shapeElement(preset, color)])} className="flex min-h-14 aspect-square items-center justify-center rounded-lg border bg-background transition hover:border-primary hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" title={t(`shape.${preset.id}`)} aria-label={t(`shape.${preset.id}`)}>
               <ShapePreview preset={preset} color={color} />
             </button>
           ))}
@@ -395,6 +439,37 @@ export function ElementsPanel() {
                 <IconGlyph node={icon!.node} size={24} />
               </button>
             ))}
+          </div>
+        </section>
+      )}
+      {show("animated") && (
+        <section className="grid gap-2">
+          <style>{ANIMATION_CSS}</style>
+          <h3 className="text-xs font-semibold">{t("animatedStickers")}</h3>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">{t("animatedStickersHelp")}</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {animatedStickers.map(({ id, kind, durationMs }, i) => {
+              const icon = ICONS.find((entry) => entry.id === id);
+              if (!icon) return null;
+              const chip = i % 2 ? "#d97706" : palette[0]!;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => addAnimatedSticker(icon.id, icon.node, chip, kind, durationMs)}
+                  className="flex min-h-14 aspect-square items-center justify-center rounded-lg border bg-background transition hover:border-primary hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  aria-label={t("animatedSticker", { name: icon.id })}
+                  title={icon.id}
+                >
+                  <span
+                    className={`marka-anim marka-anim-${kind} flex size-11 items-center justify-center rounded-full text-white shadow-md`}
+                    style={{ background: chip, animationDuration: `${durationMs}ms`, animationIterationCount: "infinite", animationDirection: "alternate" }}
+                  >
+                    <IconGlyph node={icon.node} size={22} />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}

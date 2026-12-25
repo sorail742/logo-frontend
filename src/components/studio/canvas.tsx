@@ -33,9 +33,11 @@ import { isFrame } from "@/lib/studio/smart";
 import { naturalWidth, relayout } from "@/lib/studio/text";
 import type { DesignElement, DesignPage, ImageElement, TextElement, VideoElement } from "@/lib/studio/types";
 import { playClip } from "@/lib/studio/video";
+import { ANIMATION_CSS } from "@/lib/studio/wave2";
 import { MAX_ZOOM, MIN_ZOOM, useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { CommentLayer } from "./comments";
+import type { StudioPresencePeer } from "@/lib/api/contract";
 import { StudioContext } from "./context";
 import type { DynamicTextContext } from "@/lib/studio/dynamic";
 
@@ -100,7 +102,7 @@ const ElementLayer = memo(function ElementLayer({
   dynamic,
 }: Readonly<{ el: DesignElement; dynamic: DynamicTextContext }>) {
   if (el.type === "video") return <VideoLayer el={el} />;
-  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, dynamic) }} />;
+  return <g data-el={el.id} dangerouslySetInnerHTML={{ __html: renderElement(el, { ...dynamic, animate: true, animateLoopOnly: true }) }} />;
 });
 
 /**
@@ -215,9 +217,13 @@ export interface CanvasProps {
   onDropFiles(files: File[], point: Point, frameId: string | null): void;
   /** Double-clic sur un cadre photo vide. */
   onRequestImage(frameId: string): void;
+  /** Autres membres présents (collaboration temps réel) : curseurs sur la page courante. */
+  peers?: StudioPresencePeer[];
+  /** Curseur local en coordonnées page, pour le signaler aux autres. */
+  onCursor?(point: Point | null): void;
 }
 
-export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
+export function StudioCanvas({ onDropFiles, onRequestImage, peers = [], onCursor }: CanvasProps) {
   const t = useTranslations("studio.canvas");
   const doc = useStudio((s) => s.doc);
   const pageIndex = useStudio((s) => s.pageIndex);
@@ -480,6 +486,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
     const p = toPage(event.clientX, event.clientY);
     const rect = svgRef.current!.getBoundingClientRect();
     setMouse({ x: event.clientX - rect.left, y: event.clientY - rect.top });
+    onCursor?.(p);
     if (!g) {
       const hit = hitTest(state.doc!.pages[state.pageIndex]!.elements, p, 4 / state.zoom);
       if ((hit?.id ?? null) !== hoverId) setHoverId(hit?.id ?? null);
@@ -840,6 +847,7 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
         role="application"
         aria-label={t("label")}
       >
+        <style>{ANIMATION_CSS}</style>
         <defs>
           <filter id="studio-page-shadow" x="-10%" y="-10%" width="120%" height="120%">
             <feDropShadow dx="0" dy="6" stdDeviation="12" floodColor="#0f172a" floodOpacity="0.16" />
@@ -924,6 +932,29 @@ export function StudioCanvas({ onDropFiles, onRequestImage }: CanvasProps) {
           )}
           {marquee && <rect x={toScreen(marquee).x} y={toScreen(marquee).y} width={marquee.width * zoom} height={marquee.height * zoom} className="pointer-events-none fill-primary/10 stroke-primary" strokeWidth={1} />}
         </g>
+        {/* Curseurs des autres membres présents sur cette page : flèche et nom,
+            glissement doux entre deux positions, jamais de capture de geste. */}
+        {peers
+          .filter((peer) => peer.pageIndex === pageIndex && peer.cursor)
+          .map((peer) => {
+            const at = toScreen(peer.cursor!);
+            const label = peer.name.slice(0, 24);
+            const width = Math.max(44, label.length * 7 + 16);
+            return (
+              <g
+                key={`${peer.userId}:${peer.sessionId}`}
+                className="pointer-events-none [transition:transform_120ms_linear] motion-reduce:transition-none"
+                style={{ transform: `translate(${at.x}px, ${at.y}px)` }}
+                aria-hidden="true"
+              >
+                <path d="M0 0 L14 14 L8.5 15.5 L11.5 22 L8 23.5 L5 17 L0 21 Z" fill={peer.color} stroke="#ffffff" strokeWidth={1.5} />
+                <rect x={12} y={16} width={width} height={22} rx={11} fill={peer.color} />
+                <text x={12 + width / 2} y={31} textAnchor="middle" fontSize={12} fontWeight={700} fill="#ffffff">
+                  {label}
+                </text>
+              </g>
+            );
+          })}
       </svg>
 
       {info && selectedEls.length > 0 && (() => {

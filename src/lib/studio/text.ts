@@ -1,4 +1,5 @@
 import { closestWeight, getFont } from "@/lib/render/fonts";
+import { customFontFamily, isCustomFontId } from "./custom-fonts";
 import { curveGeometry, displayText, lineMetrics } from "./render";
 import type { TextElement } from "./types";
 
@@ -10,6 +11,7 @@ const families = new Map<string, string>();
 
 /** Nom réel de la famille (posé par next/font dans la variable CSS de la police). */
 export function fontFamilyName(fontId: string) {
+  if (isCustomFontId(fontId)) return customFontFamily(fontId);
   const cached = families.get(fontId);
   if (cached) return cached;
   const font = getFont(fontId);
