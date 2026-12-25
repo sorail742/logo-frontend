@@ -1,4 +1,4 @@
-import { MAX_VIDEO_BYTES, type DesignDoc, type DesignPage, type PageTransition, type PageTransitionKind, type VideoElement } from "./types";
+import { MAX_CAPTION_CHARS, MAX_VIDEO_BYTES, type DesignDoc, type DesignPage, type PageCaption, type PageCaptionStyle, type PageTransition, type PageTransitionKind, type VideoElement } from "./types";
 
 // Vidéo du Studio : clips importés et timeline des pages, inclus sans mur
 // payant. Mêmes bornes que le serveur (render/design-doc.ts) : 4 clips,
@@ -54,6 +54,113 @@ export function pageTransition(page: DesignPage): PageTransition | null {
 /** Vrai si une page choisie (hors première) porte une transition à jouer. */
 export function hasPageTransition(doc: DesignDoc, pages: number[]): boolean {
   return pages.some((i, at) => at > 0 && doc.pages[i] && pageTransition(doc.pages[i]!));
+}
+
+/** Styles de sous-titre proposés dans le panneau Vidéo, dans l'ordre d'affichage. */
+export const PAGE_CAPTION_STYLES: PageCaptionStyle[] = ["band", "light", "amber"];
+
+/** Sous-titre réglé d'une page, borné comme le serveur, ou null si vide. */
+export function pageCaption(page: DesignPage): PageCaption | null {
+  const text = page.caption?.text?.replace(/\s+/g, " ").trim().slice(0, MAX_CAPTION_CHARS);
+  if (!text) return null;
+  return {
+    text,
+    style: PAGE_CAPTION_STYLES.includes(page.caption!.style) ? page.caption!.style : "band",
+    size: page.caption!.size === "l" ? "l" : "m",
+  };
+}
+
+/** Vrai si au moins une page choisie porte un sous-titre à incruster. */
+export function hasPageCaption(doc: DesignDoc, pages: number[]): boolean {
+  return pages.some((i) => doc.pages[i] && pageCaption(doc.pages[i]!));
+}
+
+export interface CaptionLayout {
+  lines: string[];
+  fontSize: number;
+  lineHeight: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  padX: number;
+  padY: number;
+  radius: number;
+  fill: string;
+  fillOpacity: number;
+  color: string;
+}
+
+/**
+ * Géométrie du sous-titre incrusté, identique côté serveur (render/design.ts) :
+ * bandeau bas centré, trois lignes au plus, texte réel jamais inventé.
+ */
+export function captionLayout(caption: PageCaption, pageWidth: number, pageHeight: number): CaptionLayout {
+  const fontSize = Math.max(16, Math.min(pageWidth, pageHeight) * (caption.size === "l" ? 0.052 : 0.04));
+  const lineHeight = fontSize * 1.3;
+  const maxTextWidth = pageWidth * 0.82;
+  const maxChars = Math.max(8, Math.floor(maxTextWidth / (fontSize * 0.52)));
+  const lines: string[] = [];
+  let line = "";
+  for (const word of caption.text.split(" ")) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && candidate.length > maxChars) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  const shown = lines.slice(0, 3);
+  if (lines.length > 3) shown[2] = `${shown[2]!.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`;
+  const padX = fontSize * 0.7;
+  const padY = fontSize * 0.5;
+  const textWidth = Math.min(maxTextWidth, Math.max(...shown.map((l) => l.length)) * fontSize * 0.52);
+  const width = Math.min(pageWidth * 0.92, textWidth + padX * 2);
+  const height = shown.length * lineHeight + padY * 2;
+  const palette =
+    caption.style === "light"
+      ? { fill: "#ffffff", fillOpacity: 0.94, color: "#052e22" }
+      : caption.style === "amber"
+        ? { fill: "#f59e0b", fillOpacity: 0.97, color: "#052e22" }
+        : { fill: "#052e22", fillOpacity: 0.88, color: "#ffffff" };
+  return {
+    lines: shown,
+    fontSize,
+    lineHeight,
+    x: (pageWidth - width) / 2,
+    y: pageHeight - height - pageHeight * 0.045,
+    width,
+    height,
+    padX,
+    padY,
+    radius: fontSize * 0.45,
+    ...palette,
+  };
+}
+
+const srtTime = (seconds: number) => {
+  const ms = Math.round(seconds * 1000);
+  const pad = (value: number, size = 2) => String(value).padStart(size, "0");
+  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
+};
+
+/**
+ * Fichier de sous-titres SRT de la timeline : chaque page sous-titrée devient
+ * un bloc calé sur sa durée réelle. Vide si aucune page n'a de sous-titre.
+ */
+export function captionsSrt(doc: DesignDoc, pages: number[]): string {
+  const blocks: string[] = [];
+  let at = 0;
+  for (const i of pages) {
+    const page = doc.pages[i]!;
+    const duration = pageDuration(page);
+    const caption = pageCaption(page);
+    if (caption) blocks.push(`${blocks.length + 1}\n${srtTime(at)} --> ${srtTime(at + duration)}\n${caption.text}`);
+    at += duration;
+  }
+  return blocks.length ? `${blocks.join("\n\n")}\n` : "";
 }
 
 export function totalDuration(doc: DesignDoc): number {

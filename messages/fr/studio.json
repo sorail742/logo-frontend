@@ -678,7 +678,23 @@
     "mute": "Muet",
     "loop": "Boucle",
     "delete": "Supprimer {name}",
-    "rights": "N'importez que des audios que vous avez le droit d'utiliser."
+    "rights": "N'importez que des audios que vous avez le droit d'utiliser.",
+    "library": {
+      "title": "Bibliothèque audio Marka",
+      "help": "Sons et musiques originaux créés par Marka, libres pour vos créations, générés sur votre appareil. Écoutez, puis ajoutez.",
+      "add": "Ajouter",
+      "loop": "Boucle",
+      "names": {
+        "jingle": "Jingle Marka",
+        "boutique": "Boucle boutique douce",
+        "marche": "Boucle marché rythmée",
+        "notification": "Notification claire",
+        "cloche": "Cloche de boutique",
+        "pop": "Pop",
+        "balayage": "Balayage",
+        "applaudissements": "Applaudissements"
+      }
+    }
   },
   "video": {
     "help": "Importez un clip, placez le sur la page, réglez son rognage et son volume dans l'inspecteur. La timeline règle la durée de chaque page pour la présentation.",
@@ -710,10 +726,31 @@
     "pageDuration": "Durée de la page {number}",
     "timelineHelp": "En lecture automatique, la présentation avance selon ces durées. Sans réglage, une page avec clip dure le temps de son clip.",
     "transitionTitle": "Transition vers la page {number}",
-    "transitions": { "none": "Aucune", "fade": "Fondu", "slide": "Glissement", "zoom": "Zoom", "wipe": "Balayage" },
+    "transitions": {
+      "none": "Aucune",
+      "fade": "Fondu",
+      "slide": "Glissement",
+      "zoom": "Zoom",
+      "wipe": "Balayage"
+    },
     "transitionDuration": "Durée",
     "transitionApplyAll": "Appliquer à toutes les pages",
     "transitionHelp": "Jouée en présentation et dans le GIF animé exporté, à partir de la deuxième page. Incluse sans mur payant.",
+    "captionTitle": "Sous-titre de la page {number}",
+    "captionPlaceholder": "Écrivez le sous-titre de cette page",
+    "captionStyle": "Style du sous-titre",
+    "captionStyles": {
+      "band": "Bandeau",
+      "light": "Clair",
+      "amber": "Ambre"
+    },
+    "captionSize": "Taille du sous-titre",
+    "captionSizes": {
+      "m": "Moyen",
+      "l": "Grand"
+    },
+    "captionRemove": "Retirer le sous-titre",
+    "captionHelp": "Affiché en présentation, incrusté dans le GIF animé exporté et joint en fichier de sous-titres SRT calé sur la timeline. Inclus sans mur payant.",
     "rights": "Importez seulement des vidéos que vous avez le droit d'utiliser."
   },
   "mockups": {
