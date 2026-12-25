@@ -189,7 +189,7 @@ export interface StudioWritingResult {
 }
 
 export interface StudioExportInput {
-  format: "pdf" | "svg";
+  format: "pdf" | "svg" | "gif";
   /** Indices des pages ; toutes par défaut. */
   pages?: number[];
   /** Traits de coupe (formats imprimés). */
@@ -197,6 +197,9 @@ export interface StudioExportInput {
   includeNotes?: boolean;
   /** Qualité JPG côté serveur, de 40 à 100. */
   quality?: number;
+  /** GIF serveur : durée par page en secondes (0,5 à 4) et côté le plus long (240 à 720). */
+  gifSeconds?: number;
+  gifSide?: number;
 }
 
 export interface StudioDesignVersion {
