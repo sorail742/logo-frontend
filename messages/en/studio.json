@@ -678,7 +678,23 @@
     "mute": "Mute",
     "loop": "Loop",
     "delete": "Delete {name}",
-    "rights": "Only import audio you have the right to use."
+    "rights": "Only import audio you have the right to use.",
+    "library": {
+      "title": "Marka audio library",
+      "help": "Original sounds and music made by Marka, free for your designs, generated on your device. Listen, then add.",
+      "add": "Add",
+      "loop": "Loop",
+      "names": {
+        "jingle": "Marka jingle",
+        "boutique": "Gentle shop loop",
+        "marche": "Rhythmic market loop",
+        "notification": "Clear notification",
+        "cloche": "Shop bell",
+        "pop": "Pop",
+        "balayage": "Whoosh",
+        "applaudissements": "Applause"
+      }
+    }
   },
   "video": {
     "help": "Import a clip, place it on the page, set its trim and volume in the inspector. The timeline sets each page duration for the presentation.",
@@ -710,10 +726,31 @@
     "pageDuration": "Page {number} duration",
     "timelineHelp": "In autoplay, the presentation advances by these durations. Unset, a page with a clip lasts as long as its clip.",
     "transitionTitle": "Transition into page {number}",
-    "transitions": { "none": "None", "fade": "Fade", "slide": "Slide", "zoom": "Zoom", "wipe": "Wipe" },
+    "transitions": {
+      "none": "None",
+      "fade": "Fade",
+      "slide": "Slide",
+      "zoom": "Zoom",
+      "wipe": "Wipe"
+    },
     "transitionDuration": "Duration",
     "transitionApplyAll": "Apply to every page",
     "transitionHelp": "Played in the presentation and in the exported animated GIF, from the second page on. Included with no paywall.",
+    "captionTitle": "Caption for page {number}",
+    "captionPlaceholder": "Write the caption for this page",
+    "captionStyle": "Caption style",
+    "captionStyles": {
+      "band": "Band",
+      "light": "Light",
+      "amber": "Amber"
+    },
+    "captionSize": "Caption size",
+    "captionSizes": {
+      "m": "Medium",
+      "l": "Large"
+    },
+    "captionRemove": "Remove caption",
+    "captionHelp": "Shown in the presentation, burned into the exported animated GIF and joined as an SRT caption file timed to the timeline. Included with no paywall.",
     "rights": "Only import videos you have the right to use."
   },
   "mockups": {

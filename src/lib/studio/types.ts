@@ -268,6 +268,16 @@ export interface PageTransition {
   durationSec: number;
 }
 
+/** Sous-titre vidéo d'une page, inclus sans mur payant (même borne que le serveur). */
+export const MAX_CAPTION_CHARS = 240;
+export type PageCaptionStyle = "band" | "light" | "amber";
+export interface PageCaption {
+  /** Texte réel écrit par l'utilisateur, 240 caractères maximum. */
+  text: string;
+  style: PageCaptionStyle;
+  size: "m" | "l";
+}
+
 export interface DesignPage {
   id: string;
   name?: string;
@@ -283,6 +293,8 @@ export interface DesignPage {
   durationSec?: number;
   /** Transition vers cette page : objet réglé, null = aucune, absent = préférence de présentation. */
   transition?: PageTransition | null;
+  /** Sous-titre affiché en présentation et incrusté dans le GIF exporté. */
+  caption?: PageCaption;
   background: Paint;
   elements: DesignElement[];
 }

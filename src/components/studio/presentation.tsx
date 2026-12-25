@@ -135,20 +135,20 @@ export function PresentationMode({
   const [autoplaySeconds, setAutoplaySeconds] = useState(5);
   const [elapsed, setElapsed] = useState(0);
 
-  const slides = useMemo(() => indices.map((i) => fitted(renderPage(doc, i, { projectName, animate: true, liveVideo: true }))), [doc, projectName, indices]);
+  const slides = useMemo(() => indices.map((i) => fitted(renderPage(doc, i, { projectName, animate: true, liveVideo: true, captions: true }))), [doc, projectName, indices]);
   const label = (position: number) => doc.pages[indices[position] ?? 0]?.name ?? t("slide", { number: (indices[position] ?? 0) + 1 });
 
   const go = useCallback(
-    (target: number) => {
-      const next = Math.min(Math.max(0, target), total - 1);
+    (wantedIndex: number) => {
+      const next = Math.min(Math.max(0, wantedIndex), total - 1);
       setBlank(null);
       setOverview(false);
       if (next === index) return;
       const direction = next > index ? 1 : -1;
-      const target = doc.pages[indices[next] ?? 0];
-      if (direction > 0 && target?.transition) {
-        setPlayed({ kind: target.transition.kind, durationMs: Math.min(2000, Math.max(200, target.transition.durationSec * 1000)) });
-      } else if (direction > 0 && target?.transition === null) {
+      const incomingPage = doc.pages[indices[next] ?? 0];
+      if (direction > 0 && incomingPage?.transition) {
+        setPlayed({ kind: incomingPage.transition.kind, durationMs: Math.min(2000, Math.max(200, incomingPage.transition.durationSec * 1000)) });
+      } else if (direction > 0 && incomingPage?.transition === null) {
         setPlayed({ kind: "none", durationMs: DURATION_MS });
       } else {
         setPlayed({ kind: transition, durationMs: DURATION_MS });
@@ -268,8 +268,8 @@ export function PresentationMode({
   // Clavier : capturé avant les raccourcis de l'éditeur, qui restent suspendus.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("select")) return;
+      const eventTarget = event.target as HTMLElement | null;
+      if (eventTarget?.closest("select")) return;
       event.stopImmediatePropagation();
       if (/^\d$/.test(event.key)) {
         typed.current = (typed.current + event.key).slice(-3);

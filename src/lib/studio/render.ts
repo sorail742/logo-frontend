@@ -6,6 +6,7 @@ import { mockupFrame, mockupInner } from "./mockup";
 import { CUSTOM_FONT_ASCENT, CUSTOM_FONT_DESCENT, customFontFamily, isCustomFontId } from "./custom-fonts";
 import { isLoopingAnimation, listMarkerGlyph, validElementLink } from "./types";
 import { animationFrame } from "./gif";
+import { captionLayout, pageCaption } from "./video";
 import type {
   DesignDoc,
   DesignElement,
@@ -41,6 +42,8 @@ export interface RenderOptions {
   liveVideo?: boolean;
   /** Instant d'animation figé en ms (export GIF) : entrées et boucles jouées à cet instant. */
   frameTimeMs?: number;
+  /** Incruste le sous-titre vidéo de la page (présentation et GIF, jamais l'image fixe). */
+  captions?: boolean;
 }
 
 // ─── Peintures, contours, ombres ───
@@ -652,5 +655,17 @@ export function renderPage(doc: DesignDoc, pageIndex: number, options: PageRende
         .map((font) => `@font-face{font-family:'${customFontFamily(`custom:${font.id}`)}';src:url(${font.src}) format('${font.format === "ttf" ? "truetype" : font.format === "otf" ? "opentype" : font.format}');}`)
         .join("")}</style></defs>`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${fontStyle}${renderBackground(page, doc, bleed)}${elements}</svg>`;
+  const caption = options.captions ? pageCaption(page) : null;
+  let captionSvg = "";
+  if (caption) {
+    const box = captionLayout(caption, doc.width, doc.height);
+    const texts = box.lines
+      .map(
+        (line, i) =>
+          `<text x="${n(doc.width / 2)}" y="${n(box.y + box.padY + box.fontSize * 0.85 + i * box.lineHeight)}" text-anchor="middle" style="font-family:${cssFontFamily("montserrat")}" font-size="${n(box.fontSize)}" font-weight="700" fill="${box.color}">${escapeXml(line)}</text>`,
+      )
+      .join("");
+    captionSvg = `<g data-caption="${caption.style}"><rect x="${n(box.x)}" y="${n(box.y)}" width="${n(box.width)}" height="${n(box.height)}" rx="${n(box.radius)}" fill="${box.fill}" fill-opacity="${box.fillOpacity}"/>${texts}</g>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${n(-bleed)} ${n(-bleed)} ${n(width)} ${n(height)}" width="${n(outW)}" height="${n(outH)}">${fontStyle}${renderBackground(page, doc, bleed)}${elements}${captionSvg}</svg>`;
 }

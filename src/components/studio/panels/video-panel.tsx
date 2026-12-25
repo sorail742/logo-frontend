@@ -6,8 +6,8 @@ import { Clapperboard, Film, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { formatDuration } from "@/lib/studio/audio";
 import { createVideo, mapPage } from "@/lib/studio/doc";
-import { MAX_VIDEO_CLIPS, type PageTransitionKind, type VideoElement } from "@/lib/studio/types";
-import { PAGE_TRANSITION_KINDS, VIDEO_ACCEPT, clipLength, pageDuration, pageTransition, probeVideo, totalDuration, videosInDoc } from "@/lib/studio/video";
+import { MAX_CAPTION_CHARS, MAX_VIDEO_CLIPS, type PageCaptionStyle, type PageTransitionKind, type VideoElement } from "@/lib/studio/types";
+import { PAGE_CAPTION_STYLES, PAGE_TRANSITION_KINDS, VIDEO_ACCEPT, clipLength, pageCaption, pageDuration, pageTransition, probeVideo, totalDuration, videosInDoc } from "@/lib/studio/video";
 import { useStudio } from "@/stores/studio";
 import { cn } from "@/lib/utils";
 import { SliderField } from "../fields";
@@ -267,6 +267,90 @@ export function VideoPanel() {
             </button>
           )}
           <p className="text-xs leading-relaxed text-muted-foreground">{t("transitionHelp")}</p>
+        </div>
+
+        <div className="grid gap-3 border-t border-primary/10 pt-4">
+          <h4 className="text-base font-black">{t("captionTitle", { number: pageIndex + 1 })}</h4>
+          <textarea
+            value={page.caption?.text ?? ""}
+            maxLength={MAX_CAPTION_CHARS}
+            rows={2}
+            placeholder={t("captionPlaceholder")}
+            aria-label={t("captionTitle", { number: pageIndex + 1 })}
+            onChange={(event) =>
+              change(
+                (current) =>
+                  mapPage(current, pageIndex, (p) => ({
+                    ...p,
+                    caption: event.target.value
+                      ? { text: event.target.value.slice(0, MAX_CAPTION_CHARS), style: p.caption?.style ?? "band", size: p.caption?.size ?? "m" }
+                      : undefined,
+                  })),
+                { merge: `page-caption-${page.id}` },
+              )
+            }
+            className="min-h-14 w-full resize-y rounded-2xl border-2 border-primary/20 bg-[#fdfaf3] px-4 py-3 text-base font-semibold outline-none transition focus:border-primary"
+          />
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t("captionStyle")}>
+            {PAGE_CAPTION_STYLES.map((style: PageCaptionStyle) => (
+              <button
+                key={style}
+                type="button"
+                aria-pressed={(page.caption?.style ?? "band") === style}
+                onClick={() =>
+                  change((current) =>
+                    mapPage(current, pageIndex, (p) => ({
+                      ...p,
+                      caption: { text: p.caption?.text ?? "", style, size: p.caption?.size ?? "m" },
+                    })),
+                  )
+                }
+                className={cn(
+                  "min-h-14 rounded-2xl border-2 px-2 text-base font-black transition",
+                  (page.caption?.style ?? "band") === style
+                    ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                    : "border-primary/20 bg-[#fdfaf3] hover:border-primary/60",
+                )}
+              >
+                {t(`captionStyles.${style}`)}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t("captionSize")}>
+            {(["m", "l"] as const).map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={(page.caption?.size ?? "m") === size}
+                onClick={() =>
+                  change((current) =>
+                    mapPage(current, pageIndex, (p) => ({
+                      ...p,
+                      caption: { text: p.caption?.text ?? "", style: p.caption?.style ?? "band", size },
+                    })),
+                  )
+                }
+                className={cn(
+                  "min-h-14 rounded-2xl border-2 px-3 text-base font-black transition",
+                  (page.caption?.size ?? "m") === size
+                    ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                    : "border-primary/20 bg-[#fdfaf3] hover:border-primary/60",
+                )}
+              >
+                {t(`captionSizes.${size}`)}
+              </button>
+            ))}
+          </div>
+          {pageCaption(page) && (
+            <button
+              type="button"
+              onClick={() => change((current) => mapPage(current, pageIndex, (p) => ({ ...p, caption: undefined })))}
+              className="min-h-14 rounded-2xl border-2 border-primary/30 bg-white px-5 text-base font-black text-primary transition hover:border-primary hover:bg-[#fdfaf3]"
+            >
+              {t("captionRemove")}
+            </button>
+          )}
+          <p className="text-xs leading-relaxed text-muted-foreground">{t("captionHelp")}</p>
         </div>
       </section>
 

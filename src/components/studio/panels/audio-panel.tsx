@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { AudioLines, Mic, Music, Pause, Play, Repeat, Square, Trash2, Upload, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { AUDIO_ACCEPT, blobToAudioDataUrl, formatDuration, playTrack, probeDuration } from "@/lib/studio/audio";
+import { LIBRARY_SOUNDS, librarySoundSrc, type LibrarySound } from "@/lib/studio/audio-library";
 import { newId } from "@/lib/studio/doc";
 import { MAX_AUDIO_TRACKS, type AudioKind, type AudioTrack } from "@/lib/studio/types";
 import { useStudio } from "@/stores/studio";
@@ -136,6 +137,38 @@ export function AudioPanel() {
     }
   };
 
+  const toggleLibraryPreview = (sound: LibrarySound) => {
+    const id = `library-${sound.id}`;
+    if (playingId === id) {
+      stopPreview();
+      return;
+    }
+    const src = librarySoundSrc(sound.id);
+    if (!src) return;
+    stopPreview();
+    const audio = new Audio(src);
+    preview.current = { id, audio };
+    setPlayingId(id);
+    audio.addEventListener("ended", () => setPlayingId((current) => (current === id ? null : current)));
+    void audio.play().catch(() => setPlayingId(null));
+  };
+
+  const addLibrarySound = (sound: LibrarySound) => {
+    if (full) return;
+    const src = librarySoundSrc(sound.id);
+    if (!src) return;
+    stopPreview();
+    addTrack({
+      id: newId(),
+      name: t(`library.names.${sound.id}`),
+      kind: sound.kind,
+      src,
+      durationSec: sound.durationSec,
+      volume: sound.kind === "music" ? 0.7 : 0.9,
+      loop: sound.loop || undefined,
+    });
+  };
+
   const importFile = async (file: File | undefined) => {
     if (!file || full) return;
     setBusy(true);
@@ -204,6 +237,46 @@ export function AudioPanel() {
         }}
       />
       <p className="text-xs leading-relaxed text-muted-foreground">{full ? t("full", { max: MAX_AUDIO_TRACKS }) : t("limits", { max: MAX_AUDIO_TRACKS })}</p>
+
+      <section className="grid gap-3 rounded-2xl border bg-white p-4 shadow-sm" aria-label={t("library.title")}>
+        <div>
+          <h3 className="text-lg font-black">{t("library.title")}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("library.help")}</p>
+        </div>
+        <ul className="grid gap-2">
+          {LIBRARY_SOUNDS.map((sound) => {
+            const name = t(`library.names.${sound.id}`);
+            const playing = playingId === `library-${sound.id}`;
+            return (
+              <li key={sound.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#fdfaf3] p-2">
+                <button
+                  type="button"
+                  onClick={() => toggleLibraryPreview(sound)}
+                  aria-label={playing ? t("pause") : t("play", { name })}
+                  className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/25 transition hover:brightness-110"
+                >
+                  {playing ? <Pause className="size-6" aria-hidden="true" /> : <Play className="size-6" aria-hidden="true" />}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-base font-black">{name}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    {t(`kinds.${sound.kind}`)} · {formatDuration(sound.durationSec)}
+                    {sound.loop ? ` · ${t("library.loop")}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={full}
+                  onClick={() => addLibrarySound(sound)}
+                  className="min-h-14 shrink-0 rounded-full border-2 border-primary/30 bg-white px-5 text-base font-black text-primary transition hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+                >
+                  {t("library.add")}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {tracks.length === 0 ? (
         <div className="grid place-items-center gap-2 rounded-2xl border-2 border-dashed border-primary/25 bg-[#fdfaf3] px-4 py-10 text-center">
