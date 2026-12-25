@@ -1636,7 +1636,11 @@
       "glow": "Glow",
       "glowHint": "Bright tones radiate like neon while shadows stay in place, keeping the photo colours. Great for a concert poster, a cover or a shining sign.",
       "thermal": "Thermal",
-      "thermalHint": "The photo crosses the Marka palette: deep green shadows, green midtones, amber highlights then cream, like a heat camera. Great for a cover, a sports poster or a story that stands out from afar."
+      "thermalHint": "The photo crosses the Marka palette: deep green shadows, green midtones, amber highlights then cream, like a heat camera. Great for a cover, a sports poster or a story that stands out from afar.",
+      "infrared": "Infrared",
+      "infraredHint": "False colours like infrared film: foliage turns amber red, the sky shifts to turquoise and reds become violet blue. Great for a landscape, a cover or a poster that stands out.",
+      "night": "Day for night",
+      "nightHint": "Daylight becomes a blue night: the light drops, warm tones step back and blue takes over, like in cinema. Great for an evening party poster, a concert or a night story."
     },
     "tones": {
       "color": "Colour",
@@ -1694,6 +1698,8 @@
       "speed": "Speed",
       "neon": "Neon",
       "thermal": "Thermal",
+      "infrared": "Infrared",
+      "night": "Day for night",
       "miniature": "Miniature"
     },
     "aspect": "Aspect ratio",
