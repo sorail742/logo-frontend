@@ -63,6 +63,8 @@ const GROUPS: { id: string; keys: { key: AdjustKey; min: number; max: number; st
       { key: "motionBlur", min: 0, max: 100 },
       { key: "glow", min: 0, max: 100 },
       { key: "thermal", min: 0, max: 100 },
+      { key: "infrared", min: 0, max: 100 },
+      { key: "night", min: 0, max: 100 },
     ],
   },
 ];
@@ -189,6 +191,12 @@ export function AdjustPanel({
           )}
           {group.id === "effects" && Boolean(adjust.thermal) && (
             <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.thermalHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.infrared) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.infraredHint")}</p>
+          )}
+          {group.id === "effects" && Boolean(adjust.night) && (
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.nightHint")}</p>
           )}
           {group.id === "effects" && Boolean(adjust.glitch) && (
             <p className="text-xs leading-relaxed text-muted-foreground">{t("adjust.glitchHint")}</p>

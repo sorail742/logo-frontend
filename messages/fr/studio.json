@@ -1636,7 +1636,11 @@
       "glow": "Halo lumineux",
       "glowHint": "Les tons clairs rayonnent comme un néon pendant que les ombres restent en place, sans perdre les couleurs de la photo. Parfait pour une affiche concert, une pochette ou une enseigne qui brille.",
       "thermal": "Thermique",
-      "thermalHint": "La photo traverse la palette Marka : ombres en vert profond, tons moyens en vert, tons clairs en ambre puis crème, comme une caméra de chaleur. Parfait pour une pochette, une affiche sport ou une story qui se remarque de loin."
+      "thermalHint": "La photo traverse la palette Marka : ombres en vert profond, tons moyens en vert, tons clairs en ambre puis crème, comme une caméra de chaleur. Parfait pour une pochette, une affiche sport ou une story qui se remarque de loin.",
+      "infrared": "Infrarouge",
+      "infraredHint": "Fausses couleurs façon pellicule infrarouge : le feuillage vire au rouge ambre, le ciel au turquoise et les rouges au bleu violet. Parfait pour un paysage, une pochette ou une affiche qui sort du lot.",
+      "night": "Nuit américaine",
+      "nightHint": "Le jour devient une nuit bleutée : la lumière baisse, les tons chauds reculent et le bleu domine, comme au cinéma. Parfait pour une affiche de soirée, un concert ou une story du soir."
     },
     "tones": {
       "color": "Couleur",
@@ -1694,6 +1698,8 @@
       "speed": "Vitesse",
       "neon": "Néon",
       "thermal": "Thermique",
+      "infrared": "Infrarouge",
+      "night": "Nuit américaine",
       "miniature": "Miniature"
     },
     "aspect": "Proportions",
